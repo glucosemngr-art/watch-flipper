@@ -24,6 +24,8 @@ def _request(url, headers=None, data=None, method=None, timeout=25):
             return json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", "replace")[:300]
+        if "<" in body[:20]:  # an HTML error page, not useful to show
+            body = "blocked" if e.code in (403, 429) else "error page"
         raise SourceError(f"HTTP {e.code} from {urllib.parse.urlparse(url).netloc}: {body}") from None
     except (urllib.error.URLError, TimeoutError) as e:
         raise SourceError(f"network error reaching {urllib.parse.urlparse(url).netloc}: {e}") from None

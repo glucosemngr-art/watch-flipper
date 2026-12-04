@@ -182,9 +182,11 @@ def main():
             listings += sources.reddit_listings(posts, models, exclude)
             health["reddit"] = "ok" if tok else "ok (no keys, public feed)"
         except sources.SourceError as e:
-            health["reddit"] = f"error: {e}"
             if env("REDDIT_CLIENT_ID"):
+                health["reddit"] = f"error: {e}"
                 errors.append(f"Reddit: {e}")  # only a real failure if keys were given
+            else:
+                health["reddit"] = "no keys yet (Reddit blocks the bot without them; eBay works on its own)"
 
     # ---- update price history (one sample per listing; later sightings update it)
     samples = state.setdefault("samples", {})
