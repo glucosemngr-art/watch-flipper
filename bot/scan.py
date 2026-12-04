@@ -116,7 +116,7 @@ def money(x):
 DEFAULTS = {
     "budget": 1400, "buy_tax_rate": 0.06, "auctions": True, "auction_window_min": 30, "min_profit": 100, "fee_rate": 0.13, "resale_shipping": 30, "min_samples": 8, "lookback_days": 60,
     "ask_to_sale": 0.95, "too_good_floor": 0.45, "opening_ratio": 0.88, "max_alerts_per_run": 8,
-    "keep_leads_days": 45, "max_samples_per_model": 300, "ebay_results_per_model": 50,
+    "keep_leads_days": 45, "max_samples_per_model": 300, "ebay_results_per_model": 200,
 }
 
 

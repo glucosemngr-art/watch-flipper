@@ -40,8 +40,8 @@ and the dashboard's Sync devices screen (step 8).
 
 ## What to expect
 
-- Each model needs 8 price points before it can flag a deal. Popular models get there on the first scan;
-  rarer ones take a few days. The *Market prices* tab shows progress.
+- Each model needs 8 prices before it can flag a deal. The first scan pulls up to 200 live eBay listings per model,
+  so almost every model is ready within 10 minutes. Rare ones with few listings take longer. The Stonks tab shows progress.
 - Leads found while a model is still warming up appear in the dashboard but don't buzz your phone.
 - "Sells for" is 95% of the typical asking price, because asks run high. Profit = sells for − 13% fees − $30 shipping − asking price.
   eBay buys also add 6% Michigan sales tax. Only watches under your $1,400 budget with at least $100 profit are kept.
