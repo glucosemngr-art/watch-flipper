@@ -1,5 +1,5 @@
 # What the bot looks for. Edit this file on GitHub (pencil icon) and the next scan uses it.
-# Keep it under ~30 models: each one is an eBay search every 10 minutes (free limit: 5,000/day).
+# 27 models now uses ~4,460 of the free 5,000 eBay searches a day. Add at most 2-3 more.
 
 settings:
   budget: 1400           # never flag a watch that costs more than this to buy ($)
@@ -43,3 +43,14 @@ models:
   - {id: sinn-556, name: Sinn 556, query: "sinn 556", match: ["sinn 556"], retail: 1690, min_price: 700, kw: sinn}
   - {id: sinn-104, name: Sinn 104 St Sa, query: "sinn 104 st sa", match: ["sinn 104"], retail: 2000, min_price: 800, kw: sinn}
   - {id: oris-aquis-415, name: Oris Aquis Date 41.5, query: "oris aquis date 41.5 7766", match: ["733 7766"], retail: 2300, min_price: 800, kw: aquis}
+  - {id: seiko-spb185, name: Seiko Prospex SPB185, query: "seiko spb185", match: ["spb185"], retail: 1200, min_price: 450, kw: spb185}
+  - {id: seiko-sarb065, name: Seiko Cocktail Time SARB065, query: "seiko sarb065", match: ["sarb065"], min_price: 250, kw: sarb065}
+  - {id: seiko-sbdc101, name: Seiko 62MAS SBDC101, query: "seiko sbdc101", match: ["sbdc101"], min_price: 400, kw: sbdc101}
+  - {id: seiko-sbdx017, name: Seiko Marinemaster 300 SBDX017, query: "seiko marinemaster sbdx017", match: ["sbdx017"], min_price: 900, kw: sbdx017}
+  - {id: gs-sbgx261, name: Grand Seiko SBGX261, query: "grand seiko sbgx261", match: ["sbgx261"], retail: 2500, min_price: 900, kw: sbgx261}
+  - {id: omega-2541-80, name: Omega Seamaster 300M Quartz 2541.80, query: "omega seamaster 2541.80", match: ["2541.80", "254180"], min_price: 800, kw: "2541.80"}
+  - {id: oris-65-40, name: Oris Divers Sixty-Five 40mm, query: "oris divers sixty-five 40mm 7707", match: ["733 7707", "divers sixty-five 40"], retail: 2300, min_price: 700, kw: oris}
+  - {id: oris-bcpd-40, name: Oris Big Crown Pointer Date 40mm, query: "oris big crown pointer date 7741", match: ["754 7741"], retail: 1950, min_price: 600, kw: oris}
+  - {id: sinn-856, name: Sinn 856, query: "sinn 856", match: ["sinn 856"], retail: 2200, min_price: 800, kw: sinn}
+  - {id: nomos-tangente-38, name: Nomos Tangente 38, query: "nomos tangente 38", match: ["nomos tangente 38"], retail: 2200, min_price: 800, kw: nomos}
+  - {id: junghans-maxbill-auto, name: Junghans Max Bill Automatic, query: "junghans max bill automatic", match: ["max bill automatic", "max bill automatik"], retail: 1200, min_price: 350, kw: junghans}

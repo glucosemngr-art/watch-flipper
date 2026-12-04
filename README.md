@@ -50,7 +50,8 @@ and the dashboard's Sync devices screen (step 8).
 - **Auctions**: every scan also checks eBay auctions ending in the next 30 minutes. If the current bid is still
   low enough for $100+ profit, you get an urgent alert with the most you should bid. Bid in the last minute.
   GitHub sometimes starts scans a few minutes late, so an auction can occasionally slip through.
-- 16 Buy It Now searches + 3 auction searches every 10 minutes ≈ 2,750 eBay searches a day. The free limit is 5,000, so stay under ~30 models.
+- 27 Buy It Now searches + 4 auction searches every 10 minutes ≈ 4,460 eBay searches a day.
+  The free limit is 5,000, so add at most 2-3 more models.
 
 ## Things to know
 
