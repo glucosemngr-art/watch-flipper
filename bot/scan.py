@@ -125,6 +125,9 @@ def main():
     by_id = {m["id"]: m for m in models}
     exclude = cfg.get("exclude", [])
     topic, dash = env("NTFY_TOPIC"), env("DASHBOARD_URL")
+    if not dash and "/" in env("GITHUB_REPOSITORY"):  # GitHub Pages address of this repo
+        owner, repo = env("GITHUB_REPOSITORY").split("/", 1)
+        dash = f"https://{owner.lower()}.github.io/{repo}/"
 
     vault = Vault(a.data, env("PASSPHRASE"))
     state = vault.load("state.enc", {"samples": {}, "seen": {}, "seeded": [], "calls": {}, "runs": 0})
@@ -133,7 +136,8 @@ def main():
 
     if a.test_alert:
         try:
-            notify(topic, "Watch Flipper is connected", "Test alert: your phone will get deals here.",
+            notify(topic, "Watch Flipper is connected",
+                   "Test alert: your phone will get deals here." + (f"\nDashboard: {dash}" if dash else ""),
                    click=dash or None, dashboard=dash or None, tags="white_check_mark")
             health["ntfy"] = "ok"
         except Exception as e:
@@ -231,7 +235,8 @@ def main():
         for l in alerts[: s["max_alerts_per_run"]]:
             body = (f"{money(l['price'])} asking, sells ~{money(l['market'])}\n"
                     f"Est. profit {money(l['profit'])} ({l['pct_under_market'] * 100:.0f}% under market)"
-                    f"{' - box & papers' if l['full_set'] else ''}\n{l['source'].capitalize()}: {l['title'][:90]}")
+                    f"{' - box & papers' if l['full_set'] else ''}\n{l['source'].capitalize()}: {l['title'][:90]}"
+                    f"{chr(10) + 'Dashboard: ' + dash if dash else ''}")
             notify(topic, f"+{money(l['profit'])}: {l['model_name']}", body, click=l["url"], dashboard=dash or None,
                    priority="high" if l["profit"] >= 2 * s["min_profit"] else "default", tags="watch,moneybag")
             sent += 1
