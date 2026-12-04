@@ -50,7 +50,12 @@ jobs:
           REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           DASHBOARD_URL: ${{ vars.DASHBOARD_URL }}
-        run: python bot/scan.py --data datadir --config config.yml ${{ inputs.test_alert && '--test-alert' || '' }}
+        run: |
+          if [ -z "$PASSPHRASE" ]; then
+            echo "::notice::Setup not finished: add the PASSPHRASE secret (see README). Skipping this run."
+            exit 0
+          fi
+          python bot/scan.py --data datadir --config config.yml ${{ inputs.test_alert && '--test-alert' || '' }}
 
       - name: Save data
         if: always() && hashFiles('datadir/meta.json') != ''
