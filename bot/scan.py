@@ -13,6 +13,7 @@ import urllib.request
 
 import yaml
 
+import oem
 import sources
 from vault import Vault
 
@@ -89,7 +90,33 @@ def evaluate(listing, model, market, s):
                       f"Bid in the last minute so you don't push the price up early."),
     }
     lead.update(extra)
+    lead["series"], lead["oem"] = model.get("series"), model.get("oem")
     return lead
+
+
+def recheck_leads(leads, by_id, markets, s, vault):
+    """Recompute saved Buy It Now leads with today's market and settings.
+    Leads that no longer clear the profit bar are dropped, unless you gave them a status or note."""
+    try:
+        touched = vault.load("notes.enc", {}) or {}
+    except Exception:
+        touched = {}
+    for lid, old in list(leads.items()):
+        m = by_id.get(old.get("model"))
+        if old.get("auction") or not m:
+            continue
+        listing = {"id": lid, "source": old.get("source", "ebay"), "title": old["title"], "text": old["title"],
+                   "price": old["price"], "url": old["url"], "image": old.get("image", ""),
+                   "seller": old.get("seller", ""), "seller_score": old.get("seller_score"),
+                   "condition": old.get("condition", ""), "posted": old.get("posted")}
+        new = evaluate(listing, m, markets.get(m["id"]), s)
+        if new:
+            new.update(found=old["found"], quiet=old.get("quiet", False), full_set=old.get("full_set"))
+            if "oem_check" in old:
+                new["oem_check"] = old["oem_check"]
+            leads[lid] = new
+        elif lid not in touched:
+            del leads[lid]
 
 
 # ---------------------------------------------------------------- alerts
@@ -115,8 +142,8 @@ def money(x):
 
 DEFAULTS = {
     "budget": 1400, "buy_tax_rate": 0.06, "auctions": True, "auction_window_min": 30, "min_profit": 100, "fee_rate": 0.13, "resale_shipping": 30, "min_samples": 8, "lookback_days": 60,
-    "ask_to_sale": 0.95, "too_good_floor": 0.45, "opening_ratio": 0.88, "max_alerts_per_run": 8,
-    "keep_leads_days": 45, "max_samples_per_model": 300, "ebay_results_per_model": 200,
+    "ask_to_sale": 0.85, "too_good_floor": 0.45, "opening_ratio": 0.88, "max_alerts_per_run": 8,
+    "keep_leads_days": 45, "oem_checks_per_run": 6, "max_samples_per_model": 300, "ebay_results_per_model": 200,
 }
 
 
@@ -157,7 +184,7 @@ def main():
             errors.append(f"ntfy: {e}")
 
     # ---- collect listings
-    listings = []
+    listings, ebay_tok = [], None
     if a.mock:
         with open(a.mock, encoding="utf-8") as f:
             listings = json.load(f)
@@ -167,14 +194,14 @@ def main():
         calls = state.setdefault("calls", {})
         if env("EBAY_APP_ID") and env("EBAY_CERT_ID"):
             try:
-                tok = sources.ebay_token(env("EBAY_APP_ID"), env("EBAY_CERT_ID"))
+                tok = ebay_tok = sources.ebay_token(env("EBAY_APP_ID"), env("EBAY_CERT_ID"))
                 failed = 0
                 for m in models:
                     try:
                         for it in sources.ebay_search(tok, m, s["ebay_results_per_model"]):
                             if sources.excluded(it["title"], exclude):
                                 continue
-                            if not any(sources.term_matches(t, sources._norm(it["title"])) for t in m["match"]):
+                            if not sources.is_model(it["title"], m):
                                 continue
                             it["model"] = m["id"]
                             listings.append(it)
@@ -207,11 +234,19 @@ def main():
 
     # ---- update price history (one sample per listing; later sightings update it)
     samples = state.setdefault("samples", {})
+    fresh_scan = bool(listings) and health.get("ebay") == "ok"
+    for mid in list(samples):
+        m = by_id.get(mid)
+        if not m:
+            del samples[mid]
+            continue
+        samples[mid] = {k: v for k, v in samples[mid].items()
+                        if (sources.is_model(v["title"], m) if "title" in v else not fresh_scan)}
     for it in listings:
         if it.get("model") not in by_id or it.get("auction"):  # a running bid isn't a price
             continue
         ms = samples.setdefault(it["model"], {})
-        ms[it["id"]] = {"p": it["price"], "t": now, "s": it["source"]}
+        ms[it["id"]] = {"p": it["price"], "t": now, "s": it["source"], "title": it["title"][:120]}
     for mid, ms in samples.items():
         fresh = {k: v for k, v in ms.items() if now - v["t"] <= s["lookback_days"] * DAY}
         if len(fresh) > s["max_samples_per_model"]:
@@ -222,6 +257,7 @@ def main():
     # ---- new leads
     seen, seeded = state.setdefault("seen", {}), set(state.get("seeded", []))
     leads = {l["id"]: l for l in doc.get("leads", [])}
+    recheck_leads(leads, by_id, markets, s, vault)
     alerts = []
     for it in listings:
         m = by_id.get(it.get("model"))
@@ -243,6 +279,22 @@ def main():
     state["seen"] = {k: v for k, v in seen.items() if now - v <= 60 * DAY}
 
     alerts.sort(key=lambda l: (not l.get("auction"), -l["profit"]))  # auctions first: they're about to end
+
+    # ---- OEM check: read item specifics + description of leads not checked yet
+    if ebay_tok:
+        alert_ids = {l["id"] for l in alerts}
+        todo = sorted((l for l in leads.values() if "oem_check" not in l),
+                      key=lambda l: (l["id"] not in alert_ids, not l.get("auction"), -l["found"]))
+        for l in todo[: s["oem_checks_per_run"]]:
+            try:
+                details = sources.ebay_item_details(ebay_tok, l["id"])
+                l["oem_check"] = oem.check(l["title"], details)
+            except sources.SourceError as e:
+                if "HTTP 404" in str(e):
+                    l["oem_check"] = {"verdict": "gone", "quotes": [], "had_details": False}
+                else:
+                    errors.append(f"eBay details: {e}")
+            calls[today] = calls.get(today, 0) + 1
     sent = 0
     try:
         for l in alerts[: s["max_alerts_per_run"]]:
@@ -250,7 +302,8 @@ def main():
                 mins = max(0, round(((l.get("ends") or now) - now) / 60))
                 body = (f"Ends in {mins} min, {l['bids']} bid{'s' if l['bids'] != 1 else ''}. Current {money(l['price'])} with shipping\n"
                         f"BID UP TO {money(l['max_bid'])} - est. profit {money(l['profit'])} at the current bid\n"
-                        f"{l['title'][:90]}{chr(10) + 'Dashboard: ' + dash if dash else ''}")
+                        f"{l['title'][:90]}{chr(10) + oem.summary(l.get('oem_check')) if l.get('oem_check') else ''}"
+                        f"{chr(10) + 'Dashboard: ' + dash if dash else ''}")
                 notify(topic, f"AUCTION {mins} min: {l['model_name']}", body, click=l["url"], dashboard=dash or None,
                        priority="urgent", tags="hourglass,watch")
                 sent += 1
@@ -258,6 +311,7 @@ def main():
             body = (f"{money(l['price'])} asking, sells ~{money(l['market'])}\n"
                     f"Est. profit {money(l['profit'])} ({l['pct_under_market'] * 100:.0f}% under market)"
                     f"{' - box & papers' if l['full_set'] else ''}\neBay: {l['title'][:90]}"
+                    f"{chr(10) + oem.summary(l.get('oem_check')) if l.get('oem_check') else ''}"
                     f"{chr(10) + 'Dashboard: ' + dash if dash else ''}")
             notify(topic, f"+{money(l['profit'])}: {l['model_name']}", body, click=l["url"], dashboard=dash or None,
                    priority="high" if l["profit"] >= 2 * s["min_profit"] else "default", tags="watch,moneybag")

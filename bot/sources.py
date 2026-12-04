@@ -51,10 +51,15 @@ def term_matches(term, text):
     return all(w in text for w in term.lower().split())
 
 
-def match_model(text, models):
+def is_model(text, m):
+    """Title matches one of the model's match terms and none of its 'not' terms (other variants)."""
     t = _norm(text)
+    return any(term_matches(term, t) for term in m["match"]) and not any(term_matches(n, t) for n in m.get("not", []))
+
+
+def match_model(text, models):
     for m in models:
-        if any(term_matches(term, t) for term in m["match"]):
+        if is_model(text, m):
             return m
     return None
 
@@ -133,6 +138,30 @@ def ebay_search(token, model, limit=50):
             "posted": _iso_to_epoch(it.get("itemCreationDate")),
         })
     return out
+
+
+def _strip_html(html):
+    html = re.sub(r"(?is)<(script|style).*?</\1>", " ", html or "")
+    text = re.sub(r"(?s)<[^>]+>", " ", html)
+    text = (text.replace("&nbsp;", " ").replace("&amp;", "&").replace("&quot;", '"')
+            .replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">"))
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def ebay_item_details(token, lead_id):
+    """Item specifics, description and condition note for one listing."""
+    raw = lead_id.split(":", 1)[1]
+    if "|" in raw:
+        url = f"https://api.ebay.com/buy/browse/v1/item/{urllib.parse.quote(raw)}"
+    else:
+        url = f"https://api.ebay.com/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id={urllib.parse.quote(raw)}"
+    d = _request(url, {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US"})
+    aspects = {a.get("name", ""): a.get("value", "") for a in d.get("localizedAspects") or []}
+    return {
+        "aspects": aspects,
+        "description": _strip_html(d.get("description") or d.get("shortDescription") or "")[:6000],
+        "condition_note": d.get("conditionDescription") or "",
+    }
 
 
 def ebay_auctions(token, keywords, ends_before_epoch, max_bid, limit=200):

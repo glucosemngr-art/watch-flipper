@@ -9,7 +9,7 @@ settings:
   buy_tax_rate: 0.06     # eBay charges you sales tax when you buy (Michigan: 6%)
   min_samples: 8         # price points a model needs before it can send leads
   lookback_days: 60      # how far back prices count toward "market"
-  ask_to_sale: 0.95      # asking prices run high; assume it sells for 95% of the typical ask
+  ask_to_sale: 0.85      # asking prices run high; assume it sells for 85% of the typical ask
   opening_ratio: 0.88    # opening offer = 88% of your walk-away price
   max_alerts_per_run: 8
   auctions: true         # also alert on eBay auctions that are about to end under your max bid
@@ -26,31 +26,33 @@ exclude: [replica, homage, "for parts", parts only, repair, "not working", "box 
 # retail: approximate US list price (blank if discontinued), used for "% under retail".
 # min_price: eBay listings below this are ignored (cuts out accessories and fakes).
 # kw: one distinctive word used to find this model in the combined auction search.
+# not: titles containing any of these are a different variant and get skipped.
+# series / oem: factory spec shown on each lead so you can spot non-original parts (check against the photos).
 models:
-  - {id: seiko-spb143, name: Seiko Prospex SPB143, query: "seiko spb143", match: ["spb143"], retail: 1200, min_price: 500, kw: spb143}
-  - {id: seiko-spb121, name: Seiko Alpinist SPB121, query: "seiko alpinist spb121", match: ["spb121"], retail: 725, min_price: 350, kw: spb121}
-  - {id: seiko-skx007, name: Seiko SKX007, query: "seiko skx007", match: ["skx007"], min_price: 200, kw: skx007}
-  - {id: seiko-sarb033, name: Seiko SARB033, query: "seiko sarb033", match: ["sarb033"], min_price: 300, kw: sarb033}
-  - {id: seiko-sarb017, name: Seiko Alpinist SARB017, query: "seiko sarb017", match: ["sarb017"], min_price: 300, kw: sarb017}
-  - {id: seiko-sbdc051, name: Seiko MM200 SBDC051/053, query: "seiko sbdc051", match: ["sbdc051", "sbdc053"], min_price: 400, kw: sbdc051}
-  - {id: seiko-sbbn031, name: Seiko Tuna SBBN031/033, query: "seiko tuna sbbn031", match: ["sbbn031", "sbbn033"], min_price: 500, kw: sbbn031}
-  - {id: tissot-prx80, name: Tissot PRX Powermatic 80 (40mm), query: "tissot prx powermatic 80", match: ["prx powermatic", "t137.407"], retail: 725, min_price: 300, kw: prx}
-  - {id: hamilton-murph, name: Hamilton Khaki Field Murph 42, query: "hamilton khaki field murph", match: ["murph"], retail: 995, min_price: 400, kw: murph}
-  - {id: tag-waz1110, name: TAG Heuer Formula 1 WAZ1110, query: "tag heuer formula 1 waz1110", match: ["waz1110"], retail: 1500, min_price: 400, kw: waz1110}
-  - {id: cw-c60, name: Christopher Ward C60 Trident Pro 300, query: "christopher ward c60 trident pro 300", match: ["c60 trident"], retail: 1100, min_price: 400, kw: c60}
-  - {id: doxa-sub200, name: Doxa Sub 200, query: "doxa sub 200", match: ["doxa sub 200", "doxa sub200"], retail: 1190, min_price: 400, kw: doxa}
-  - {id: longines-hc41, name: Longines HydroConquest 41 Automatic, query: "longines hydroconquest 41 automatic", match: ["l3.781", "l37814"], retail: 1900, min_price: 700, kw: hydroconquest}
-  - {id: sinn-556, name: Sinn 556, query: "sinn 556", match: ["sinn 556"], retail: 1690, min_price: 700, kw: sinn}
-  - {id: sinn-104, name: Sinn 104 St Sa, query: "sinn 104 st sa", match: ["sinn 104"], retail: 2000, min_price: 800, kw: sinn}
-  - {id: oris-aquis-415, name: Oris Aquis Date 41.5, query: "oris aquis date 41.5 7766", match: ["733 7766"], retail: 2300, min_price: 800, kw: aquis}
-  - {id: seiko-spb185, name: Seiko Prospex SPB185, query: "seiko spb185", match: ["spb185"], retail: 1200, min_price: 450, kw: spb185}
-  - {id: seiko-sarb065, name: Seiko Cocktail Time SARB065, query: "seiko sarb065", match: ["sarb065"], min_price: 250, kw: sarb065}
-  - {id: seiko-sbdc101, name: Seiko 62MAS SBDC101, query: "seiko sbdc101", match: ["sbdc101"], min_price: 400, kw: sbdc101}
-  - {id: seiko-sbdx017, name: Seiko Marinemaster 300 SBDX017, query: "seiko marinemaster sbdx017", match: ["sbdx017"], min_price: 900, kw: sbdx017}
-  - {id: gs-sbgx261, name: Grand Seiko SBGX261, query: "grand seiko sbgx261", match: ["sbgx261"], retail: 2500, min_price: 900, kw: sbgx261}
-  - {id: omega-2541-80, name: Omega Seamaster 300M Quartz 2541.80, query: "omega seamaster 2541.80", match: ["2541.80", "254180"], min_price: 800, kw: "2541.80"}
-  - {id: oris-65-40, name: Oris Divers Sixty-Five 40mm, query: "oris divers sixty-five 40mm 7707", match: ["733 7707", "divers sixty-five 40"], retail: 2300, min_price: 700, kw: oris}
-  - {id: oris-bcpd-40, name: Oris Big Crown Pointer Date 40mm, query: "oris big crown pointer date 7741", match: ["754 7741"], retail: 1950, min_price: 600, kw: oris}
-  - {id: sinn-856, name: Sinn 856, query: "sinn 856", match: ["sinn 856"], retail: 2200, min_price: 800, kw: sinn}
-  - {id: nomos-tangente-38, name: Nomos Tangente 38, query: "nomos tangente 38", match: ["nomos tangente 38"], retail: 2200, min_price: 800, kw: nomos}
-  - {id: junghans-maxbill-auto, name: Junghans Max Bill Automatic, query: "junghans max bill automatic", match: ["max bill automatic", "max bill automatik"], retail: 1200, min_price: 350, kw: junghans}
+  - {id: seiko-spb143, name: Seiko Prospex SPB143, query: "seiko spb143", match: ["spb143"], retail: 1200, min_price: 500, kw: spb143, series: "Seiko Prospex · 1965 Diver's modern re-interpretation", oem: "40.5mm steel · 6R35 automatic · black dial · steel bracelet · 200m"}
+  - {id: seiko-spb121, name: Seiko Alpinist SPB121, query: "seiko alpinist spb121", match: ["spb121"], retail: 725, min_price: 350, kw: spb121, series: "Seiko Prospex Alpinist", oem: "39.5mm steel · 6R35 automatic · green dial · inner compass bezel · brown leather strap"}
+  - {id: seiko-skx007, name: Seiko SKX007, query: "seiko skx007", match: ["skx007"], min_price: 200, kw: skx007, series: "Seiko Diver's 200m (discontinued)", oem: "42mm steel · 7S26 automatic · black dial · 120-click bezel · rubber strap or Jubilee bracelet · very often modded"}
+  - {id: seiko-sarb033, name: Seiko SARB033, query: "seiko sarb033", match: ["sarb033"], min_price: 300, kw: sarb033, series: "Seiko Mechanical (Japan market, discontinued)", oem: "38mm steel · 6R15 automatic · black dial · steel bracelet"}
+  - {id: seiko-sarb017, name: Seiko Alpinist SARB017, query: "seiko sarb017", match: ["sarb017"], min_price: 300, kw: sarb017, series: "Seiko Alpinist (Japan market, discontinued)", oem: "38mm steel · 6R15 automatic · green dial with gold markers · inner compass · leather strap"}
+  - {id: seiko-sbdc051, name: Seiko MM200 SBDC051/053, query: "seiko sbdc051", match: ["sbdc051", "sbdc053"], min_price: 400, kw: sbdc051, series: "Seiko Prospex MM200 (Japan market)", oem: "44mm steel · 6R15 automatic · black (051) or blue (053) dial · steel bracelet · 200m"}
+  - {id: seiko-sbbn031, name: Seiko Tuna SBBN031/033, query: "seiko tuna sbbn031", match: ["sbbn031", "sbbn033"], min_price: 500, kw: sbbn031, series: "Seiko Prospex Tuna 300m (Japan market)", oem: "~49mm with shroud · 7C46 quartz · black dial · silicone strap"}
+  - {id: tissot-prx80, name: Tissot PRX Powermatic 80 (40mm), query: "tissot prx powermatic 80", match: ["prx powermatic", "t137.407"], retail: 725, min_price: 300, kw: prx, series: "Tissot T-Classic PRX", oem: "40mm steel · Powermatic 80 automatic · integrated steel bracelet · ref T137.407"}
+  - {id: hamilton-murph, name: Hamilton Khaki Field Murph 42, query: "hamilton khaki field murph", match: ["murph"], retail: 995, min_price: 400, kw: murph, series: "Hamilton Khaki Field", oem: "42mm steel · H-10 automatic · black dial · brown leather strap · ref H70605731"}
+  - {id: tag-waz1110, name: TAG Heuer Formula 1 WAZ1110, query: "tag heuer formula 1 waz1110", match: ["waz1110"], retail: 1500, min_price: 400, kw: waz1110, series: "TAG Heuer Formula 1", oem: "41mm steel · quartz · black dial · black bezel · steel bracelet (.BA) or rubber (.FT)"}
+  - {id: cw-c60, name: Christopher Ward C60 Trident Pro 300, query: "christopher ward c60 trident pro 300", match: ["c60 trident"], retail: 1100, min_price: 400, kw: c60, series: "Christopher Ward Trident", oem: "38/40/42mm steel · Sellita SW200 automatic · ceramic bezel · bracelet or rubber · 300m"}
+  - {id: doxa-sub200, name: Doxa Sub 200, query: "doxa sub 200", match: ["doxa sub 200", "doxa sub200"], not: ["200t", "sub 300", "sub 600", "sub 1500", "sub 4000", "c-graph"], retail: 1190, min_price: 400, kw: doxa, series: "Doxa SUB", oem: "42mm steel · Swiss automatic · color dial matching bezel · steel bracelet or rubber · 200m"}
+  - {id: longines-hc41, name: Longines HydroConquest 41 Automatic, query: "longines hydroconquest 41 automatic", match: ["l3.781", "l37814"], retail: 1900, min_price: 700, kw: hydroconquest, series: "Longines HydroConquest", oem: "41mm steel · L888 automatic · ceramic bezel (newer refs) · steel bracelet or rubber · 300m"}
+  - {id: sinn-556, name: Sinn 556, query: "sinn 556", match: ["sinn 556"], retail: 1690, min_price: 700, kw: sinn, series: "Sinn 556", oem: "38.5mm steel · Swiss automatic (SW200/ETA 2824) · steel bracelet or leather"}
+  - {id: sinn-104, name: Sinn 104 St Sa, query: "sinn 104 st sa", match: ["sinn 104"], retail: 2000, min_price: 800, kw: sinn, series: "Sinn 104", oem: "41mm steel · Swiss automatic day-date · bidirectional pilot bezel · bracelet or leather"}
+  - {id: oris-aquis-415, name: Oris Aquis Date 41.5, query: "oris aquis date 41.5 7766", match: ["733 7766"], retail: 2300, min_price: 800, kw: aquis, series: "Oris Aquis Date", oem: "41.5mm steel · Oris 733 automatic · ceramic bezel insert · steel bracelet or rubber · ref 01 733 7766"}
+  - {id: seiko-spb185, name: Seiko Prospex SPB185, query: "seiko spb185", match: ["spb185"], retail: 1200, min_price: 450, kw: spb185, series: "Seiko Prospex · 1965 Diver's re-creation", oem: "39.9mm steel · 6R35 automatic · black dial · steel bracelet"}
+  - {id: seiko-sarb065, name: Seiko Cocktail Time SARB065, query: "seiko sarb065", match: ["sarb065"], min_price: 250, kw: sarb065, series: "Seiko Cocktail Time (Japan market, discontinued)", oem: "40.5mm steel · 6R15 automatic · light blue textured dial · leather strap"}
+  - {id: seiko-sbdc101, name: Seiko 62MAS SBDC101, query: "seiko sbdc101", match: ["sbdc101"], min_price: 400, kw: sbdc101, series: "Seiko Prospex 62MAS re-creation (Japan market)", oem: "40.5mm steel · 6R15 automatic · black dial · steel bracelet"}
+  - {id: seiko-sbdx017, name: Seiko Marinemaster 300 SBDX017, query: "seiko marinemaster sbdx017", match: ["sbdx017"], min_price: 900, kw: sbdx017, series: "Seiko Prospex Marinemaster 300", oem: "44mm steel · 8L35 automatic · black dial · steel bracelet · 300m"}
+  - {id: gs-sbgx261, name: Grand Seiko SBGX261, query: "grand seiko sbgx261", match: ["sbgx261"], retail: 2500, min_price: 900, kw: sbgx261, series: "Grand Seiko Heritage", oem: "37mm steel · 9F62 quartz · black dial · steel bracelet"}
+  - {id: omega-2541-80, name: Omega Seamaster 300M Quartz 2541.80, query: "omega seamaster 2541.80", match: ["2541.80", "254180"], min_price: 800, kw: "2541.80", series: "Omega Seamaster Diver 300M Professional (discontinued)", oem: "41mm steel · quartz cal. 1538 · blue wave dial · blue bezel · steel bracelet"}
+  - {id: oris-65-40, name: Oris Divers Sixty-Five 40mm, query: "oris divers sixty-five 40mm 7707", match: ["733 7707", "divers sixty-five 40"], retail: 2300, min_price: 700, kw: oris, series: "Oris Divers Sixty-Five", oem: "40mm steel · Oris 733 automatic · domed crystal · bracelet, leather or rubber · ref 01 733 7707"}
+  - {id: oris-bcpd-40, name: Oris Big Crown Pointer Date 40mm, query: "oris big crown pointer date 7741", match: ["754 7741"], retail: 1950, min_price: 600, kw: oris, series: "Oris Big Crown Pointer Date", oem: "40mm steel · Oris 754 automatic · pointer date hand · leather or bracelet · ref 01 754 7741"}
+  - {id: sinn-856, name: Sinn 856, query: "sinn 856", match: ["sinn 856"], retail: 2200, min_price: 800, kw: sinn, series: "Sinn 856", oem: "40mm steel · Swiss automatic · antimagnetic · steel bracelet or leather"}
+  - {id: nomos-tangente-38, name: Nomos Tangente 38, query: "nomos tangente 38", match: ["nomos tangente 38"], retail: 2200, min_price: 800, kw: nomos, series: "NOMOS Glashütte Tangente", oem: "37.5mm steel · in-house manual wind · white dial · leather strap"}
+  - {id: junghans-maxbill-auto, name: Junghans Max Bill Automatic, query: "junghans max bill automatic", match: ["max bill automatic", "max bill automatik"], retail: 1200, min_price: 350, kw: junghans, series: "Junghans Max Bill", oem: "38mm steel · J800 automatic (ETA 2824 base) · domed crystal · leather strap"}
