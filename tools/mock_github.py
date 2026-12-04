@@ -1,7 +1,7 @@
 """Local stand-in for GitHub, for testing the dashboard without real accounts.
 
 Serves docs/ at http://localhost:PORT/ and a fake contents API at /api/repos/<owner>/<repo>/contents/<file>
-backed by a folder (the "data branch"). Open http://localhost:PORT/?api=/api and use any token.
+backed by a folder (the "data branch"). Open http://localhost:PORT/?api=/api&raw=/raw (token optional).
 Usage: python tools/mock_github.py DATA_DIR [PORT]
 """
 import base64
@@ -47,6 +47,15 @@ class H(http.server.SimpleHTTPRequestHandler):
         return os.path.join(DATA, name)
 
     def do_GET(self):
+        if self.path.startswith("/raw/"):  # like raw.githubusercontent.com/<owner>/<repo>/data/<file>
+            f = os.path.join(DATA, os.path.basename(urllib.parse.urlparse(self.path).path))
+            if not os.path.exists(f):
+                return self._json(404, {"message": "Not Found"})
+            b = open(f, "rb").read()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            return self.wfile.write(b)
         if not self.path.startswith("/api/"):
             return super().do_GET()
         if self.headers.get("Authorization", "") == "Bearer bad":

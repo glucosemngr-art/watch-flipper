@@ -12,7 +12,7 @@ and keeps every lead in a dashboard you can use from your phone or computer.
 ## Setup (about 20 minutes, all free)
 
 Don't paste keys, passwords or tokens into a chat. They go only in GitHub's secret settings (step 5)
-and the dashboard connect screen (step 9).
+and the dashboard's Sync devices screen (step 9).
 
 1. **GitHub**: create a **public**, empty repo called `watch-flipper` (no README, .gitignore or license).
 2. **eBay**: register at developer.ebay.com, then Application Keys → create a **Production** keyset.
@@ -36,10 +36,11 @@ and the dashboard connect screen (step 9).
    `https://YOURNAME.github.io/watch-flipper/`
 7. **First run**: Actions tab → *scan* → *Run workflow* (leave "Send a test alert" ticked).
    Your phone should buzz within a minute.
-8. **Dashboard token**: github.com/settings/personal-access-tokens → *Generate new token* →
+8. **Open the dashboard**: `https://YOURNAME.github.io/watch-flipper/` opens straight to your leads, nothing to enter.
+   On a phone, use *Add to Home Screen* so it opens like an app. Statuses and notes save on that device.
+9. **Optional, share notes between devices**: make a token at github.com/settings/personal-access-tokens →
    Only select repositories → `watch-flipper` → Permissions → **Contents: Read and write** → expiry 1 year.
-9. **Connect each device**: open the dashboard link, enter the repo and token.
-   On a phone, use *Add to Home Screen* so it opens like an app.
+   In the dashboard tap **Sync devices** and paste it, once per device.
 
 ## What to expect
 

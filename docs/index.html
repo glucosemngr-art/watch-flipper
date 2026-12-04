@@ -115,8 +115,8 @@ tr:last-child td{border-bottom:0}
     <label id="passWrap" class="hidden">Passphrase
       <input id="fPass" name="password" type="password" autocomplete="current-password">
     </label>
-    <label>GitHub token
-      <input id="fToken" name="token" type="password" autocomplete="off" placeholder="github_pat_…" required spellcheck="false">
+    <label>GitHub token <span style="font-weight:400">(optional: shares statuses and notes between your devices)</span>
+      <input id="fToken" name="token" type="password" autocomplete="off" placeholder="github_pat_…" spellcheck="false">
     </label>
     <button class="btn primary" id="unlockBtn" type="submit">Connect</button>
     <div class="err" id="unlockErr" role="alert"></div>
@@ -129,7 +129,7 @@ tr:last-child td{border-bottom:0}
     <span class="sub" id="lastScan"></span>
     <span class="sync" id="sync"></span>
     <button class="btn" id="refreshBtn" title="Refresh now">Refresh</button>
-    <button class="btn" id="lockBtn" title="Forget the token on this device">Disconnect</button>
+    <button class="btn" id="lockBtn"></button>
   </header>
   <div id="banners"></div>
   <div class="tabs" role="tablist">
@@ -176,6 +176,7 @@ const STATUSES = ["new","contacted","negotiating","bought","passed"];
 const OPEN = new Set(["new","contacted","negotiating"]);
 const params = new URLSearchParams(location.search);
 const API = (params.get("api") || "https://api.github.com").replace(/\/$/,"");
+const RAW = (params.get("raw") || "https://raw.githubusercontent.com").replace(/\/$/,"");
 const BRANCH = "data";
 const $ = id => document.getElementById(id);
 
@@ -234,7 +235,13 @@ async function gh(path, opts = {}, c = creds){
   if (!r.ok) { let m = ""; try { m = (await r.json()).message || ""; } catch {} throw new GhError(r.status, m); }
   return r.json();
 }
-async function getFile(path, c){            // -> {text, sha} or null if missing
+async function getFile(path, c = creds){    // -> {text, sha} or null if missing
+  if (!c.token) {                            // public repo: read without a token
+    const r = await fetch(`${RAW}/${c.repo}/${BRANCH}/${path}?t=${Date.now()}`, {cache: "no-store"});
+    if (r.status === 404) return null;
+    if (!r.ok) throw new GhError(r.status, "could not load " + path);
+    return {text: await r.text(), sha: null};
+  }
   try { const j = await gh(path, {}, c);
     if (j.content) return {text: b64utf8(j.content), sha: j.sha};
     const raw = await fetch(j.download_url, {cache:"no-store"}); return {text: await raw.text(), sha: j.sha};
@@ -268,23 +275,31 @@ $("unlockForm").addEventListener("submit", async ev => {
       catch { throw new Error("Wrong passphrase. It must match the PASSPHRASE secret exactly (capitals and spaces count)."); }
     }
     creds = c; key = k;
-    localStorage.setItem("wl.repo", c.repo); localStorage.setItem("wl.token", c.token);
+    localStorage.setItem("wl.repo", c.repo);
+    if (c.token) localStorage.setItem("wl.token", c.token); else localStorage.removeItem("wl.token");
     await kv("put", "key", k);
     $("fPass").value = ""; $("fToken").value = "";
     start();
+    if (c.token) {                           // upload what this device saved before it had a token
+      let local = {}; try { local = JSON.parse(localStorage.getItem(localNotesKey()) || "{}"); } catch {}
+      if (Object.keys(local).length) { Object.assign(pending, local); save(); }
+    }
   } catch (e) {
     $("unlockErr").textContent = e instanceof GhError
       ? (e.status === 401 ? "GitHub rejected the token. Check it was copied fully and hasn't expired."
-        : e.status === 404 ? "Repo not found, or the token can't see it. Check the repo name and that the token includes this repo."
+        : e.status === 404 ? (c.token ? "Repo not found, or the token can't see it. Check the repo name and that the token includes this repo." : "Repo not found. Check the name, and that the repo is public.")
         : e.status === 403 ? "GitHub refused (rate limit or token permissions). Wait a minute and try again." : `GitHub error ${e.status}: ${e.message}`)
       : (e.message || String(e));
   } finally { btn.disabled = false; btn.textContent = "Connect"; }
 });
 
 $("lockBtn").addEventListener("click", async () => {
-  if (!confirm("Disconnect this device? You will need the token again.")) return;
-  localStorage.removeItem("wl.token"); await kv("del", "key"); key = null; creds = {repo: creds.repo, token: ""}; showUnlock();
+  if (!creds.token) return showUnlock("Paste a GitHub token so this device shares statuses and notes with your other devices. You only do this once per device.");
+  if (!confirm("Remove the token from this device? Statuses and notes will then save on this device only.")) return;
+  localStorage.removeItem("wl.token"); creds = {repo: creds.repo, token: ""}; start();
 });
+const localNotesKey = () => "wl.notes:" + creds.repo;
+function mergeNewest(into, from){ for (const [id, n] of Object.entries(from || {})) if (!into[id] || into[id].u < n.u) into[id] = n; return into; }
 
 /* ---------- loading & syncing ---------- */
 function setSync(text, cls = ""){ const el = $("sync"); el.textContent = text; el.className = "sync " + cls; }
@@ -293,8 +308,11 @@ async function loadNotes(){
   const f = await getFile("notes.enc");
   const remote = f ? await openSealed(key, f.text) : {};
   notesSha = f ? f.sha : null;
+  let local = {}; try { local = JSON.parse(localStorage.getItem(localNotesKey()) || "{}"); } catch {}
+  mergeNewest(remote, local);                // this device's own copy
   for (const [id, p] of Object.entries(pending)) if (!remote[id] || remote[id].u <= p.u) remote[id] = p;
   notes = remote;
+  localStorage.setItem(localNotesKey(), JSON.stringify(notes));
 }
 async function refresh(){
   if (!key) return;
@@ -323,6 +341,11 @@ async function save(){
   saving = true;
   const batch = {...pending};
   try {
+    if (!creds.token) {                      // no token: keep it on this device
+      localStorage.setItem(localNotesKey(), JSON.stringify(notes));
+      for (const id of Object.keys(batch)) delete pending[id];
+      setSync("Saved on this device"); return;
+    }
     for (let attempt = 0; attempt < 5; attempt++) {
       await loadNotes();                     // newest remote + our pending edits merged
       const body = {message: "notes", content: utf8b64(await seal(key, notes)), branch: BRANCH};
@@ -331,6 +354,7 @@ async function save(){
       catch (e) { if (![409, 422].includes(e.status) || attempt === 4) throw e; await new Promise(r => setTimeout(r, 600 * (attempt + 1))); }
     }
     for (const [id, p] of Object.entries(batch)) if (pending[id] === p) delete pending[id];
+    localStorage.setItem(localNotesKey(), JSON.stringify(notes));
     setSync(Object.keys(pending).length ? "Saving…" : "Saved", Object.keys(pending).length ? "saving" : "");
     if (Object.keys(pending).length) { clearTimeout(saveTimer); saveTimer = setTimeout(save, 800); }
   } catch (e) {
@@ -447,13 +471,22 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 let timer = null;
 function start(){
   $("unlock").classList.add("hidden"); $("app").classList.remove("hidden");
+  $("lockBtn").textContent = creds.token ? "Devices synced" : "Sync devices";
+  $("lockBtn").title = creds.token ? "Statuses and notes are shared between your devices. Click to remove the token." : "Add a GitHub token so statuses and notes show on all your devices";
   refresh(); clearInterval(timer); timer = setInterval(refresh, 120000);
 }
 (async function boot(){
   if (!window.crypto || !crypto.subtle) { showUnlock("This page must be opened over https."); return; }
-  const repo = localStorage.getItem("wl.repo"), token = localStorage.getItem("wl.token");
+  const repo = localStorage.getItem("wl.repo") || guessRepo(), token = localStorage.getItem("wl.token") || "";
   let k = null; try { k = await kv("get", "key"); } catch {}
-  if (repo && token && k) { creds = {repo, token}; key = k; start(); } else showUnlock();
+  if (repo && k) { creds = {repo, token}; key = k; return start(); }
+  if (repo) {                                // no setup needed when the data isn't encrypted
+    try { const m = await getFile("meta.json", {repo, token});
+      if (m && JSON.parse(m.text).plain) { creds = {repo, token}; key = "plain"; localStorage.setItem("wl.repo", repo);
+        try { await kv("put", "key", "plain"); } catch {} return start(); }
+    } catch {}
+  }
+  showUnlock();
 })();
 </script>
 </body>
