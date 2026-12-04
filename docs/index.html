@@ -296,9 +296,21 @@ async function gh(path, opts = {}, c = creds){
   if (!r.ok) { let m = ""; try { m = (await r.json()).message || ""; } catch {} throw new GhError(r.status, m); }
   return r.json();
 }
+let refCache = {at: 0, sha: null};
+async function latestDataCommit(repo){       // one small API call per refresh (limit 60/hour without a token)
+  if (refCache.sha && Date.now() - refCache.at < 20000) return refCache.sha;
+  try {
+    const r = await fetch(`${API}/repos/${repo}/git/ref/heads/${BRANCH}`, {cache: "no-store"});
+    if (r.ok) { refCache = {at: Date.now(), sha: (await r.json()).object.sha}; return refCache.sha; }
+  } catch {}
+  return BRANCH;                             // rate-limited or offline: fall back to the (cached) branch
+}
 async function getFile(path, c = creds){    // -> {text, sha} or null if missing
   if (!c.token) {                            // public repo: read without a token
-    const r = await fetch(`${RAW}/${c.repo}/${BRANCH}/${path}?t=${Date.now()}`, {cache: "no-store"});
+    // raw.githubusercontent.com caches a branch's files for ~5 min, but a commit's files are never stale:
+    // look up the data branch's newest commit, then read the file from that exact commit
+    const ref = await latestDataCommit(c.repo);
+    const r = await fetch(`${RAW}/${c.repo}/${ref}/${path}`, {cache: "no-store"});
     if (r.status === 404) return null;
     if (!r.ok) throw new GhError(r.status, "could not load " + path);
     return {text: await r.text(), sha: null};
@@ -378,6 +390,7 @@ async function loadNotes(){
 async function refresh(){
   if (!key) return;
   setSync("Refreshing…");
+  refCache.at = 0;                           // always check for a newer scan when refreshing
   try {
     const f = await getFile("leads.enc");
     data = f ? await openSealed(key, f.text) : {leads: [], models: []};
