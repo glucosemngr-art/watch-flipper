@@ -162,6 +162,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--text)}
 .oem .x{font-size:12px}.oem .x.bad{color:var(--bad)}.oem .x.warn{color:var(--warn)}
 .oem details summary{cursor:pointer;list-style:none}.oem details summary::-webkit-details-marker{display:none}.oem details[open] summary .k{color:var(--text)}
 .oem a{color:var(--text)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cmp-f{display:grid;gap:4px;text-decoration:none;color:var(--muted);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase}.cmp-f img{width:100%;aspect-ratio:1;object-fit:contain;background:#151515;border:1px solid var(--line)}.cmp-f.none{aspect-ratio:1;border:1px dashed var(--line);place-items:center;text-align:center;padding:8px}
 .script .offers{color:var(--text);font-size:10px;margin-top:10px}
 .empty{background:transparent;border:1px solid var(--line);font-size:11px;padding:72px 16px}
 .tablewrap{background:transparent;border:1px solid var(--line)}
@@ -509,6 +510,17 @@ function oemBlock(l){
     : v === "unknown" ? `<span class="chip">Couldn't read listing</span>`
     : `<span class="chip good">Text checks out</span>`;
   const rows = [];
+  // listing photo next to the factory photo
+  if (l.factory_img || l.image) {
+    const fig = (src, cap, href) => src ? `<a class="cmp-f" href="${esc(href || src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(cap)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.cmp-f').remove()"><span>${cap}</span></a>` : "";
+    rows.push(`<div class="cmp">${fig(l.image, "This listing", l.url)}${l.factory_img ? fig(l.factory_img, "Factory", l.factory_page) : `<div class="cmp-f none"><span>No factory photo saved</span></div>`}</div>`);
+  }
+  {
+    const price = l.retail ? money(l.retail) : "";
+    const note = l.retail_note ? esc(l.retail_note) : "";
+    if (price || note) rows.push(`<div><span class="k">Retail</span>${price}${price && note ? " · " : ""}${note}</div>`);
+  }
+  if (l.factory_page) rows.push(`<div><span class="k">Brochure</span><a href="${esc(l.factory_page)}" target="_blank" rel="noopener">Official product page ↗</a></div>`);
   if (l.series) rows.push(`<div><span class="k">Series</span>${esc(l.series)}</div>`);
   if (l.oem) rows.push(`<div><span class="k">Factory</span>${esc(l.oem)}</div>`);
   // cross-check of listing text vs the model

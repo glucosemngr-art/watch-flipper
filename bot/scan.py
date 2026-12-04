@@ -94,6 +94,8 @@ def evaluate(listing, model, market, s):
     lead["series"], lead["oem"] = model.get("series"), model.get("oem")
     lead["movement"], lead["refs"], lead["tells"] = model.get("movement"), model.get("refs"), model.get("tells")
     lead["photos_q"] = model.get("photos_q") or model["query"]
+    for k in ("factory_img", "factory_page", "retail", "retail_note"):
+        lead[k] = model.get(k)
     return lead
 
 
