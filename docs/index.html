@@ -414,7 +414,7 @@ function renderMarket(){
   const h = data.health || {}, st = data.settings || {};
   $("health").innerHTML = `<div>Scans so far: ${esc(data.runs || 0)} · last one checked ${esc(data.listings_checked || 0)} listings · eBay searches today: ${esc(data.ebay_calls_today || 0)} of 5,000</div>
     <div>eBay: ${esc(h.ebay || "–")} · Reddit: ${esc(h.reddit || "–")} · Phone alerts: ${esc(h.ntfy || "–")}</div>
-    <div>Leads need at least ${money(st.min_profit)} profit after ${pct(st.fee_rate)} fees and ${money(st.resale_shipping)} shipping. "Sells for" is ${pct(st.ask_to_sale)} of the typical asking price. Change these in config.yml.</div>`;
+    <div>Budget ${money(st.budget)} per watch. Leads need at least ${money(st.min_profit)} profit after ${pct(st.fee_rate)} resale fees, ${money(st.resale_shipping)} shipping and ${pct(st.buy_tax_rate)} sales tax on eBay buys. "Sells for" is ${pct(st.ask_to_sale)} of the typical asking price. Change these in config.yml.</div>`;
 }
 
 /* ---------- events ---------- */

@@ -48,8 +48,10 @@ and the dashboard unlock screen (step 8).
   rarer ones take a few days. The *Market prices* tab shows progress.
 - Leads found while a model is still warming up appear in the dashboard but don't buzz your phone.
 - "Sells for" is 95% of the typical asking price, because asks run high. Profit = sells for − 13% fees − $30 shipping − asking price.
-  Only leads with at least $400 profit are kept. Change any of this in `config.yml`.
-- 17 models × every 10 minutes ≈ 2,450 eBay searches a day. The free limit is 5,000, so stay under ~30 models.
+  eBay buys also add ~7% sales tax. Only watches under your $1,400 budget with at least $100 profit are kept.
+  Change any of this in `config.yml`. Tip: if you resell on Reddit, Facebook or locally instead of eBay, set
+  `fee_rate` to about 0.04 and you will get noticeably more leads.
+- 16 models × every 10 minutes ≈ 2,300 eBay searches a day. The free limit is 5,000, so stay under ~30 models.
 
 ## Things to know
 

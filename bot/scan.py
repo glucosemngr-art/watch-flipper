@@ -43,7 +43,7 @@ def market_stats(samples, now, lookback_days):
     return {"median": quantile(kept, 0.5), "p25": quantile(kept, 0.25), "p75": quantile(kept, 0.75), "n": len(kept)}
 
 
-def round_down(x, step=50):
+def round_down(x, step=25):
     return int(math.floor(x / step) * step)
 
 
@@ -54,11 +54,14 @@ def evaluate(listing, model, market, s):
     sale = market["median"] * s["ask_to_sale"]  # what it should actually sell for
     net = sale * (1 - s["fee_rate"]) - s["resale_shipping"]
     price = listing["price"]
-    profit = net - price
+    if price > s["budget"]:
+        return None
+    tax = s["buy_tax_rate"] if listing["source"] == "ebay" else 0.0  # eBay adds sales tax at checkout
+    profit = net - price * (1 + tax)
     if profit < s["min_profit"] or price < sale * s["too_good_floor"]:
         return None
-    max_buy = net - s["min_profit"]
-    walk = min(price, round_down(max_buy))
+    max_buy = min((net - s["min_profit"]) / (1 + tax), s["budget"])
+    walk = int(min(price, max_buy))  # most you should pay: never more than asking
     opening = round_down(min(price, walk) * s["opening_ratio"])
     retail = model.get("retail")
     fs = sources.full_set(listing.get("text") or listing["title"])
@@ -99,7 +102,7 @@ def money(x):
 # ---------------------------------------------------------------- main
 
 DEFAULTS = {
-    "min_profit": 400, "fee_rate": 0.13, "resale_shipping": 30, "min_samples": 8, "lookback_days": 60,
+    "budget": 1400, "buy_tax_rate": 0.07, "min_profit": 100, "fee_rate": 0.13, "resale_shipping": 30, "min_samples": 8, "lookback_days": 60,
     "ask_to_sale": 0.95, "too_good_floor": 0.45, "opening_ratio": 0.88, "max_alerts_per_run": 8,
     "keep_leads_days": 45, "max_samples_per_model": 300, "ebay_results_per_model": 50,
 }
@@ -251,7 +254,8 @@ def main():
             "market": round(mk["median"] * s["ask_to_sale"]) if mk else None,
             "ask_median": round(mk["median"]) if mk else None,
             "p25": round(mk["p25"]) if mk else None, "p75": round(mk["p75"]) if mk else None,
-            "max_buy": round(mk["median"] * s["ask_to_sale"] * (1 - s["fee_rate"]) - s["resale_shipping"] - s["min_profit"]) if mk else None,
+            "max_buy": round(min(s["budget"], (mk["median"] * s["ask_to_sale"] * (1 - s["fee_rate"])
+                                                - s["resale_shipping"] - s["min_profit"]) / (1 + s["buy_tax_rate"]))) if mk else None,
         })
     state["runs"] = state.get("runs", 0) + 1
     today = time.strftime("%Y-%m-%d", time.gmtime(now))
@@ -260,7 +264,7 @@ def main():
         "generated": now, "runs": state["runs"], "leads": kept, "models": model_rows,
         "health": health, "errors": errors[:20], "listings_checked": len(listings), "alerts_sent": sent,
         "ebay_calls_today": state.get("calls", {}).get(today, 0),
-        "settings": {k: s[k] for k in ("min_profit", "fee_rate", "resale_shipping", "min_samples", "ask_to_sale")},
+        "settings": {k: s[k] for k in ("budget", "min_profit", "fee_rate", "resale_shipping", "buy_tax_rate", "min_samples", "ask_to_sale")},
     })
     print(f"run {state['runs']}: {len(listings)} listings, {len(alerts)} new leads, {sent} alerts, health={health}")
     for e in errors:

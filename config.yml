@@ -2,9 +2,11 @@
 # Keep it under ~30 models: each one is an eBay search every 10 minutes (free limit: 5,000/day).
 
 settings:
-  min_profit: 400        # only alert when estimated profit is at least this ($)
-  fee_rate: 0.13         # selling fees when you resell (eBay is ~13%)
+  budget: 1400           # never flag a watch that costs more than this to buy ($)
+  min_profit: 100        # only flag deals with at least this much estimated profit ($)
+  fee_rate: 0.13         # selling fees when you resell (eBay ~13%; Reddit/Facebook/local ~0-4%)
   resale_shipping: 30    # your cost to ship it to the next buyer ($)
+  buy_tax_rate: 0.07     # eBay charges you sales tax when you buy; set to your state's rate
   min_samples: 8         # price points a model needs before it can send leads
   lookback_days: 60      # how far back prices count toward "market"
   ask_to_sale: 0.95      # asking prices run high; assume it sells for 95% of the typical ask
@@ -14,26 +16,27 @@ settings:
 # Listings whose titles contain any of these are skipped.
 exclude: [replica, homage, "for parts", parts only, repair, "not working", "box only", "papers only",
           "empty box", strap, "bracelet only", "dial only", bezel, insert, "case only", "movement only",
-          "links", "band only", aftermarket, "watch winder", "display case", "manual only", "tag only"]
+          "links", "band only", aftermarket, "watch winder", "display case", "manual only", "tag only",
+          mod, modded, "custom dial", "lot of"]
 
+# Models that commonly resell for $500-$2,000, so a $1,400 budget can buy them under market.
 # match: a listing belongs to a model when its title contains every word of any one entry.
-# retail: approximate US list price, used for "% under retail". Update as prices change.
+# retail: approximate US list price (blank if discontinued), used for "% under retail".
 # min_price: eBay listings below this are ignored (cuts out accessories and fakes).
 models:
-  - {id: rlx-126610ln, name: Rolex Submariner Date 126610LN, query: "rolex submariner 126610LN", match: ["126610ln", "126610 ln"], retail: 10650, min_price: 7000}
-  - {id: rlx-124060, name: Rolex Submariner 124060, query: "rolex submariner 124060", match: ["124060"], retail: 9750, min_price: 6500}
-  - {id: rlx-126710blnr, name: Rolex GMT-Master II 126710BLNR, query: "rolex gmt master 126710BLNR", match: ["126710blnr", "126710 blnr", "batgirl 126710"], retail: 11350, min_price: 9000}
-  - {id: rlx-126300, name: Rolex Datejust 41 126300, query: "rolex datejust 41 126300", match: ["126300"], retail: 8950, min_price: 5500}
-  - {id: rlx-224270, name: Rolex Explorer 224270, query: "rolex explorer 224270", match: ["224270"], retail: 7700, min_price: 5000}
-  - {id: rlx-124300, name: Rolex Oyster Perpetual 41 124300, query: "rolex oyster perpetual 41 124300", match: ["124300"], retail: 6850, min_price: 4500}
-  - {id: omg-moonwatch, name: Omega Speedmaster Moonwatch Professional, query: "omega speedmaster moonwatch 310.30.42.50", match: ["310.30.42.50", "31030425001"], retail: 7100, min_price: 4000}
-  - {id: omg-smp300, name: Omega Seamaster Diver 300M 42mm, query: "omega seamaster diver 300m 210.30.42.20", match: ["210.30.42.20", "21030422001"], retail: 5900, min_price: 3000}
-  - {id: omg-at41, name: Omega Aqua Terra 41mm, query: "omega aqua terra 220.10.41.21", match: ["220.10.41.21", "22010412"], retail: 6300, min_price: 3200}
-  - {id: tdr-bb58, name: Tudor Black Bay 58 79030N, query: "tudor black bay 58 79030N", match: ["79030n", "79030 n", "79030"], retail: 4100, min_price: 2400}
-  - {id: tdr-pelagos39, name: Tudor Pelagos 39 25407N, query: "tudor pelagos 39 25407N", match: ["25407"], retail: 4900, min_price: 3000}
-  - {id: tdr-bbgmt, name: Tudor Black Bay GMT 79830RB, query: "tudor black bay gmt 79830RB", match: ["79830"], retail: 4500, min_price: 2600}
-  - {id: car-santos-m, name: Cartier Santos Medium WSSA0029, query: "cartier santos medium WSSA0029", match: ["wssa0029"], retail: 7650, min_price: 4500}
-  - {id: gs-sbga211, name: Grand Seiko Snowflake SBGA211, query: "grand seiko snowflake SBGA211", match: ["sbga211"], retail: 6200, min_price: 3500}
-  - {id: brt-navb01-43, name: Breitling Navitimer B01 43, query: "breitling navitimer b01 43", match: ["navitimer b01 43", "ab0138"], retail: 9000, min_price: 4500}
-  - {id: iwc-markxx, name: IWC Pilot's Watch Mark XX, query: "iwc mark xx IW328201", match: ["mark xx", "iw3282"], retail: 5350, min_price: 3000}
-  - {id: tag-monaco, name: TAG Heuer Monaco CBL2111, query: "tag heuer monaco CBL2111", match: ["cbl2111"], retail: 6950, min_price: 3500}
+  - {id: seiko-spb143, name: Seiko Prospex SPB143, query: "seiko spb143", match: ["spb143"], retail: 1200, min_price: 500}
+  - {id: seiko-spb121, name: Seiko Alpinist SPB121, query: "seiko alpinist spb121", match: ["spb121"], retail: 725, min_price: 350}
+  - {id: seiko-skx007, name: Seiko SKX007, query: "seiko skx007", match: ["skx007"], min_price: 200}
+  - {id: seiko-sarb033, name: Seiko SARB033, query: "seiko sarb033", match: ["sarb033"], min_price: 300}
+  - {id: seiko-sarb017, name: Seiko Alpinist SARB017, query: "seiko sarb017", match: ["sarb017"], min_price: 300}
+  - {id: seiko-sbdc051, name: Seiko MM200 SBDC051/053, query: "seiko sbdc051", match: ["sbdc051", "sbdc053"], min_price: 400}
+  - {id: seiko-sbbn031, name: Seiko Tuna SBBN031/033, query: "seiko tuna sbbn031", match: ["sbbn031", "sbbn033"], min_price: 500}
+  - {id: tissot-prx80, name: Tissot PRX Powermatic 80 (40mm), query: "tissot prx powermatic 80", match: ["prx powermatic", "t137.407"], retail: 725, min_price: 300}
+  - {id: hamilton-murph, name: Hamilton Khaki Field Murph 42, query: "hamilton khaki field murph", match: ["murph"], retail: 995, min_price: 400}
+  - {id: tag-waz1110, name: TAG Heuer Formula 1 WAZ1110, query: "tag heuer formula 1 waz1110", match: ["waz1110"], retail: 1500, min_price: 400}
+  - {id: cw-c60, name: Christopher Ward C60 Trident Pro 300, query: "christopher ward c60 trident pro 300", match: ["c60 trident"], retail: 1100, min_price: 400}
+  - {id: doxa-sub200, name: Doxa Sub 200, query: "doxa sub 200", match: ["doxa sub 200", "doxa sub200"], retail: 1190, min_price: 400}
+  - {id: longines-hc41, name: Longines HydroConquest 41 Automatic, query: "longines hydroconquest 41 automatic", match: ["l3.781", "l37814"], retail: 1900, min_price: 700}
+  - {id: sinn-556, name: Sinn 556, query: "sinn 556", match: ["sinn 556"], retail: 1690, min_price: 700}
+  - {id: sinn-104, name: Sinn 104 St Sa, query: "sinn 104 st sa", match: ["sinn 104"], retail: 2000, min_price: 800}
+  - {id: oris-aquis-415, name: Oris Aquis Date 41.5, query: "oris aquis date 41.5 7766", match: ["733 7766"], retail: 2300, min_price: 800}
