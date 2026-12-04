@@ -159,6 +159,9 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--text)}
 .oem .k{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-right:6px}
 .oem q{display:block;font-style:italic;color:var(--warn);quotes:"\201C" "\201D"}
 .chip.bad{color:var(--bad);border-color:var(--bad)}
+.oem .x{font-size:12px}.oem .x.bad{color:var(--bad)}.oem .x.warn{color:var(--warn)}
+.oem details summary{cursor:pointer;list-style:none}.oem details summary::-webkit-details-marker{display:none}.oem details[open] summary .k{color:var(--text)}
+.oem a{color:var(--text)}
 .script .offers{color:var(--text);font-size:10px;margin-top:10px}
 .empty{background:transparent;border:1px solid var(--line);font-size:11px;padding:72px 16px}
 .tablewrap{background:transparent;border:1px solid var(--line)}
@@ -497,19 +500,25 @@ function auctionChip(l){
                   : `<span class="chip">Auction ended</span>`;
 }
 function oemBlock(l){
-  const c = l.oem_check, v = c && c.verdict;
+  const c = l.oem_check, v = c && c.verdict, ph = l.photo_check;
   const badge = !c ? `<span class="chip">Checking listing…</span>`
+    : v === "mismatch" ? `<span class="chip bad">Doesn't match this model</span>`
     : v === "modified" ? `<span class="chip bad">Aftermarket / modified mentioned</span>`
-    : v === "check" ? `<span class="chip warn">Replaced parts mentioned</span>`
+    : v === "check" ? `<span class="chip warn">Ask the seller</span>`
     : v === "gone" ? `<span class="chip">Listing ended</span>`
     : v === "unknown" ? `<span class="chip">Couldn't read listing</span>`
-    : `<span class="chip good">No aftermarket mentions</span>`;
+    : `<span class="chip good">Text checks out</span>`;
   const rows = [];
   if (l.series) rows.push(`<div><span class="k">Series</span>${esc(l.series)}</div>`);
   if (l.oem) rows.push(`<div><span class="k">Factory</span>${esc(l.oem)}</div>`);
+  // cross-check of listing text vs the model
+  for (const p of (c && c.problems) || []) rows.push(`<div class="x bad">✕ ${esc(p)}</div>`);
+  for (const w of (c && c.warnings) || []) rows.push(`<div class="x warn">! ${esc(w)}</div>`);
   if (c && c.had_details) {
     const said = [];
-    if (c.ref) said.push("Ref " + esc(c.ref));
+    if (c.ref) said.push("Ref " + esc(c.ref) + (c.ref_ok === true ? " ✓" : ""));
+    else if (c.ref_ok === true) said.push("Ref in title matches ✓");
+    if (c.movement) said.push("Movement: " + esc(c.movement));
     if (c.modified_field) said.push("Modified: " + esc(c.modified_field));
     if (c.mod_description) said.push(esc(c.mod_description));
     if (c.seller_says_original) said.push("seller says all original");
@@ -518,7 +527,27 @@ function oemBlock(l){
   }
   rows.push(`<div><span class="k">Edition</span>${c && c.limited ? "Limited / numbered: " + esc(c.limited) : "Regular production (no limited edition mentioned)"}</div>`);
   for (const q of (c && c.quotes) || []) rows.push(`<q>${esc(q)}</q>`);
-  if (c && v !== "gone") rows.push(`<div style="font-size:11px;color:var(--muted)">Based on the seller's text only. Compare the photos to the factory spec.</div>`);
+  // AI photo check
+  if (ph) {
+    const pb = {looks_original: `<span class="chip good">Photos look original</span>`, suspect: `<span class="chip warn">Something looks off</span>`,
+      not_original: `<span class="chip bad">Photos: not original</span>`, cant_tell: `<span class="chip">Photos: can't tell</span>`}[ph.overall] || "";
+    rows.push(`<div class="oem-h" style="margin-top:6px"><span>Photo check</span>${pb}</div>`);
+    if (ph.summary) rows.push(`<div>${esc(ph.summary)}</div>`);
+    const mark = {matches: "✓", suspect: "!", wrong: "✕", not_visible: "·"};
+    for (const x of ph.parts || []) rows.push(`<div class="x ${x.status === "wrong" ? "bad" : x.status === "suspect" ? "warn" : ""}">${mark[x.status] || ""} <span class="k">${esc(x.part.replace(/_/g, " "))}</span>${esc(x.note)}</div>`);
+    if ((ph.ask_seller || []).length) rows.push(`<div><span class="k">Ask for</span>${ph.ask_seller.map(esc).join(" · ")}</div>`);
+  }
+  // how to ID an original
+  const tells = [...(l.tells || [])];
+  if (l.movement === "automatic") tells.push("Seconds hand: smooth sweep (ask for a 5-second video). A tick every second = quartz inside");
+  if (l.movement === "quartz") tells.push("Seconds hand: ticks once a second. A smooth sweep = a different movement");
+  if (l.movement === "manual") tells.push("Movement: hand-wound only, no rotor");
+  if (tells.length) {
+    const q = encodeURIComponent((l.model_name || "") + " " + ((l.refs || [])[0] || ""));
+    rows.push(`<details><summary><span class="k">How to spot a real one</span></summary>${tells.map(t => `<div class="x">– ${esc(t)}</div>`).join("")}
+      <div class="x"><a href="https://www.google.com/search?tbm=isch&q=${q}" target="_blank" rel="noopener">Factory photos for this ref ↗</a></div></details>`);
+  }
+  if (c && v !== "gone") rows.push(`<div style="font-size:11px;color:var(--muted)">${ph ? "AI read the photos and the seller's text. It can miss things: check the parts flagged above yourself." : "Based on the seller's text. Compare the photos to the checklist below."}</div>`);
   return `<div class="oem"><div class="oem-h"><span>OEM check</span>${badge}</div>${rows.join("")}</div>`;
 }
 function leadCard(l){

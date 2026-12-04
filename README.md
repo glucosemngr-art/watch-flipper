@@ -77,3 +77,13 @@ Run it by hand or from Windows Task Scheduler:
     python bot/scan.py --data testdata --mock l1.json
     python bot/scan.py --data testdata --mock l2.json
     python tools/mock_github.py testdata 8765      # then open http://localhost:8765/?api=/api
+
+## OEM / originality check
+
+Each lead gets an OEM check (up to 6 listings per scan):
+
+- **Text cross-check:** the listing's eBay fields (Reference Number, Movement, Modified Item) plus the title and description are compared against the model in `config.yml` (`movement`, `refs`, `wrong`). A quartz PRX listed as a Powermatic, an SKX with sapphire/NH35, or a wrong reference shows as **Doesn't match this model**.
+- **Photo check (optional):** add an `ANTHROPIC_API_KEY` repo secret and Claude looks at up to 8 listing photos and compares the dial, hands, bezel, case, caseback, crown, crystal, bracelet and movement to the model's factory spec. About 5-8 cents per listing, capped at 3 per scan and 40 per day (`photo_checks_per_run`, `photo_checks_per_day`).
+- **How to spot a real one:** a per-model checklist (`tells`) and a link to factory photos for that reference.
+
+These checks only see what the seller shows and writes. Ask for caseback photos and a seconds-hand video before you buy.

@@ -161,6 +161,8 @@ def ebay_item_details(token, lead_id):
         "aspects": aspects,
         "description": _strip_html(d.get("description") or d.get("shortDescription") or "")[:6000],
         "condition_note": d.get("conditionDescription") or "",
+        "images": [u for u in [(d.get("image") or {}).get("imageUrl")]
+                   + [(i or {}).get("imageUrl") for i in d.get("additionalImages") or []] if u][:8],
     }
 
 
