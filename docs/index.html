@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Watch Leads">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Watch Leads</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#fff; --text:#16181d; --muted:#626a76; --line:#e1e4e9; --soft:#eef0f3;
+  --accent:#1d6fd8; --good:#137a3e; --good-bg:#e3f4e9; --warn:#9a5b00; --warn-bg:#fdf1dc; --bad:#b42318; --bad-bg:#fde8e6;
+  --radius:12px; color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#121417; --card:#1b1e23; --text:#e9ecf0; --muted:#9aa3ae; --line:#2b3038; --soft:#23272e;
+  --accent:#6aa8ff; --good:#5cd08b; --good-bg:#16301f; --warn:#f0b35b; --warn-bg:#33270f; --bad:#ff8a7d; --bad-bg:#3a1b18;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+.hidden{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+
+/* unlock */
+#unlock{min-height:100vh;display:grid;place-items:center;padding:24px}
+#unlock form{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;display:grid;gap:14px}
+#unlock h1{margin:0;font-size:22px}
+#unlock p{margin:0;color:var(--muted);font-size:14px}
+label{display:grid;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 11px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:8px 13px;cursor:pointer;text-decoration:none;color:var(--text);font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.6;cursor:default}
+.err{color:var(--bad);font-size:14px;min-height:1em}
+
+/* header */
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:14px}
+header h1{font-size:20px;margin:0;flex:1 1 auto}
+.sub{color:var(--muted);font-size:13px}
+.sync{font-size:13px;color:var(--muted)}
+.sync.saving{color:var(--warn)} .sync.err{color:var(--bad)}
+.tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:11px;width:max-content;margin-bottom:14px}
+.tabs button{border:0;background:none;padding:7px 14px;border-radius:8px;cursor:pointer;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.banner{border-radius:10px;padding:10px 13px;margin-bottom:12px;font-size:14px;background:var(--warn-bg);color:var(--warn)}
+.banner.bad{background:var(--bad-bg);color:var(--bad)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+@media (max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+
+/* filters */
+.filters{display:grid;grid-template-columns:2fr repeat(4,1fr);gap:8px;margin-bottom:14px}
+@media (max-width:820px){.filters{grid-template-columns:1fr 1fr}.filters .search{grid-column:1/-1}}
+
+/* leads */
+#leads{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+@media (max-width:400px){#leads{grid-template-columns:1fr}}
+.lead{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:grid;gap:10px;align-content:start}
+.lead.passed{opacity:.6}
+.lead .top{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start}
+.lead img,.lead .noimg{width:64px;height:64px;border-radius:9px;object-fit:cover;background:var(--soft)}
+.lead h3{margin:0;font-size:15px;line-height:1.3}
+.lead h3 a{color:var(--text);text-decoration:none}
+.lead h3 a:hover{text-decoration:underline}
+.lead .meta{font-size:12.5px;color:var(--muted);margin-top:3px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--soft);border-radius:9px;padding:9px 10px}
+.nums div{font-size:11.5px;color:var(--muted)}
+.nums b{display:block;font-size:15px;color:var(--text);font-variant-numeric:tabular-nums}
+.nums .profit b{color:var(--good)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:3px 8px;border-radius:99px;background:var(--soft);color:var(--muted);font-weight:600}
+.chip.good{background:var(--good-bg);color:var(--good)} .chip.warn{background:var(--warn-bg);color:var(--warn)}
+.script{font-size:13.5px;border-left:3px solid var(--accent);padding:2px 0 2px 10px}
+.script .offers{margin-top:5px;font-weight:600;font-size:13px}
+.row{display:flex;gap:8px;align-items:center}
+.row select{flex:1}
+textarea{min-height:58px;resize:vertical;font-size:14px}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:48px 16px;background:var(--card);border:1px dashed var(--line);border-radius:var(--radius)}
+
+/* market */
+.tablewrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+.health{margin-top:14px;font-size:13px;color:var(--muted);display:grid;gap:3px}
+</style>
+</head>
+<body>
+
+<section id="unlock" class="hidden">
+  <form id="unlockForm" autocomplete="on">
+    <h1>Watch Leads</h1>
+    <p>Unlock once on this device. Your passphrase decrypts your leads; the token lets this device save statuses and notes.</p>
+    <label>GitHub repo
+      <input id="fRepo" name="repo" placeholder="yourname/watch-flipper" required autocapitalize="off" spellcheck="false">
+    </label>
+    <label>Passphrase
+      <input id="fPass" name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <label>GitHub token
+      <input id="fToken" name="token" type="password" autocomplete="off" placeholder="github_pat_…" required spellcheck="false">
+    </label>
+    <button class="btn primary" id="unlockBtn" type="submit">Unlock</button>
+    <div class="err" id="unlockErr" role="alert"></div>
+  </form>
+</section>
+
+<div id="app" class="wrap hidden">
+  <header>
+    <h1>Watch Leads</h1>
+    <span class="sub" id="lastScan"></span>
+    <span class="sync" id="sync"></span>
+    <button class="btn" id="refreshBtn" title="Refresh now">Refresh</button>
+    <button class="btn" id="lockBtn" title="Forget passphrase and token on this device">Lock</button>
+  </header>
+  <div id="banners"></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="leadsTab">Leads</button>
+    <button role="tab" aria-selected="false" data-tab="marketTab">Market prices</button>
+  </div>
+
+  <section id="leadsTab">
+    <div class="stats">
+      <div class="stat"><b id="sOpen">0</b><span>Open leads</span></div>
+      <div class="stat"><b id="sToday">0</b><span>Found today</span></div>
+      <div class="stat"><b id="sProfit">$0</b><span>Potential profit (open)</span></div>
+      <div class="stat"><b id="sBought">0</b><span>Bought</span></div>
+    </div>
+    <div class="filters">
+      <input class="search" id="qSearch" type="search" placeholder="Search titles, sellers and notes" aria-label="Search">
+      <select id="qStatus" aria-label="Status">
+        <option value="open">Open (not bought/passed)</option><option value="all">All statuses</option>
+        <option value="new">New</option><option value="contacted">Contacted</option><option value="negotiating">Negotiating</option>
+        <option value="bought">Bought</option><option value="passed">Passed</option>
+      </select>
+      <select id="qModel" aria-label="Model"><option value="">All models</option></select>
+      <select id="qSource" aria-label="Source"><option value="">All sources</option><option value="ebay">eBay</option><option value="reddit">Reddit</option></select>
+      <select id="qSort" aria-label="Sort">
+        <option value="new">Newest first</option><option value="profit">Highest profit</option>
+        <option value="under">Most under market</option><option value="price">Lowest price</option>
+      </select>
+    </div>
+    <div id="leads"></div>
+  </section>
+
+  <section id="marketTab" class="hidden">
+    <div class="tablewrap"><table>
+      <thead><tr><th>Model</th><th class="num">Sells for</th><th class="num">Typical ask</th><th class="num">Ask range</th><th class="num">Your max buy</th><th class="num">Retail</th><th>Data</th></tr></thead>
+      <tbody id="marketRows"></tbody>
+    </table></div>
+    <div class="health" id="health"></div>
+  </section>
+</div>
+
+<script>
+"use strict";
+const STATUSES = ["new","contacted","negotiating","bought","passed"];
+const OPEN = new Set(["new","contacted","negotiating"]);
+const params = new URLSearchParams(location.search);
+const API = (params.get("api") || "https://api.github.com").replace(/\/$/,"");
+const BRANCH = "data";
+const $ = id => document.getElementById(id);
+
+let creds = null;          // {repo, token}
+let key = null;            // CryptoKey (non-extractable)
+let data = null;           // decrypted leads.enc
+let notes = {};            // id -> {status, note, u}
+let notesSha = null;
+const pending = {};        // local edits not yet saved
+let saveTimer = null, saving = false, renderQueued = false;
+
+/* ---------- helpers ---------- */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : "";
+const money = n => n == null ? "–" : "$" + Math.round(n).toLocaleString("en-US");
+const pct = x => x == null ? "–" : Math.round(x * 100) + "%";
+function ago(ts){ if(!ts) return ""; const s = Date.now()/1000 - ts;
+  if (s < 90) return "just now"; if (s < 3600) return Math.round(s/60) + " min ago";
+  if (s < 86400) return Math.round(s/3600) + " h ago"; return Math.round(s/86400) + " d ago"; }
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+function b64e(bytes){ let s = ""; const a = new Uint8Array(bytes); for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); }
+const utf8b64 = str => b64e(new TextEncoder().encode(str));
+const b64utf8 = s => new TextDecoder().decode(b64d(s.replace(/\s/g, "")));
+
+/* ---------- key storage (IndexedDB keeps the CryptoKey without exposing it) ---------- */
+function idb(){ return new Promise((res, rej) => { const r = indexedDB.open("watch-leads", 1);
+  r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function kv(op, k, v){ const db = await idb(); return new Promise((res, rej) => {
+  const tx = db.transaction("kv", op === "get" ? "readonly" : "readwrite"); const st = tx.objectStore("kv");
+  const r = op === "get" ? st.get(k) : op === "put" ? st.put(v, k) : st.delete(k);
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+
+/* ---------- crypto (matches bot/vault.py) ---------- */
+async function deriveKey(pass, meta){
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", salt:b64d(meta.salt), iterations:meta.iter, hash:"SHA-256"},
+    base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function openSealed(k, text){ const d = JSON.parse(text);
+  const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64d(d.iv)}, k, b64d(d.ct));
+  return JSON.parse(new TextDecoder().decode(pt)); }
+async function seal(k, obj){ const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name:"AES-GCM", iv}, k, new TextEncoder().encode(JSON.stringify(obj)));
+  return JSON.stringify({v:1, iv:b64e(iv), ct:b64e(ct)}); }
+
+/* ---------- GitHub contents API ---------- */
+class GhError extends Error { constructor(status, msg){ super(msg); this.status = status; } }
+async function gh(path, opts = {}, c = creds){
+  const r = await fetch(`${API}/repos/${c.repo}/contents/${path}` + (opts.method === "PUT" ? "" : `?ref=${BRANCH}&t=${Date.now()}`), {
+    method: opts.method || "GET", cache: "no-store",
+    headers: {"Authorization": `Bearer ${c.token}`, "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+              ...(opts.body ? {"Content-Type": "application/json"} : {})},
+    body: opts.body ? JSON.stringify(opts.body) : undefined });
+  if (!r.ok) { let m = ""; try { m = (await r.json()).message || ""; } catch {} throw new GhError(r.status, m); }
+  return r.json();
+}
+async function getFile(path, c){            // -> {text, sha} or null if missing
+  try { const j = await gh(path, {}, c);
+    if (j.content) return {text: b64utf8(j.content), sha: j.sha};
+    const raw = await fetch(j.download_url, {cache:"no-store"}); return {text: await raw.text(), sha: j.sha};
+  } catch (e) { if (e.status === 404) return null; throw e; }
+}
+
+/* ---------- unlock ---------- */
+function guessRepo(){
+  const h = location.hostname;
+  if (h.endsWith(".github.io")) { const owner = h.split(".")[0]; const repo = location.pathname.split("/").filter(Boolean)[0];
+    return repo ? `${owner}/${repo}` : `${owner}/${h}`; }
+  return "";
+}
+function showUnlock(msg){ $("app").classList.add("hidden"); $("unlock").classList.remove("hidden");
+  $("fRepo").value = (creds && creds.repo) || localStorage.getItem("wl.repo") || guessRepo(); $("unlockErr").textContent = msg || ""; }
+
+$("unlockForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const c = {repo: $("fRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/$/, ""), token: $("fToken").value.trim()};
+  const btn = $("unlockBtn"); btn.disabled = true; btn.textContent = "Unlocking…"; $("unlockErr").textContent = "";
+  try {
+    const metaFile = await getFile("meta.json", c);
+    if (!metaFile) throw new Error("No data yet. The bot hasn't finished its first run: open the repo's Actions tab, run \"scan\", then try again in a minute.");
+    const meta = JSON.parse(metaFile.text);
+    const k = await deriveKey($("fPass").value, meta);
+    try { if (await openSealed(k, meta.check) !== "watch-flipper") throw 0; }
+    catch { throw new Error("Wrong passphrase. It must match the PASSPHRASE secret exactly (capitals and spaces count)."); }
+    creds = c; key = k;
+    localStorage.setItem("wl.repo", c.repo); localStorage.setItem("wl.token", c.token);
+    await kv("put", "key", k);
+    $("fPass").value = ""; $("fToken").value = "";
+    start();
+  } catch (e) {
+    $("unlockErr").textContent = e instanceof GhError
+      ? (e.status === 401 ? "GitHub rejected the token. Check it was copied fully and hasn't expired."
+        : e.status === 404 ? "Repo not found, or the token can't see it. Check the repo name and that the token includes this repo."
+        : e.status === 403 ? "GitHub refused (rate limit or token permissions). Wait a minute and try again." : `GitHub error ${e.status}: ${e.message}`)
+      : (e.message || String(e));
+  } finally { btn.disabled = false; btn.textContent = "Unlock"; }
+});
+
+$("lockBtn").addEventListener("click", async () => {
+  if (!confirm("Lock this device? You'll need the passphrase and token again.")) return;
+  localStorage.removeItem("wl.token"); await kv("del", "key"); key = null; creds = {repo: creds.repo, token: ""}; showUnlock();
+});
+
+/* ---------- loading & syncing ---------- */
+function setSync(text, cls = ""){ const el = $("sync"); el.textContent = text; el.className = "sync " + cls; }
+
+async function loadNotes(){
+  const f = await getFile("notes.enc");
+  const remote = f ? await openSealed(key, f.text) : {};
+  notesSha = f ? f.sha : null;
+  for (const [id, p] of Object.entries(pending)) if (!remote[id] || remote[id].u <= p.u) remote[id] = p;
+  notes = remote;
+}
+async function refresh(){
+  if (!key) return;
+  setSync("Refreshing…");
+  try {
+    const f = await getFile("leads.enc");
+    data = f ? await openSealed(key, f.text) : {leads: [], models: []};
+    await loadNotes();
+    setSync(Object.keys(pending).length ? "Unsaved changes" : "Up to date", Object.keys(pending).length ? "saving" : "");
+    render();
+  } catch (e) {
+    if (e.status === 401) return showUnlock("Your GitHub token stopped working (expired or revoked). Enter a new one.");
+    if (e.name === "OperationError") return showUnlock("This device's key no longer matches the data (was the passphrase changed?). Unlock again.");
+    setSync("Couldn't refresh: " + (e.message || e.status || e), "err");
+  }
+}
+function edit(id, patch){
+  const cur = notes[id] || {status: "new", note: ""};
+  const next = {...cur, ...patch, u: Date.now()};
+  notes[id] = pending[id] = next;
+  setSync("Saving…", "saving");
+  clearTimeout(saveTimer); saveTimer = setTimeout(save, 1500);
+}
+async function save(){
+  if (saving) { clearTimeout(saveTimer); saveTimer = setTimeout(save, 800); return; }
+  saving = true;
+  const batch = {...pending};
+  try {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await loadNotes();                     // newest remote + our pending edits merged
+      const body = {message: "notes", content: utf8b64(await seal(key, notes)), branch: BRANCH};
+      if (notesSha) body.sha = notesSha;
+      try { const r = await gh("notes.enc", {method: "PUT", body}); notesSha = r.content.sha; break; }
+      catch (e) { if (![409, 422].includes(e.status) || attempt === 4) throw e; await new Promise(r => setTimeout(r, 600 * (attempt + 1))); }
+    }
+    for (const [id, p] of Object.entries(batch)) if (pending[id] === p) delete pending[id];
+    setSync(Object.keys(pending).length ? "Saving…" : "Saved", Object.keys(pending).length ? "saving" : "");
+    if (Object.keys(pending).length) { clearTimeout(saveTimer); saveTimer = setTimeout(save, 800); }
+  } catch (e) {
+    setSync(e.status === 403 || e.status === 404 ? "Can't save: token needs Contents read & write on this repo" : "Save failed, retrying…", "err");
+    clearTimeout(saveTimer); saveTimer = setTimeout(save, 15000);
+  } finally { saving = false; }
+}
+window.addEventListener("beforeunload", e => { if (Object.keys(pending).length) { save(); e.preventDefault(); } });
+
+/* ---------- rendering ---------- */
+function statusOf(l){ return (notes[l.id] && notes[l.id].status) || "new"; }
+function render(){
+  if (!data) return;
+  // don't redraw under someone's fingers; draw when they leave the field
+  const a = document.activeElement;
+  if (a && a.closest && a.closest("#leads") && (a.tagName === "TEXTAREA" || a.tagName === "SELECT")) { renderQueued = true; return; }
+  renderQueued = false;
+  renderHeader(); renderStats(); renderLeads(); renderMarket();
+}
+function renderHeader(){
+  $("lastScan").textContent = data.generated ? `Last scan ${ago(data.generated)}` : "Waiting for first scan";
+  const b = [];
+  const stale = data.generated && Date.now()/1000 - data.generated > 3600;
+  if (stale) b.push(`<div class="banner bad">No scan in over an hour. Check the repo's Actions tab: the "scan" workflow may be failing or paused.</div>`);
+  const h = data.health || {};
+  for (const [src, label] of [["ebay","eBay"],["reddit","Reddit"],["ntfy","Phone alerts"]]) {
+    const v = h[src] || "";
+    if (/^error/.test(v)) b.push(`<div class="banner bad">${label}: ${esc(v)}</div>`);
+    else if (/no keys|no topic|failed/.test(v)) b.push(`<div class="banner">${label}: ${esc(v)}</div>`);
+  }
+  $("banners").innerHTML = b.join("");
+}
+function renderStats(){
+  const leads = data.leads || [];
+  const midnight = new Date(); midnight.setHours(0,0,0,0);
+  const open = leads.filter(l => OPEN.has(statusOf(l)));
+  $("sOpen").textContent = open.length;
+  $("sToday").textContent = leads.filter(l => l.found * 1000 >= midnight).length;
+  $("sProfit").textContent = money(open.reduce((s, l) => s + (l.profit || 0), 0));
+  $("sBought").textContent = leads.filter(l => statusOf(l) === "bought").length;
+  const sel = $("qModel"), cur = sel.value;
+  sel.innerHTML = `<option value="">All models</option>` + (data.models || []).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
+  sel.value = cur;
+}
+function filtered(){
+  const q = $("qSearch").value.trim().toLowerCase(), st = $("qStatus").value, mo = $("qModel").value, so = $("qSource").value;
+  let out = (data.leads || []).filter(l => {
+    const s = statusOf(l);
+    if (st === "open" ? !OPEN.has(s) : st !== "all" && s !== st) return false;
+    if (mo && l.model !== mo) return false;
+    if (so && l.source !== so) return false;
+    if (q) { const hay = [l.title, l.model_name, l.seller, notes[l.id] && notes[l.id].note].join(" ").toLowerCase(); if (!q.split(/\s+/).every(w => hay.includes(w))) return false; }
+    return true;
+  });
+  const key = {new: l => -l.found, profit: l => -l.profit, under: l => -l.pct_under_market, price: l => l.price}[$("qSort").value];
+  return out.sort((a, b) => key(a) - key(b));
+}
+function leadCard(l){
+  const n = notes[l.id] || {}, s = n.status || "new", url = safeUrl(l.url), img = safeUrl(l.image);
+  const fs = l.full_set === true ? `<span class="chip good">Box &amp; papers</span>` : l.full_set === false ? `<span class="chip warn">No box/papers</span>` : `<span class="chip">Box/papers: ask</span>`;
+  return `<article class="lead ${s === "passed" ? "passed" : ""}" data-id="${esc(l.id)}">
+    <div class="top">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg"></div>`}
+      <div><h3><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(l.title)}</a></h3>
+      <div class="meta">${esc(l.model_name)} · ${l.source === "ebay" ? "eBay" : "Reddit"}${l.seller ? " · " + esc(l.seller) : ""}${l.seller_score != null ? ` (${esc(l.seller_score)})` : ""} · found ${ago(l.found)}${l.quiet ? " · found during warm-up" : ""}</div></div></div>
+    <div class="nums">
+      <div>Asking<b>${money(l.price)}</b></div><div>Sells for<b>${money(l.market)}</b></div>
+      <div>Max pay<b>${money(l.max_buy)}</b></div><div class="profit">Profit<b>${money(l.profit)}</b></div></div>
+    <div class="chips"><span class="chip good">${pct(l.pct_under_market)} under market</span>
+      ${l.pct_under_retail != null ? `<span class="chip ${l.pct_under_retail > 0 ? "good" : ""}">${l.pct_under_retail >= 0 ? pct(l.pct_under_retail) + " under" : pct(-l.pct_under_retail) + " over"} retail</span>` : ""}
+      ${fs}${l.condition ? `<span class="chip">${esc(l.condition)}</span>` : ""}</div>
+    <div class="script">${esc(l.call_line)}<div class="offers">Open at ${money(l.open_offer)} · Walk away above ${money(l.walk_away)}</div></div>
+    <div class="row">${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open listing</a>` : ""}
+      <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}</select></div>
+    <textarea data-act="note" placeholder="Notes: phone number, offers, call times…" aria-label="Notes">${esc(n.note || "")}</textarea>
+  </article>`;
+}
+function renderLeads(){
+  const list = filtered();
+  $("leads").innerHTML = list.length ? list.map(leadCard).join("")
+    : `<div class="empty">${(data.leads || []).length ? "No leads match these filters." : "No leads yet. The bot is collecting prices; each model needs " + ((data.settings || {}).min_samples || 8) + " data points before it can flag deals. Check the Market prices tab."}</div>`;
+}
+function renderMarket(){
+  $("marketRows").innerHTML = (data.models || []).map(m => `<tr>
+    <td>${esc(m.name)}</td><td class="num">${money(m.market)}</td><td class="num">${money(m.ask_median)}</td>
+    <td class="num">${m.p25 ? money(m.p25) + " – " + money(m.p75) : "–"}</td><td class="num">${money(m.max_buy)}</td>
+    <td class="num">${money(m.retail)}</td>
+    <td>${m.need ? `<span class="chip warn">needs ${m.need} more</span>` : `<span class="chip good">ready · ${m.n}</span>`}</td></tr>`).join("");
+  const h = data.health || {}, st = data.settings || {};
+  $("health").innerHTML = `<div>Scans so far: ${esc(data.runs || 0)} · last one checked ${esc(data.listings_checked || 0)} listings · eBay searches today: ${esc(data.ebay_calls_today || 0)} of 5,000</div>
+    <div>eBay: ${esc(h.ebay || "–")} · Reddit: ${esc(h.reddit || "–")} · Phone alerts: ${esc(h.ntfy || "–")}</div>
+    <div>Leads need at least ${money(st.min_profit)} profit after ${pct(st.fee_rate)} fees and ${money(st.resale_shipping)} shipping. "Sells for" is ${pct(st.ask_to_sale)} of the typical asking price. Change these in config.yml.</div>`;
+}
+
+/* ---------- events ---------- */
+$("leads").addEventListener("change", e => {
+  const card = e.target.closest(".lead"); if (!card) return;
+  if (e.target.dataset.act === "status") { edit(card.dataset.id, {status: e.target.value}); e.target.blur(); render(); }
+});
+$("leads").addEventListener("input", e => {
+  const card = e.target.closest(".lead");
+  if (card && e.target.dataset.act === "note") edit(card.dataset.id, {note: e.target.value});
+});
+$("leads").addEventListener("focusout", () => setTimeout(() => { if (renderQueued) render(); }, 0));
+for (const id of ["qSearch","qStatus","qModel","qSource","qSort"]) {
+  $(id).addEventListener("input", () => { if (id !== "qSearch") localStorage.setItem("wl." + id, $(id).value); renderLeads(); });
+  if (id !== "qSearch" && localStorage.getItem("wl." + id)) $(id).value = localStorage.getItem("wl." + id);
+}
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach(x => { x.setAttribute("aria-selected", x === b); $(x.dataset.tab).classList.toggle("hidden", x !== b); });
+}));
+$("refreshBtn").addEventListener("click", refresh);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
+
+let timer = null;
+function start(){
+  $("unlock").classList.add("hidden"); $("app").classList.remove("hidden");
+  refresh(); clearInterval(timer); timer = setInterval(refresh, 120000);
+}
+(async function boot(){
+  if (!window.crypto || !crypto.subtle) { showUnlock("This page must be opened over https."); return; }
+  const repo = localStorage.getItem("wl.repo"), token = localStorage.getItem("wl.token");
+  let k = null; try { k = await kv("get", "key"); } catch {}
+  if (repo && token && k) { creds = {repo, token}; key = k; start(); } else showUnlock();
+})();
+</script>
+</body>
+</html>

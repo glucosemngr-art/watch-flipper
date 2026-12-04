@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+datadir/
+testdata/
+l1.json
+l2.json
+.env
