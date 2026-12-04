@@ -1,11 +1,11 @@
 {
-  "name": "Watch Leads",
-  "short_name": "Watch Leads",
+  "name": "Watch Rizz",
+  "short_name": "Watch Rizz",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#121417",
-  "theme_color": "#121417",
+  "background_color": "#0b0614",
+  "theme_color": "#0b0614",
   "icons": [
     {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"},
     {"src": "icon-180.png", "sizes": "180x180", "type": "image/png"},
