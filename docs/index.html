@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0614">
+<meta name="theme-color" content="#0a0a0a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Watch Rizz">
+<meta name="apple-mobile-web-app-title" content="Watch Leads">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Watch Rizz 🗿</title>
+<title>Watch Leads</title>
 <style>
 :root{
   --bg:#f5f6f8; --card:#fff; --text:#16181d; --muted:#626a76; --line:#e1e4e9; --soft:#eef0f3;
@@ -101,60 +101,75 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 tr:last-child td{border-bottom:0}
 .health{margin-top:14px;font-size:13px;color:var(--muted);display:grid;gap:3px}
 
-/* ================= brain rot theme ================= */
+/* ================= minimal monochrome ================= */
 :root{
-  --bg:#0b0614; --card:#160d26; --text:#f4ecff; --muted:#b9a6d9; --line:#3a2363; --soft:#221338;
-  --accent:#ff2bd6; --good:#39ff14; --good-bg:#10260a; --warn:#ffe600; --warn-bg:#2b2600; --bad:#ff4d6d; --bad-bg:#33101a;
-  --radius:16px; color-scheme:dark;
+  --bg:#0a0a0a; --card:#0a0a0a; --text:#e6e1d8; --muted:#7d7972; --line:#262626; --soft:#121212;
+  --accent:#e6e1d8; --good:#e6e1d8; --good-bg:transparent; --warn:#c8b99a; --warn-bg:transparent; --bad:#d08b80; --bad-bg:transparent;
+  --radius:0; color-scheme:dark;
+  --cond:"Helvetica Neue Condensed","HelveticaNeue-CondensedBold","Arial Narrow","Roboto Condensed","Oswald",sans-serif-condensed,Impact,sans-serif;
 }
-html,body{background:
-  radial-gradient(1200px 600px at 10% -10%,rgba(255,43,214,.22),transparent 60%),
-  radial-gradient(900px 500px at 110% 10%,rgba(0,229,255,.18),transparent 60%),
-  radial-gradient(800px 600px at 50% 120%,rgba(57,255,20,.12),transparent 60%),#0b0614;
-  background-attachment:fixed}
-h1,.tabs button,.stat span,.chip,th,.nums div,.btn,label{font-family:"Comic Sans MS","Comic Neue","Chalkboard SE",system-ui,sans-serif}
-header h1,#unlock h1{font-family:Impact,"Arial Black",system-ui,sans-serif;font-size:30px;letter-spacing:.5px;text-transform:uppercase;
-  background:linear-gradient(90deg,#ff2bd6,#ffe600,#39ff14,#00e5ff,#ff2bd6);background-size:300% 100%;
-  -webkit-background-clip:text;background-clip:text;color:transparent;animation:rainbow 6s linear infinite;
-  filter:drop-shadow(0 0 10px rgba(255,43,214,.45))}
-.moai{display:inline-block;-webkit-text-fill-color:initial;animation:spin 4s linear infinite}
-@keyframes rainbow{to{background-position:300% 0}}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes wobble{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
-@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,230,0,.6)}50%{box-shadow:0 0 0 6px rgba(255,230,0,0)}}
-.ticker{overflow:hidden;white-space:nowrap;border:2px solid var(--accent);border-radius:12px;margin-bottom:14px;
-  background:rgba(255,43,214,.08);font:700 13px/2 "Comic Sans MS","Comic Neue",system-ui,sans-serif;color:var(--warn)}
-.ticker span{display:inline-block;padding-left:100%;animation:scroll 28s linear infinite}
-.btn{border:2px solid var(--line);border-radius:12px}
-.btn:hover{border-color:var(--accent);transform:translateY(-1px) rotate(-1deg)}
-.btn.primary{background:linear-gradient(90deg,#ff2bd6,#7a3cff);border:0;color:#fff;box-shadow:0 0 18px rgba(255,43,214,.5)}
-.tabs{background:var(--soft);border:2px solid var(--line)}
-.tabs button[aria-selected=true]{background:linear-gradient(90deg,#ff2bd6,#7a3cff);color:#fff;box-shadow:0 0 14px rgba(255,43,214,.5)}
-.stat{border:2px solid var(--line);box-shadow:0 0 0 1px rgba(255,255,255,.02),0 8px 30px rgba(122,60,255,.15)}
-.stat:nth-child(1) b{color:#00e5ff}.stat:nth-child(2) b{color:var(--warn)}.stat:nth-child(3) b{color:var(--good);text-shadow:0 0 12px rgba(57,255,20,.6)}.stat:nth-child(4) b{color:var(--accent)}
-.stat b{font-family:Impact,"Arial Black",system-ui,sans-serif;font-size:28px;letter-spacing:.5px}
-.lead{border:2px solid var(--line);transition:transform .15s,border-color .15s,box-shadow .15s}
-.lead:hover{transform:rotate(-.6deg) scale(1.01);border-color:var(--accent);box-shadow:0 0 24px rgba(255,43,214,.35)}
-.lead.fire{border-color:var(--good);box-shadow:0 0 22px rgba(57,255,20,.35)}
-.lead.auction{border-color:var(--warn)}
-.nums{background:rgba(0,0,0,.35);border:1px dashed var(--line)}
-.nums .profit b{color:var(--good);text-shadow:0 0 10px rgba(57,255,20,.7);font-size:17px}
-.chip{border:1px solid currentColor;background:transparent}
-.chip.fire{color:#0b0614;background:var(--good);border-color:var(--good);animation:wobble .6s ease-in-out infinite}
-.chip.warn.live{animation:pulse 1.4s infinite}
-.script{border-left:4px solid var(--warn);background:rgba(255,230,0,.05);border-radius:0 10px 10px 0;padding:8px 10px}
-.banner{border:2px solid currentColor}
-.empty{border:2px dashed var(--accent);font-size:16px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{background:#0a0a0a;font:14px/1.55 "Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.01em}
+.wrap{max-width:1280px;padding-top:28px}
+*{border-radius:0!important}
+h1,.tabs button,.stat span,.chip,th,.nums div,.btn,label,.sub,.sync,.meta,.script .offers,select,.empty,.health{
+  text-transform:uppercase;letter-spacing:.14em}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:22px;align-items:flex-end}
+header h1,#unlock h1{font-family:var(--cond);font-weight:700;font-size:44px;line-height:.9;letter-spacing:.06em}
+#unlock h1{font-size:40px}
+#unlock form{border:1px solid var(--line);background:transparent;padding:32px;gap:18px}
+.sub,.sync{font-size:10.5px}
+label{font-size:10.5px;font-weight:400}
+input,select,textarea{background:transparent;border:0;border-bottom:1px solid var(--line);padding:10px 0;font-size:13px}
+select{padding-right:18px;font-size:11px;cursor:pointer}
+textarea{border:1px solid var(--line);padding:10px;text-transform:none;letter-spacing:.01em}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--text)}
+.btn{background:transparent;border:1px solid var(--line);font-size:10.5px;font-weight:400;padding:10px 16px}
+.btn:hover{background:transparent;border-color:var(--text)}
+.btn.primary{background:var(--text);color:#0a0a0a;border-color:var(--text);box-shadow:none}
+.btn.primary:hover{filter:none;background:#fff}
+.tabs{background:transparent;padding:0;gap:28px;border-bottom:1px solid var(--line);width:100%;margin-bottom:26px}
+.tabs button{padding:0 0 12px;font-size:11px;font-weight:400;color:var(--muted);border-bottom:1px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{background:transparent;box-shadow:none;color:var(--text);border-bottom-color:var(--text)}
+.banner{background:transparent;border:1px solid currentColor;font-size:12px;letter-spacing:.04em}
+.stats{gap:0;border:1px solid var(--line);margin-bottom:26px}
+.stat{border:0;border-right:1px solid var(--line);background:transparent;padding:18px 20px}
+.stat:last-child{border-right:0}
+.stat b{font-family:var(--cond);font-weight:400;font-size:40px;line-height:1;margin-bottom:8px}
+.stat span{font-size:10px}
+@media (max-width:640px){.stat:nth-child(2){border-right:0}.stat:nth-child(-n+2){border-bottom:1px solid var(--line)}.stat b{font-size:32px}}
+.filters{gap:16px 20px;margin-bottom:26px}
+#leads{gap:0;border-top:1px solid var(--line);border-left:1px solid var(--line);grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+@media (max-width:400px){#leads{grid-template-columns:1fr}}
+.lead{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:transparent;padding:22px;gap:16px}
+.lead.passed{opacity:.35}
+.lead .top{grid-template-columns:72px 1fr;gap:16px}
+.lead img,.lead .noimg{width:72px;height:72px;filter:grayscale(1) contrast(1.05);background:var(--soft)}
+.lead h3{font-weight:400;font-size:14px;letter-spacing:.02em}
+.lead .meta{font-size:9.5px;margin-top:6px}
+.nums{background:transparent;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;gap:8px}
+.nums div{font-size:9.5px}
+.nums b{font-family:var(--cond);font-weight:400;font-size:22px;letter-spacing:.03em;margin-top:4px}
+.nums .profit b{color:var(--text);font-weight:700}
+.chip{background:transparent;border:1px solid var(--line);color:var(--muted);font-weight:400;font-size:9.5px;padding:4px 8px}
+.chip.good{color:var(--text);border-color:#3a3a3a}
+.chip.warn{color:var(--warn);border-color:var(--warn)}
+.script{border-left:1px solid var(--text);padding:0 0 0 14px;color:#bdb8af;font-size:13px}
+.script .offers{color:var(--text);font-size:10px;margin-top:10px}
+.empty{background:transparent;border:1px solid var(--line);font-size:11px;padding:72px 16px}
+.tablewrap{background:transparent;border:1px solid var(--line)}
+th{font-size:9.5px;font-weight:400}
+td{font-size:13px}
+td.num{font-family:var(--cond);font-size:16px;letter-spacing:.03em}
+.health{font-size:10px;line-height:1.9}
+a{color:var(--text)}
 </style>
 </head>
 <body>
 
 <section id="unlock" class="hidden">
   <form id="unlockForm" autocomplete="on">
-    <h1>Watch Rizz 🗿</h1>
-    <p>Lock in. Type your repo and you're in. Token is optional: it only syncs your notes between phone and computer.</p>
+    <h1>Watch Leads</h1>
+    <p>Connect this device once. The GitHub token lets it load your leads and save statuses and notes.</p>
     <label>GitHub repo
       <input id="fRepo" name="repo" placeholder="yourname/watch-flipper" required autocapitalize="off" spellcheck="false">
     </label>
@@ -164,45 +179,44 @@ header h1,#unlock h1{font-family:Impact,"Arial Black",system-ui,sans-serif;font-
     <label>GitHub token <span style="font-weight:400">(optional: shares statuses and notes between your devices)</span>
       <input id="fToken" name="token" type="password" autocomplete="off" placeholder="github_pat_…" spellcheck="false">
     </label>
-    <button class="btn primary" id="unlockBtn" type="submit">Let him cook 🍳</button>
+    <button class="btn primary" id="unlockBtn" type="submit">Connect</button>
     <div class="err" id="unlockErr" role="alert"></div>
   </form>
 </section>
 
 <div id="app" class="wrap hidden">
   <header>
-    <h1>⌚ Watch Rizz <span class="moai">🗿</span></h1>
+    <h1>Watch<br>Leads</h1>
     <span class="sub" id="lastScan"></span>
     <span class="sync" id="sync"></span>
-    <button class="btn" id="refreshBtn" title="Refresh now">🔄 Refresh</button>
+    <button class="btn" id="refreshBtn" title="Refresh now">Refresh</button>
     <button class="btn" id="lockBtn"></button>
   </header>
-  <div class="ticker" aria-hidden="true"><span>🗿 no cap these deals are bussin 💸 sigma flipper grindset ⌚ buy low sell high fr fr 🔥 only Ws allowed 💀 fumble the bag = L 🍳 bot is cooking 😤 lock in 🗿 no cap these deals are bussin 💸 sigma flipper grindset ⌚ buy low sell high fr fr 🔥 only Ws allowed 💀 fumble the bag = L 🍳 bot is cooking 😤 lock in</span></div>
   <div id="banners"></div>
   <div class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-tab="leadsTab">🔥 The Plays</button>
-    <button role="tab" aria-selected="false" data-tab="marketTab">📈 Stonks</button>
+    <button role="tab" aria-selected="true" data-tab="leadsTab">Leads</button>
+    <button role="tab" aria-selected="false" data-tab="marketTab">Market</button>
   </div>
 
   <section id="leadsTab">
     <div class="stats">
-      <div class="stat"><b id="sOpen">0</b><span>Plays still live</span></div>
-      <div class="stat"><b id="sToday">0</b><span>Cooked today 🍳</span></div>
-      <div class="stat"><b id="sProfit">$0</b><span>Bag on the table 💰</span></div>
-      <div class="stat"><b id="sBought">0</b><span>Copped ✅</span></div>
+      <div class="stat"><b id="sOpen">0</b><span>Open leads</span></div>
+      <div class="stat"><b id="sToday">0</b><span>Found today</span></div>
+      <div class="stat"><b id="sProfit">$0</b><span>Open profit</span></div>
+      <div class="stat"><b id="sBought">0</b><span>Bought</span></div>
     </div>
     <div class="filters">
-      <input class="search" id="qSearch" type="search" placeholder="🔎 search the lore (titles, sellers, notes)" aria-label="Search">
+      <input class="search" id="qSearch" type="search" placeholder="Search" aria-label="Search">
       <select id="qStatus" aria-label="Status">
-        <option value="open">Still in play</option><option value="all">Every status</option>
-        <option value="new">🆕 Fresh drop</option><option value="contacted">📲 Slid in</option><option value="negotiating">🤝 Rizzing them down</option>
-        <option value="bought">✅ Copped (W)</option><option value="passed">💀 Fumbled (L)</option>
+        <option value="open">Open</option><option value="all">All statuses</option>
+        <option value="new">New</option><option value="contacted">Contacted</option><option value="negotiating">Negotiating</option>
+        <option value="bought">Bought</option><option value="passed">Passed</option>
       </select>
-      <select id="qModel" aria-label="Model"><option value="">Every watch</option></select>
-      <select id="qSource" aria-label="Listing type"><option value="">Every listing</option><option value="bin">Buy It Now</option><option value="auction">⏰ Auctions</option></select>
+      <select id="qModel" aria-label="Model"><option value="">All models</option></select>
+      <select id="qSource" aria-label="Listing type"><option value="">All listings</option><option value="bin">Buy It Now</option><option value="auction">Auctions</option></select>
       <select id="qSort" aria-label="Sort">
-        <option value="new">Freshest</option><option value="profit">Biggest bag</option>
-        <option value="under">Most criminally cheap</option><option value="price">Cheapest</option>
+        <option value="new">Newest first</option><option value="profit">Highest profit</option>
+        <option value="under">Most under market</option><option value="price">Lowest price</option>
       </select>
     </div>
     <div id="leads"></div>
@@ -210,7 +224,7 @@ header h1,#unlock h1{font-family:Impact,"Arial Black",system-ui,sans-serif;font-
 
   <section id="marketTab" class="hidden">
     <div class="tablewrap"><table>
-      <thead><tr><th>Model</th><th class="num">Worth fr</th><th class="num">Typical ask</th><th class="num">Ask range</th><th class="num">Don't pay above</th><th class="num">Retail</th><th>Vibe check</th></tr></thead>
+      <thead><tr><th>Model</th><th class="num">Sells for</th><th class="num">Typical ask</th><th class="num">Ask range</th><th class="num">Your max buy</th><th class="num">Retail</th><th>Data</th></tr></thead>
       <tbody id="marketRows"></tbody>
     </table></div>
     <div class="health" id="health"></div>
@@ -221,7 +235,6 @@ header h1,#unlock h1{font-family:Impact,"Arial Black",system-ui,sans-serif;font-
 "use strict";
 const STATUSES = ["new","contacted","negotiating","bought","passed"];
 const OPEN = new Set(["new","contacted","negotiating"]);
-const SLABEL = {new:"🆕 Fresh drop", contacted:"📲 Slid in", negotiating:"🤝 Rizzing them down", bought:"✅ Copped (W)", passed:"💀 Fumbled (L)"};
 const params = new URLSearchParams(location.search);
 const API = (params.get("api") || "https://api.github.com").replace(/\/$/,"");
 const RAW = (params.get("raw") || "https://raw.githubusercontent.com").replace(/\/$/,"");
@@ -309,7 +322,7 @@ function showUnlock(msg){ $("app").classList.add("hidden"); $("unlock").classLis
 $("unlockForm").addEventListener("submit", async ev => {
   ev.preventDefault();
   const c = {repo: $("fRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/$/, ""), token: $("fToken").value.trim()};
-  const btn = $("unlockBtn"); btn.disabled = true; btn.textContent = "Cooking…"; $("unlockErr").textContent = "";
+  const btn = $("unlockBtn"); btn.disabled = true; btn.textContent = "Connecting…"; $("unlockErr").textContent = "";
   try {
     const metaFile = await getFile("meta.json", c);
     if (!metaFile) throw new Error("No data yet. The bot hasn't finished its first run: open the repo's Actions tab, run \"scan\", then try again in a minute.");
@@ -338,7 +351,7 @@ $("unlockForm").addEventListener("submit", async ev => {
         : e.status === 404 ? (c.token ? "Repo not found, or the token can't see it. Check the repo name and that the token includes this repo." : "Repo not found. Check the name, and that the repo is public.")
         : e.status === 403 ? "GitHub refused (rate limit or token permissions). Wait a minute and try again." : `GitHub error ${e.status}: ${e.message}`)
       : (e.message || String(e));
-  } finally { btn.disabled = false; btn.textContent = "Let him cook 🍳"; }
+  } finally { btn.disabled = false; btn.textContent = "Connect"; }
 });
 
 $("lockBtn").addEventListener("click", async () => {
@@ -423,10 +436,10 @@ function render(){
   renderHeader(); renderStats(); renderLeads(); renderMarket();
 }
 function renderHeader(){
-  $("lastScan").textContent = data.generated ? `last scan ${ago(data.generated)} 👀` : "waiting for the first scan 🍳";
+  $("lastScan").textContent = data.generated ? `Last scan ${ago(data.generated)}` : "Waiting for first scan";
   const b = [];
   const stale = data.generated && Date.now()/1000 - data.generated > 3600;
-  if (stale) b.push(`<div class="banner bad">💀 Bot has been dead quiet for over an hour. Check the repo's Actions tab: the "scan" workflow may be failing or paused.</div>`);
+  if (stale) b.push(`<div class="banner bad">No scan in over an hour. Check the repo's Actions tab: the "scan" workflow may be failing or paused.</div>`);
   const h = data.health || {};
   for (const [src, label] of [["ebay","eBay"],["ntfy","Phone alerts"]]) {
     const v = h[src] || "";
@@ -444,7 +457,7 @@ function renderStats(){
   $("sProfit").textContent = money(open.reduce((s, l) => s + (l.profit || 0), 0));
   $("sBought").textContent = leads.filter(l => statusOf(l) === "bought").length;
   const sel = $("qModel"), cur = sel.value;
-  sel.innerHTML = `<option value="">Every watch</option>` + (data.models || []).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
+  sel.innerHTML = `<option value="">All models</option>` + (data.models || []).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
   sel.value = cur;
 }
 function filtered(){
@@ -462,39 +475,39 @@ function filtered(){
 }
 function auctionChip(l){
   const mins = Math.round((l.ends - Date.now() / 1000) / 60), bids = `${l.bids || 0} bid${l.bids === 1 ? "" : "s"}`;
-  return mins > 0 ? `<span class="chip warn live">⏰ AUCTION · ${mins < 60 ? mins + " min" : Math.round(mins / 60) + " h"} left · ${bids} · lock in</span>`
-                  : `<span class="chip">Auction over 💀</span>`;
+  return mins > 0 ? `<span class="chip warn">Auction · ends in ${mins < 60 ? mins + " min" : Math.round(mins / 60) + " h"} · ${bids}</span>`
+                  : `<span class="chip">Auction ended</span>`;
 }
 function leadCard(l){
   const n = notes[l.id] || {}, s = n.status || "new", url = safeUrl(l.url), img = safeUrl(l.image);
-  const fs = l.full_set === true ? `<span class="chip good">Full set 💅</span>` : l.full_set === false ? `<span class="chip warn">Naked (no box/papers)</span>` : `<span class="chip">Box/papers? ask them 🤔</span>`;
-  return `<article class="lead ${s === "passed" ? "passed" : ""} ${l.auction ? "auction" : ""} ${l.profit >= 2 * ((data.settings || {}).min_profit || 100) ? "fire" : ""}" data-id="${esc(l.id)}">
+  const fs = l.full_set === true ? `<span class="chip good">Box &amp; papers</span>` : l.full_set === false ? `<span class="chip warn">No box/papers</span>` : `<span class="chip">Box/papers: ask</span>`;
+  return `<article class="lead ${s === "passed" ? "passed" : ""}" data-id="${esc(l.id)}">
     <div class="top">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg"></div>`}
       <div><h3><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(l.title)}</a></h3>
       <div class="meta">${esc(l.model_name)} · ${l.auction ? "eBay auction" : "eBay"}${l.seller ? " · " + esc(l.seller) : ""}${l.seller_score != null ? ` (${esc(l.seller_score)})` : ""} · found ${ago(l.found)}${l.quiet ? " · found during warm-up" : ""}</div></div></div>
     <div class="nums">
-      <div>${l.auction ? "Bid + ship" : "They want"}<b>${money(l.price)}</b></div><div>Worth fr<b>${money(l.market)}</b></div>
-      <div>${l.auction ? "Max bid" : "Max pay"}<b>${money(l.auction ? l.max_bid : l.max_buy)}</b></div><div class="profit">Bag 💰<b>${money(l.profit)}</b></div></div>
-    <div class="chips">${l.auction ? auctionChip(l) : ""}${l.profit >= 2 * ((data.settings || {}).min_profit || 100) ? `<span class="chip fire">🔥 GYATT DEAL</span>` : ""}<span class="chip good">${pct(l.pct_under_market)} under market 😳</span>
+      <div>${l.auction ? "Bid + ship" : "Asking"}<b>${money(l.price)}</b></div><div>Sells for<b>${money(l.market)}</b></div>
+      <div>${l.auction ? "Max bid" : "Max pay"}<b>${money(l.auction ? l.max_bid : l.max_buy)}</b></div><div class="profit">Profit<b>${money(l.profit)}</b></div></div>
+    <div class="chips">${l.auction ? auctionChip(l) : ""}<span class="chip good">${pct(l.pct_under_market)} under market</span>
       ${l.pct_under_retail != null ? `<span class="chip ${l.pct_under_retail > 0 ? "good" : ""}">${l.pct_under_retail >= 0 ? pct(l.pct_under_retail) + " under" : pct(-l.pct_under_retail) + " over"} retail</span>` : ""}
       ${fs}${l.condition ? `<span class="chip">${esc(l.condition)}</span>` : ""}</div>
-    <div class="script">${esc(l.call_line)}<div class="offers">${l.auction ? `Max bid ${money(l.max_bid)} · do NOT go higher, no cap` : `Open at ${money(l.open_offer)} · walk if they want more than ${money(l.walk_away)}`}</div></div>
-    <div class="row">${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open listing ↗</a>` : ""}
-      <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${SLABEL[x]}</option>`).join("")}</select></div>
-    <textarea data-act="note" placeholder="notes: offers, call times, the lore…" aria-label="Notes">${esc(n.note || "")}</textarea>
+    <div class="script">${esc(l.call_line)}<div class="offers">${l.auction ? `Bid up to ${money(l.max_bid)} · don't go higher` : `Open at ${money(l.open_offer)} · Walk away above ${money(l.walk_away)}`}</div></div>
+    <div class="row">${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open listing</a>` : ""}
+      <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}</select></div>
+    <textarea data-act="note" placeholder="Notes: phone number, offers, call times…" aria-label="Notes">${esc(n.note || "")}</textarea>
   </article>`;
 }
 function renderLeads(){
   const list = filtered();
   $("leads").innerHTML = list.length ? list.map(leadCard).join("")
-    : `<div class="empty">${(data.leads || []).length ? "Nothing matches. Filters too picky fr 🤨" : "No plays yet. The bot is cooking 🍳 Each watch needs " + ((data.settings || {}).min_samples || 8) + " prices before it can spot a steal. Peep the 📈 Stonks tab."}</div>`;
+    : `<div class="empty">${(data.leads || []).length ? "No leads match these filters." : "No leads yet. The bot is collecting prices; each model needs " + ((data.settings || {}).min_samples || 8) + " data points before it can flag deals. Check the Market prices tab."}</div>`;
 }
 function renderMarket(){
   $("marketRows").innerHTML = (data.models || []).map(m => `<tr>
     <td>${esc(m.name)}</td><td class="num">${money(m.market)}</td><td class="num">${money(m.ask_median)}</td>
     <td class="num">${m.p25 ? money(m.p25) + " – " + money(m.p75) : "–"}</td><td class="num">${money(m.max_buy)}</td>
     <td class="num">${money(m.retail)}</td>
-    <td>${m.need ? `<span class="chip warn">cooking · needs ${m.need} more</span>` : `<span class="chip good">locked in · ${m.n}</span>`}</td></tr>`).join("");
+    <td>${m.need ? `<span class="chip warn">needs ${m.need} more</span>` : `<span class="chip good">ready · ${m.n}</span>`}</td></tr>`).join("");
   const h = data.health || {}, st = data.settings || {};
   $("health").innerHTML = `<div>Scans so far: ${esc(data.runs || 0)} · last one checked ${esc(data.listings_checked || 0)} listings · eBay searches today: ${esc(data.ebay_calls_today || 0)} of 5,000</div>
     <div>eBay: ${esc(h.ebay || "–")} · Phone alerts: ${esc(h.ntfy || "–")}</div>

@@ -4,7 +4,7 @@ import os
 import struct
 import zlib
 
-BG, RING, HAND = (0x12, 0x14, 0x17), (0x5c, 0xd0, 0x8b), (0xe9, 0xec, 0xf0)
+BG, RING, HAND = (0x0a, 0x0a, 0x0a), (0xe6, 0xe1, 0xd8), (0xe6, 0xe1, 0xd8)
 
 
 def seg_dist(px, py, ax, ay, bx, by):
@@ -16,9 +16,9 @@ def seg_dist(px, py, ax, ay, bx, by):
 def pixel(x, y, n):
     u, v = x / n * 64, y / n * 64
     r = math.hypot(u - 32, v - 32)
-    if abs(r - 19) <= 2.5:
+    if abs(r - 18) <= 1.2:
         return RING
-    if min(seg_dist(u, v, 32, 21, 32, 33), seg_dist(u, v, 32, 33, 40, 38)) <= 2:
+    if min(seg_dist(u, v, 32, 20, 32, 32), seg_dist(u, v, 32, 32, 39, 36)) <= 1.1:
         return HAND
     return BG
 
