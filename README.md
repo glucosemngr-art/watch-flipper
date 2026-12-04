@@ -4,15 +4,15 @@ Finds watches listed under market price on eBay and r/Watchexchange, alerts your
 and keeps every lead in a dashboard you can use from your phone or computer.
 
 - **Bot**: `bot/scan.py` runs on GitHub Actions every 10 minutes (free, because the repo is public).
-- **Data**: saved to the `data` branch, encrypted with your passphrase. Anyone can see the code;
-  nobody can read your leads, prices or notes without the passphrase.
+- **Data**: saved to the `data` branch as plain files. The repo is public, so anyone who finds it can
+  read your leads, prices and notes. (Optional: add a `PASSPHRASE` secret before the first scan to encrypt it.)
 - **Dashboard**: `docs/index.html`, hosted free on GitHub Pages.
 - **Watch list and profit rules**: `config.yml`. Edit it on GitHub and the next scan uses it.
 
 ## Setup (about 20 minutes, all free)
 
 Don't paste keys, passwords or tokens into a chat. They go only in GitHub's secret settings (step 5)
-and the dashboard unlock screen (step 8).
+and the dashboard connect screen (step 9).
 
 1. **GitHub**: create a **public**, empty repo called `watch-flipper` (no README, .gitignore or license).
 2. **eBay**: register at developer.ebay.com, then Application Keys → create a **Production** keyset.
@@ -25,7 +25,6 @@ and the dashboard unlock screen (step 8).
 
    | Name | Value |
    |---|---|
-   | `PASSPHRASE` | Make one up (4+ random words). Save it in a password manager. |
    | `EBAY_APP_ID` | eBay App ID |
    | `EBAY_CERT_ID` | eBay Cert ID |
    | `REDDIT_CLIENT_ID` | Reddit ID (optional) |
@@ -39,7 +38,7 @@ and the dashboard unlock screen (step 8).
    Your phone should buzz within a minute.
 8. **Dashboard token**: github.com/settings/personal-access-tokens → *Generate new token* →
    Only select repositories → `watch-flipper` → Permissions → **Contents: Read and write** → expiry 1 year.
-9. **Unlock each device**: open the dashboard link, enter the repo, passphrase and token.
+9. **Connect each device**: open the dashboard link, enter the repo and token.
    On a phone, use *Add to Home Screen* so it opens like an app.
 
 ## What to expect
@@ -55,8 +54,7 @@ and the dashboard unlock screen (step 8).
 
 ## Things to know
 
-- **Lose the passphrase and the price history is gone.** Make a new one and the bot starts over.
-  (Change `PASSPHRASE`, delete the `data` branch, run *scan*.)
+- **Your data is public.** Don't put anything in notes you wouldn't want strangers to see.
 - **The token expires after a year.** The dashboard will ask for a new one.
 - GitHub can pause scheduled runs in quiet repos. The bot re-enables itself daily; if alerts stop anyway,
   open Actions → *scan* → *Enable workflow*.
@@ -64,12 +62,11 @@ and the dashboard unlock screen (step 8).
 
 ## Backups to your own drive (optional)
 
-`tools/backup.ps1` copies the encrypted data branch to a folder, for example on Z:.
+`tools/backup.ps1` copies the data branch to a folder, for example on Z:.
 Run it by hand or from Windows Task Scheduler:
 
     powershell -ExecutionPolicy Bypass -File tools\backup.ps1 -Repo YOURNAME/watch-flipper -Dest Z:\watch-flipper-backup
 
-The backup stays encrypted. You still need the passphrase to read it.
 
 ## Testing without accounts
 

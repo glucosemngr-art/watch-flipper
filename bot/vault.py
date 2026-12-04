@@ -52,14 +52,28 @@ class Vault:
     """Reads and writes encrypted files in one folder (a checkout of the data branch)."""
 
     def __init__(self, folder: str, passphrase: str):
-        if not passphrase:
-            raise SystemExit("PASSPHRASE is not set. Add it under Settings > Secrets and variables > Actions.")
+        """With no passphrase, files are saved as plain (readable) JSON."""
         self.folder = folder
         os.makedirs(folder, exist_ok=True)
         meta_path = os.path.join(folder, "meta.json")
+        if not passphrase:
+            if os.path.exists(meta_path):
+                with open(meta_path, encoding="utf-8") as f:
+                    if not json.load(f).get("plain"):
+                        raise WrongPassphrase("saved data is encrypted but PASSPHRASE is not set")
+                self.created = False
+            else:
+                with open(meta_path, "w", encoding="utf-8") as f:
+                    json.dump({"v": 1, "plain": True}, f)
+                self.created = True
+            self.key = None
+            return
         if os.path.exists(meta_path):
             with open(meta_path, encoding="utf-8") as f:
                 meta = json.load(f)
+            if meta.get("plain"):
+                raise SystemExit("Saved data has no passphrase. To start using one, delete the 'data' branch "
+                                 "on GitHub (price history starts over), then run the scan again.")
             self.key = derive_key(passphrase, _unb64(meta["salt"]), meta["iter"])
             if open_sealed(self.key, meta["check"]) != CHECK_TEXT:
                 raise WrongPassphrase("passphrase check failed")
@@ -78,11 +92,12 @@ class Vault:
         if not os.path.exists(path):
             return default
         with open(path, encoding="utf-8") as f:
-            return open_sealed(self.key, f.read())
+            text = f.read()
+        return json.loads(text) if self.key is None else open_sealed(self.key, text)
 
     def save(self, name: str, obj) -> None:
         path = os.path.join(self.folder, name)
         tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
-            f.write(seal(self.key, obj))
+            f.write(json.dumps(obj, separators=(",", ":"), ensure_ascii=False) if self.key is None else seal(self.key, obj))
         os.replace(tmp, path)

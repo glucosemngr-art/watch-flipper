@@ -108,17 +108,17 @@ tr:last-child td{border-bottom:0}
 <section id="unlock" class="hidden">
   <form id="unlockForm" autocomplete="on">
     <h1>Watch Leads</h1>
-    <p>Unlock once on this device. Your passphrase decrypts your leads; the token lets this device save statuses and notes.</p>
+    <p>Connect this device once. The GitHub token lets it load your leads and save statuses and notes.</p>
     <label>GitHub repo
       <input id="fRepo" name="repo" placeholder="yourname/watch-flipper" required autocapitalize="off" spellcheck="false">
     </label>
-    <label>Passphrase
-      <input id="fPass" name="password" type="password" autocomplete="current-password" required>
+    <label id="passWrap" class="hidden">Passphrase
+      <input id="fPass" name="password" type="password" autocomplete="current-password">
     </label>
     <label>GitHub token
       <input id="fToken" name="token" type="password" autocomplete="off" placeholder="github_pat_…" required spellcheck="false">
     </label>
-    <button class="btn primary" id="unlockBtn" type="submit">Unlock</button>
+    <button class="btn primary" id="unlockBtn" type="submit">Connect</button>
     <div class="err" id="unlockErr" role="alert"></div>
   </form>
 </section>
@@ -129,7 +129,7 @@ tr:last-child td{border-bottom:0}
     <span class="sub" id="lastScan"></span>
     <span class="sync" id="sync"></span>
     <button class="btn" id="refreshBtn" title="Refresh now">Refresh</button>
-    <button class="btn" id="lockBtn" title="Forget passphrase and token on this device">Lock</button>
+    <button class="btn" id="lockBtn" title="Forget the token on this device">Disconnect</button>
   </header>
   <div id="banners"></div>
   <div class="tabs" role="tablist">
@@ -214,10 +214,12 @@ async function deriveKey(pass, meta){
   return crypto.subtle.deriveKey({name:"PBKDF2", salt:b64d(meta.salt), iterations:meta.iter, hash:"SHA-256"},
     base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
 }
-async function openSealed(k, text){ const d = JSON.parse(text);
+async function openSealed(k, text){ if (k === "plain") return JSON.parse(text);
+  const d = JSON.parse(text);
   const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64d(d.iv)}, k, b64d(d.ct));
   return JSON.parse(new TextDecoder().decode(pt)); }
-async function seal(k, obj){ const iv = crypto.getRandomValues(new Uint8Array(12));
+async function seal(k, obj){ if (k === "plain") return JSON.stringify(obj);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = await crypto.subtle.encrypt({name:"AES-GCM", iv}, k, new TextEncoder().encode(JSON.stringify(obj)));
   return JSON.stringify({v:1, iv:b64e(iv), ct:b64e(ct)}); }
 
@@ -252,14 +254,19 @@ function showUnlock(msg){ $("app").classList.add("hidden"); $("unlock").classLis
 $("unlockForm").addEventListener("submit", async ev => {
   ev.preventDefault();
   const c = {repo: $("fRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/$/, ""), token: $("fToken").value.trim()};
-  const btn = $("unlockBtn"); btn.disabled = true; btn.textContent = "Unlocking…"; $("unlockErr").textContent = "";
+  const btn = $("unlockBtn"); btn.disabled = true; btn.textContent = "Connecting…"; $("unlockErr").textContent = "";
   try {
     const metaFile = await getFile("meta.json", c);
     if (!metaFile) throw new Error("No data yet. The bot hasn't finished its first run: open the repo's Actions tab, run \"scan\", then try again in a minute.");
     const meta = JSON.parse(metaFile.text);
-    const k = await deriveKey($("fPass").value, meta);
-    try { if (await openSealed(k, meta.check) !== "watch-flipper") throw 0; }
-    catch { throw new Error("Wrong passphrase. It must match the PASSPHRASE secret exactly (capitals and spaces count)."); }
+    let k = "plain";
+    if (!meta.plain) {
+      if (!$("fPass").value) { $("passWrap").classList.remove("hidden"); $("fPass").focus();
+        throw new Error("This data is encrypted. Enter the passphrase you set as the PASSPHRASE secret."); }
+      k = await deriveKey($("fPass").value, meta);
+      try { if (await openSealed(k, meta.check) !== "watch-flipper") throw 0; }
+      catch { throw new Error("Wrong passphrase. It must match the PASSPHRASE secret exactly (capitals and spaces count)."); }
+    }
     creds = c; key = k;
     localStorage.setItem("wl.repo", c.repo); localStorage.setItem("wl.token", c.token);
     await kv("put", "key", k);
@@ -271,11 +278,11 @@ $("unlockForm").addEventListener("submit", async ev => {
         : e.status === 404 ? "Repo not found, or the token can't see it. Check the repo name and that the token includes this repo."
         : e.status === 403 ? "GitHub refused (rate limit or token permissions). Wait a minute and try again." : `GitHub error ${e.status}: ${e.message}`)
       : (e.message || String(e));
-  } finally { btn.disabled = false; btn.textContent = "Unlock"; }
+  } finally { btn.disabled = false; btn.textContent = "Connect"; }
 });
 
 $("lockBtn").addEventListener("click", async () => {
-  if (!confirm("Lock this device? You'll need the passphrase and token again.")) return;
+  if (!confirm("Disconnect this device? You will need the token again.")) return;
   localStorage.removeItem("wl.token"); await kv("del", "key"); key = null; creds = {repo: creds.repo, token: ""}; showUnlock();
 });
 
