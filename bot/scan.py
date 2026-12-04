@@ -56,16 +56,24 @@ def evaluate(listing, model, market, s):
     price = listing["price"]
     if price > s["budget"]:
         return None
-    tax = s["buy_tax_rate"] if listing["source"] == "ebay" else 0.0  # eBay adds sales tax at checkout
+    tax = s["buy_tax_rate"]  # eBay adds sales tax at checkout
     profit = net - price * (1 + tax)
-    if profit < s["min_profit"] or price < sale * s["too_good_floor"]:
+    auction = bool(listing.get("auction"))
+    floor = 0.25 if auction else s["too_good_floor"]  # auction bids start low on purpose
+    if profit < s["min_profit"] or price < sale * floor:
         return None
     max_buy = min((net - s["min_profit"]) / (1 + tax), s["budget"])
     walk = int(min(price, max_buy))  # most you should pay: never more than asking
     opening = round_down(min(price, walk) * s["opening_ratio"])
     retail = model.get("retail")
     fs = sources.full_set(listing.get("text") or listing["title"])
-    return {
+    extra, ship = {}, listing.get("shipping", 0)
+    if auction:
+        walk = int(max_buy - ship)  # highest bid: total cost incl. shipping stays under max_buy
+        opening = None
+        extra = {"auction": True, "ends": listing.get("ends"), "bids": listing.get("bids", 0), "max_bid": walk,
+                 "shipping": ship}
+    lead = {
         "id": listing["id"], "source": listing["source"], "model": model["id"], "model_name": model["name"],
         "title": listing["title"], "url": listing["url"], "image": listing.get("image", ""),
         "seller": listing.get("seller", ""), "seller_score": listing.get("seller_score"),
@@ -76,8 +84,12 @@ def evaluate(listing, model, market, s):
         "full_set": fs, "open_offer": opening, "walk_away": walk,
         "call_line": (f"Hi, is your {model['name']} still available? I'm a serious buyer and can move fast. "
                       f"{'' if fs else 'Does it come with the box and papers? '}When was it last serviced? "
-                      f"Would you take ${opening:,}?"),
+                      f"Would you take ${opening:,}?") if not auction else
+                     (f"Auction: bid up to ${walk:,}{f' (plus ${ship:,.0f} shipping)' if ship else ''}. "
+                      f"Bid in the last minute so you don't push the price up early."),
     }
+    lead.update(extra)
+    return lead
 
 
 # ---------------------------------------------------------------- alerts
@@ -102,7 +114,7 @@ def money(x):
 # ---------------------------------------------------------------- main
 
 DEFAULTS = {
-    "budget": 1400, "buy_tax_rate": 0.07, "min_profit": 100, "fee_rate": 0.13, "resale_shipping": 30, "min_samples": 8, "lookback_days": 60,
+    "budget": 1400, "buy_tax_rate": 0.06, "auctions": True, "auction_window_min": 30, "min_profit": 100, "fee_rate": 0.13, "resale_shipping": 30, "min_samples": 8, "lookback_days": 60,
     "ask_to_sale": 0.95, "too_good_floor": 0.45, "opening_ratio": 0.88, "max_alerts_per_run": 8,
     "keep_leads_days": 45, "max_samples_per_model": 300, "ebay_results_per_model": 50,
 }
@@ -149,7 +161,7 @@ def main():
     if a.mock:
         with open(a.mock, encoding="utf-8") as f:
             listings = json.load(f)
-        health["ebay"] = health["reddit"] = "mock"
+        health["ebay"] = "mock"
     else:
         today = time.strftime("%Y-%m-%d", time.gmtime(now))
         calls = state.setdefault("calls", {})
@@ -170,6 +182,20 @@ def main():
                         failed += 1
                         errors.append(f"eBay {m['id']}: {e}")
                     calls[today] = calls.get(today, 0) + 1
+                if s["auctions"]:
+                    kws = list(dict.fromkeys(m.get("kw") or m["match"][0].split()[0] for m in models))
+                    ends_before = now + s["auction_window_min"] * 60
+                    for i in range(0, len(kws), 6):  # a few models per search keeps eBay usage low
+                        try:
+                            for it in sources.ebay_auctions(tok, kws[i:i + 6], ends_before, s["budget"]):
+                                m = sources.match_model(it["title"], models)
+                                if m and not sources.excluded(it["title"], exclude):
+                                    it["model"] = m["id"]
+                                    listings.append(it)
+                        except sources.SourceError as e:
+                            failed += 1
+                            errors.append(f"eBay auctions: {e}")
+                        calls[today] = calls.get(today, 0) + 1
                 health["ebay"] = "ok" if not failed else f"{failed} searches failed"
             except sources.SourceError as e:
                 health["ebay"] = f"error: {e}"
@@ -178,24 +204,11 @@ def main():
             health["ebay"] = "no keys yet"
         state["calls"] = {k: v for k, v in calls.items() if k >= time.strftime("%Y-%m-%d", time.gmtime(now - 7 * DAY))}
 
-        try:
-            tok = None
-            if env("REDDIT_CLIENT_ID") and env("REDDIT_CLIENT_SECRET"):
-                tok = sources.reddit_token(env("REDDIT_CLIENT_ID"), env("REDDIT_CLIENT_SECRET"))
-            posts = sources.reddit_posts(tok)
-            listings += sources.reddit_listings(posts, models, exclude)
-            health["reddit"] = "ok" if tok else "ok (no keys, public feed)"
-        except sources.SourceError as e:
-            if env("REDDIT_CLIENT_ID"):
-                health["reddit"] = f"error: {e}"
-                errors.append(f"Reddit: {e}")  # only a real failure if keys were given
-            else:
-                health["reddit"] = "no keys yet (Reddit blocks the bot without them; eBay works on its own)"
 
     # ---- update price history (one sample per listing; later sightings update it)
     samples = state.setdefault("samples", {})
     for it in listings:
-        if it.get("model") not in by_id:
+        if it.get("model") not in by_id or it.get("auction"):  # a running bid isn't a price
             continue
         ms = samples.setdefault(it["model"], {})
         ms[it["id"]] = {"p": it["price"], "t": now, "s": it["source"]}
@@ -229,13 +242,22 @@ def main():
     state["seeded"] = sorted(seeded)
     state["seen"] = {k: v for k, v in seen.items() if now - v <= 60 * DAY}
 
-    alerts.sort(key=lambda l: -l["profit"])
+    alerts.sort(key=lambda l: (not l.get("auction"), -l["profit"]))  # auctions first: they're about to end
     sent = 0
     try:
         for l in alerts[: s["max_alerts_per_run"]]:
+            if l.get("auction"):
+                mins = max(0, round(((l.get("ends") or now) - now) / 60))
+                body = (f"Ends in {mins} min, {l['bids']} bid{'s' if l['bids'] != 1 else ''}. Current {money(l['price'])} with shipping\n"
+                        f"BID UP TO {money(l['max_bid'])} - est. profit {money(l['profit'])} at the current bid\n"
+                        f"{l['title'][:90]}{chr(10) + 'Dashboard: ' + dash if dash else ''}")
+                notify(topic, f"AUCTION {mins} min: {l['model_name']}", body, click=l["url"], dashboard=dash or None,
+                       priority="urgent", tags="hourglass,watch")
+                sent += 1
+                continue
             body = (f"{money(l['price'])} asking, sells ~{money(l['market'])}\n"
                     f"Est. profit {money(l['profit'])} ({l['pct_under_market'] * 100:.0f}% under market)"
-                    f"{' - box & papers' if l['full_set'] else ''}\n{l['source'].capitalize()}: {l['title'][:90]}"
+                    f"{' - box & papers' if l['full_set'] else ''}\neBay: {l['title'][:90]}"
                     f"{chr(10) + 'Dashboard: ' + dash if dash else ''}")
             notify(topic, f"+{money(l['profit'])}: {l['model_name']}", body, click=l["url"], dashboard=dash or None,
                    priority="high" if l["profit"] >= 2 * s["min_profit"] else "default", tags="watch,moneybag")

@@ -152,7 +152,7 @@ tr:last-child td{border-bottom:0}
         <option value="bought">Bought</option><option value="passed">Passed</option>
       </select>
       <select id="qModel" aria-label="Model"><option value="">All models</option></select>
-      <select id="qSource" aria-label="Source"><option value="">All sources</option><option value="ebay">eBay</option><option value="reddit">Reddit</option></select>
+      <select id="qSource" aria-label="Listing type"><option value="">All listings</option><option value="bin">Buy It Now</option><option value="auction">Auctions</option></select>
       <select id="qSort" aria-label="Sort">
         <option value="new">Newest first</option><option value="profit">Highest profit</option>
         <option value="under">Most under market</option><option value="price">Lowest price</option>
@@ -380,7 +380,7 @@ function renderHeader(){
   const stale = data.generated && Date.now()/1000 - data.generated > 3600;
   if (stale) b.push(`<div class="banner bad">No scan in over an hour. Check the repo's Actions tab: the "scan" workflow may be failing or paused.</div>`);
   const h = data.health || {};
-  for (const [src, label] of [["ebay","eBay"],["reddit","Reddit"],["ntfy","Phone alerts"]]) {
+  for (const [src, label] of [["ebay","eBay"],["ntfy","Phone alerts"]]) {
     const v = h[src] || "";
     if (/^error/.test(v)) b.push(`<div class="banner bad">${label}: ${esc(v)}</div>`);
     else if (/no keys|no topic|failed/.test(v)) b.push(`<div class="banner">${label}: ${esc(v)}</div>`);
@@ -405,12 +405,17 @@ function filtered(){
     const s = statusOf(l);
     if (st === "open" ? !OPEN.has(s) : st !== "all" && s !== st) return false;
     if (mo && l.model !== mo) return false;
-    if (so && l.source !== so) return false;
+    if (so === "auction" ? !l.auction : so === "bin" ? l.auction : false) return false;
     if (q) { const hay = [l.title, l.model_name, l.seller, notes[l.id] && notes[l.id].note].join(" ").toLowerCase(); if (!q.split(/\s+/).every(w => hay.includes(w))) return false; }
     return true;
   });
   const key = {new: l => -l.found, profit: l => -l.profit, under: l => -l.pct_under_market, price: l => l.price}[$("qSort").value];
   return out.sort((a, b) => key(a) - key(b));
+}
+function auctionChip(l){
+  const mins = Math.round((l.ends - Date.now() / 1000) / 60), bids = `${l.bids || 0} bid${l.bids === 1 ? "" : "s"}`;
+  return mins > 0 ? `<span class="chip warn">Auction · ends in ${mins < 60 ? mins + " min" : Math.round(mins / 60) + " h"} · ${bids}</span>`
+                  : `<span class="chip">Auction ended</span>`;
 }
 function leadCard(l){
   const n = notes[l.id] || {}, s = n.status || "new", url = safeUrl(l.url), img = safeUrl(l.image);
@@ -418,14 +423,14 @@ function leadCard(l){
   return `<article class="lead ${s === "passed" ? "passed" : ""}" data-id="${esc(l.id)}">
     <div class="top">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg"></div>`}
       <div><h3><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(l.title)}</a></h3>
-      <div class="meta">${esc(l.model_name)} · ${l.source === "ebay" ? "eBay" : "Reddit"}${l.seller ? " · " + esc(l.seller) : ""}${l.seller_score != null ? ` (${esc(l.seller_score)})` : ""} · found ${ago(l.found)}${l.quiet ? " · found during warm-up" : ""}</div></div></div>
+      <div class="meta">${esc(l.model_name)} · ${l.auction ? "eBay auction" : "eBay"}${l.seller ? " · " + esc(l.seller) : ""}${l.seller_score != null ? ` (${esc(l.seller_score)})` : ""} · found ${ago(l.found)}${l.quiet ? " · found during warm-up" : ""}</div></div></div>
     <div class="nums">
-      <div>Asking<b>${money(l.price)}</b></div><div>Sells for<b>${money(l.market)}</b></div>
-      <div>Max pay<b>${money(l.max_buy)}</b></div><div class="profit">Profit<b>${money(l.profit)}</b></div></div>
-    <div class="chips"><span class="chip good">${pct(l.pct_under_market)} under market</span>
+      <div>${l.auction ? "Bid + ship" : "Asking"}<b>${money(l.price)}</b></div><div>Sells for<b>${money(l.market)}</b></div>
+      <div>${l.auction ? "Max bid" : "Max pay"}<b>${money(l.auction ? l.max_bid : l.max_buy)}</b></div><div class="profit">Profit<b>${money(l.profit)}</b></div></div>
+    <div class="chips">${l.auction ? auctionChip(l) : ""}<span class="chip good">${pct(l.pct_under_market)} under market</span>
       ${l.pct_under_retail != null ? `<span class="chip ${l.pct_under_retail > 0 ? "good" : ""}">${l.pct_under_retail >= 0 ? pct(l.pct_under_retail) + " under" : pct(-l.pct_under_retail) + " over"} retail</span>` : ""}
       ${fs}${l.condition ? `<span class="chip">${esc(l.condition)}</span>` : ""}</div>
-    <div class="script">${esc(l.call_line)}<div class="offers">Open at ${money(l.open_offer)} · Walk away above ${money(l.walk_away)}</div></div>
+    <div class="script">${esc(l.call_line)}<div class="offers">${l.auction ? `Bid up to ${money(l.max_bid)} · don't go higher` : `Open at ${money(l.open_offer)} · Walk away above ${money(l.walk_away)}`}</div></div>
     <div class="row">${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open listing</a>` : ""}
       <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}</select></div>
     <textarea data-act="note" placeholder="Notes: phone number, offers, call times…" aria-label="Notes">${esc(n.note || "")}</textarea>
@@ -444,7 +449,7 @@ function renderMarket(){
     <td>${m.need ? `<span class="chip warn">needs ${m.need} more</span>` : `<span class="chip good">ready · ${m.n}</span>`}</td></tr>`).join("");
   const h = data.health || {}, st = data.settings || {};
   $("health").innerHTML = `<div>Scans so far: ${esc(data.runs || 0)} · last one checked ${esc(data.listings_checked || 0)} listings · eBay searches today: ${esc(data.ebay_calls_today || 0)} of 5,000</div>
-    <div>eBay: ${esc(h.ebay || "–")} · Reddit: ${esc(h.reddit || "–")} · Phone alerts: ${esc(h.ntfy || "–")}</div>
+    <div>eBay: ${esc(h.ebay || "–")} · Phone alerts: ${esc(h.ntfy || "–")}</div>
     <div>Budget ${money(st.budget)} per watch. Leads need at least ${money(st.min_profit)} profit after ${pct(st.fee_rate)} resale fees, ${money(st.resale_shipping)} shipping and ${pct(st.buy_tax_rate)} sales tax on eBay buys. "Sells for" is ${pct(st.ask_to_sale)} of the typical asking price. Change these in config.yml.</div>`;
 }
 

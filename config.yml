@@ -6,12 +6,14 @@ settings:
   min_profit: 100        # only flag deals with at least this much estimated profit ($)
   fee_rate: 0.13         # selling fees when you resell (eBay ~13%; Reddit/Facebook/local ~0-4%)
   resale_shipping: 30    # your cost to ship it to the next buyer ($)
-  buy_tax_rate: 0.07     # eBay charges you sales tax when you buy; set to your state's rate
+  buy_tax_rate: 0.06     # eBay charges you sales tax when you buy (Michigan: 6%)
   min_samples: 8         # price points a model needs before it can send leads
   lookback_days: 60      # how far back prices count toward "market"
   ask_to_sale: 0.95      # asking prices run high; assume it sells for 95% of the typical ask
   opening_ratio: 0.88    # opening offer = 88% of your walk-away price
   max_alerts_per_run: 8
+  auctions: true         # also alert on eBay auctions that are about to end under your max bid
+  auction_window_min: 30 # how close to ending an auction must be (minutes)
 
 # Listings whose titles contain any of these are skipped.
 exclude: [replica, homage, "for parts", parts only, repair, "not working", "box only", "papers only",
@@ -23,20 +25,21 @@ exclude: [replica, homage, "for parts", parts only, repair, "not working", "box 
 # match: a listing belongs to a model when its title contains every word of any one entry.
 # retail: approximate US list price (blank if discontinued), used for "% under retail".
 # min_price: eBay listings below this are ignored (cuts out accessories and fakes).
+# kw: one distinctive word used to find this model in the combined auction search.
 models:
-  - {id: seiko-spb143, name: Seiko Prospex SPB143, query: "seiko spb143", match: ["spb143"], retail: 1200, min_price: 500}
-  - {id: seiko-spb121, name: Seiko Alpinist SPB121, query: "seiko alpinist spb121", match: ["spb121"], retail: 725, min_price: 350}
-  - {id: seiko-skx007, name: Seiko SKX007, query: "seiko skx007", match: ["skx007"], min_price: 200}
-  - {id: seiko-sarb033, name: Seiko SARB033, query: "seiko sarb033", match: ["sarb033"], min_price: 300}
-  - {id: seiko-sarb017, name: Seiko Alpinist SARB017, query: "seiko sarb017", match: ["sarb017"], min_price: 300}
-  - {id: seiko-sbdc051, name: Seiko MM200 SBDC051/053, query: "seiko sbdc051", match: ["sbdc051", "sbdc053"], min_price: 400}
-  - {id: seiko-sbbn031, name: Seiko Tuna SBBN031/033, query: "seiko tuna sbbn031", match: ["sbbn031", "sbbn033"], min_price: 500}
-  - {id: tissot-prx80, name: Tissot PRX Powermatic 80 (40mm), query: "tissot prx powermatic 80", match: ["prx powermatic", "t137.407"], retail: 725, min_price: 300}
-  - {id: hamilton-murph, name: Hamilton Khaki Field Murph 42, query: "hamilton khaki field murph", match: ["murph"], retail: 995, min_price: 400}
-  - {id: tag-waz1110, name: TAG Heuer Formula 1 WAZ1110, query: "tag heuer formula 1 waz1110", match: ["waz1110"], retail: 1500, min_price: 400}
-  - {id: cw-c60, name: Christopher Ward C60 Trident Pro 300, query: "christopher ward c60 trident pro 300", match: ["c60 trident"], retail: 1100, min_price: 400}
-  - {id: doxa-sub200, name: Doxa Sub 200, query: "doxa sub 200", match: ["doxa sub 200", "doxa sub200"], retail: 1190, min_price: 400}
-  - {id: longines-hc41, name: Longines HydroConquest 41 Automatic, query: "longines hydroconquest 41 automatic", match: ["l3.781", "l37814"], retail: 1900, min_price: 700}
-  - {id: sinn-556, name: Sinn 556, query: "sinn 556", match: ["sinn 556"], retail: 1690, min_price: 700}
-  - {id: sinn-104, name: Sinn 104 St Sa, query: "sinn 104 st sa", match: ["sinn 104"], retail: 2000, min_price: 800}
-  - {id: oris-aquis-415, name: Oris Aquis Date 41.5, query: "oris aquis date 41.5 7766", match: ["733 7766"], retail: 2300, min_price: 800}
+  - {id: seiko-spb143, name: Seiko Prospex SPB143, query: "seiko spb143", match: ["spb143"], retail: 1200, min_price: 500, kw: spb143}
+  - {id: seiko-spb121, name: Seiko Alpinist SPB121, query: "seiko alpinist spb121", match: ["spb121"], retail: 725, min_price: 350, kw: spb121}
+  - {id: seiko-skx007, name: Seiko SKX007, query: "seiko skx007", match: ["skx007"], min_price: 200, kw: skx007}
+  - {id: seiko-sarb033, name: Seiko SARB033, query: "seiko sarb033", match: ["sarb033"], min_price: 300, kw: sarb033}
+  - {id: seiko-sarb017, name: Seiko Alpinist SARB017, query: "seiko sarb017", match: ["sarb017"], min_price: 300, kw: sarb017}
+  - {id: seiko-sbdc051, name: Seiko MM200 SBDC051/053, query: "seiko sbdc051", match: ["sbdc051", "sbdc053"], min_price: 400, kw: sbdc051}
+  - {id: seiko-sbbn031, name: Seiko Tuna SBBN031/033, query: "seiko tuna sbbn031", match: ["sbbn031", "sbbn033"], min_price: 500, kw: sbbn031}
+  - {id: tissot-prx80, name: Tissot PRX Powermatic 80 (40mm), query: "tissot prx powermatic 80", match: ["prx powermatic", "t137.407"], retail: 725, min_price: 300, kw: prx}
+  - {id: hamilton-murph, name: Hamilton Khaki Field Murph 42, query: "hamilton khaki field murph", match: ["murph"], retail: 995, min_price: 400, kw: murph}
+  - {id: tag-waz1110, name: TAG Heuer Formula 1 WAZ1110, query: "tag heuer formula 1 waz1110", match: ["waz1110"], retail: 1500, min_price: 400, kw: waz1110}
+  - {id: cw-c60, name: Christopher Ward C60 Trident Pro 300, query: "christopher ward c60 trident pro 300", match: ["c60 trident"], retail: 1100, min_price: 400, kw: c60}
+  - {id: doxa-sub200, name: Doxa Sub 200, query: "doxa sub 200", match: ["doxa sub 200", "doxa sub200"], retail: 1190, min_price: 400, kw: doxa}
+  - {id: longines-hc41, name: Longines HydroConquest 41 Automatic, query: "longines hydroconquest 41 automatic", match: ["l3.781", "l37814"], retail: 1900, min_price: 700, kw: hydroconquest}
+  - {id: sinn-556, name: Sinn 556, query: "sinn 556", match: ["sinn 556"], retail: 1690, min_price: 700, kw: sinn}
+  - {id: sinn-104, name: Sinn 104 St Sa, query: "sinn 104 st sa", match: ["sinn 104"], retail: 2000, min_price: 800, kw: sinn}
+  - {id: oris-aquis-415, name: Oris Aquis Date 41.5, query: "oris aquis date 41.5 7766", match: ["733 7766"], retail: 2300, min_price: 800, kw: aquis}

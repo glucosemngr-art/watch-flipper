@@ -1,11 +1,11 @@
-"""Where listings come from: eBay (Browse API) and r/Watchexchange (Reddit API)."""
+"""Where listings come from: eBay (Browse API): Buy It Now listings and ending-soon auctions."""
 import base64
 import json
 import re
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 
 UA = "python:watch-flipper:v1.0 (personal deal finder)"
 EBAY_WATCH_CATEGORY = "31387"  # Wristwatches
@@ -135,78 +135,51 @@ def ebay_search(token, model, limit=50):
     return out
 
 
-# ---------------------------------------------------------------- Reddit
-
-def reddit_token(client_id, secret):
-    auth = base64.b64encode(f"{client_id}:{secret}".encode()).decode()
-    body = urllib.parse.urlencode({"grant_type": "client_credentials"}).encode()
-    d = _request("https://www.reddit.com/api/v1/access_token",
-                 {"Authorization": f"Basic {auth}", "Content-Type": "application/x-www-form-urlencoded"},
-                 body, "POST")
-    if "access_token" not in d:
-        raise SourceError(f"Reddit refused the keys: {d}")
-    return d["access_token"]
-
-
-def reddit_posts(token=None, sub="Watchexchange", limit=100):
-    if token:
-        d = _request(f"https://oauth.reddit.com/r/{sub}/new?limit={limit}&raw_json=1",
-                     {"Authorization": f"Bearer {token}"})
-    else:  # no keys: try the public feed (often blocked from cloud servers)
-        d = _request(f"https://www.reddit.com/r/{sub}/new.json?limit={limit}&raw_json=1")
-    return [c["data"] for c in d.get("data", {}).get("children", [])]
-
-
-PRICE_RE = re.compile(
-    r"\$\s*(\d[\d,]*(?:\.\d+)?)\s*(k\b)?"
-    r"|(\d[\d,]*(?:\.\d+)?)\s*(k)?\s*(?:usd\b|\$)",
-    re.I,
-)
-
-
-def parse_prices(text):
+def ebay_auctions(token, keywords, ends_before_epoch, max_bid, limit=200):
+    """Auctions ending before the given time, with the current bid at or under max_bid.
+    Several model keywords go in one search using eBay's OR syntax: (a,b,c)."""
+    end_iso = datetime.fromtimestamp(ends_before_epoch, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    flt = ",".join([
+        "buyingOptions:{AUCTION}",
+        f"itemEndDate:[..{end_iso}]",
+        f"price:[..{int(max_bid)}]",
+        "priceCurrency:USD",
+        "itemLocationCountry:US",
+    ])
+    q = urllib.parse.urlencode({
+        "q": "(" + ",".join(keywords) + ")", "category_ids": EBAY_WATCH_CATEGORY, "filter": flt,
+        "sort": "endingSoonest", "limit": str(limit),
+    })
+    d = _request(f"https://api.ebay.com/buy/browse/v1/item_summary/search?{q}",
+                 {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US"})
     out = []
-    for m in PRICE_RE.finditer(text or ""):
-        num, k = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
-        try:
-            v = float(num.replace(",", ""))
-        except ValueError:
+    for it in d.get("itemSummaries", []):
+        bid = it.get("currentBidPrice") or it.get("price") or {}
+        if bid.get("currency") != "USD" or "parts" in (it.get("condition") or "").lower():
             continue
-        if k:
-            v *= 1000
-        out.append(v)
-    return out
-
-
-def reddit_listings(posts, models, exclude_words):
-    out = []
-    for p in posts:
-        title = p.get("title", "")
-        if not re.search(r"\[\s*wts", title, re.I):
-            continue
-        if p.get("link_flair_text") and "sold" in p["link_flair_text"].lower():
-            continue
-        body = p.get("selftext", "")
-        model = match_model(title, models)
-        if not model or excluded(title, exclude_words):
-            continue
-        lo = model.get("min_price", 500)
-        hi = model.get("retail", 10000) * 3
-        price = next((v for v in parse_prices(title) if lo <= v <= hi), None)
-        if price is None:
-            price = next((v for v in parse_prices(body) if lo <= v <= hi), None)
-        if price is None:
-            continue
+        ship = 0.0
+        for so in it.get("shippingOptions") or []:
+            c = (so.get("shippingCost") or {}).get("value")
+            if c is not None:
+                ship = float(c)
+                break
+        item_id = it.get("legacyItemId") or it.get("itemId")
+        seller = it.get("seller") or {}
         out.append({
-            "id": f"reddit:{p.get('id')}",
-            "source": "reddit",
-            "model": model["id"],
-            "title": title,
-            "text": title + " " + body,
-            "price": price,
-            "url": "https://www.reddit.com" + p.get("permalink", ""),
-            "image": p.get("thumbnail") if str(p.get("thumbnail", "")).startswith("http") else "",
-            "seller": p.get("author", ""),
-            "posted": int(p.get("created_utc") or 0) or None,
+            "id": f"ebay-auction:{item_id}",
+            "source": "ebay",
+            "auction": True,
+            "title": it.get("title", ""),
+            "text": it.get("title", "") + " " + (it.get("shortDescription") or ""),
+            "price": round(float(bid["value"]) + ship, 2),
+            "shipping": ship,
+            "bids": it.get("bidCount", 0),
+            "ends": _iso_to_epoch(it.get("itemEndDate")),
+            "url": it.get("itemWebUrl", ""),
+            "image": (it.get("image") or {}).get("imageUrl", ""),
+            "seller": seller.get("username", ""),
+            "seller_score": seller.get("feedbackScore"),
+            "condition": it.get("condition") or "",
+            "posted": _iso_to_epoch(it.get("itemCreationDate")),
         })
     return out

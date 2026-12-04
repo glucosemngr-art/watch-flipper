@@ -1,6 +1,6 @@
 # Watch Flipper
 
-Finds watches listed under market price on eBay and r/Watchexchange, alerts your phone,
+Finds watches listed under market price on eBay (Buy It Now, plus auctions in their last 30 minutes), alerts your phone,
 and keeps every lead in a dashboard you can use from your phone or computer.
 
 - **Bot**: `bot/scan.py` runs on GitHub Actions every 10 minutes (free, because the repo is public).
@@ -11,34 +11,30 @@ and keeps every lead in a dashboard you can use from your phone or computer.
 
 ## Setup (about 20 minutes, all free)
 
-Don't paste keys, passwords or tokens into a chat. They go only in GitHub's secret settings (step 5)
-and the dashboard's Sync devices screen (step 9).
+Don't paste keys, passwords or tokens into a chat. They go only in GitHub's secret settings (step 4)
+and the dashboard's Sync devices screen (step 8).
 
 1. **GitHub**: create a **public**, empty repo called `watch-flipper` (no README, .gitignore or license).
 2. **eBay**: register at developer.ebay.com, then Application Keys → create a **Production** keyset.
    If asked about marketplace account deletion notifications, choose to opt out (we store no eBay user data).
    You need the **App ID** and **Cert ID**.
-3. **Reddit** (optional): reddit.com/prefs/apps → create app → type *script*, redirect URI `http://localhost`.
-   You need the ID (under the app name) and the secret. If Reddit won't give you an app, skip it: eBay works alone.
-4. **ntfy**: install the ntfy app, tap +, subscribe to a hard-to-guess topic such as `watchleads-k7q2x9m4`.
-5. **Secrets**: repo → Settings → Secrets and variables → Actions → *New repository secret*:
+3. **ntfy**: install the ntfy app, tap +, subscribe to a hard-to-guess topic such as `watchleads-k7q2x9m4`.
+4. **Secrets**: repo → Settings → Secrets and variables → Actions → *New repository secret*:
 
    | Name | Value |
    |---|---|
    | `EBAY_APP_ID` | eBay App ID |
    | `EBAY_CERT_ID` | eBay Cert ID |
-   | `REDDIT_CLIENT_ID` | Reddit ID (optional) |
-   | `REDDIT_CLIENT_SECRET` | Reddit secret (optional) |
    | `NTFY_TOPIC` | your ntfy topic |
 
-6. **Dashboard hosting**: Settings → Pages → *Deploy from a branch* → `main`, folder `/docs` → Save.
+5. **Dashboard hosting**: Settings → Pages → *Deploy from a branch* → `main`, folder `/docs` → Save.
    Then Settings → Secrets and variables → Actions → **Variables** tab → `DASHBOARD_URL` =
    `https://YOURNAME.github.io/watch-flipper/`
-7. **First run**: Actions tab → *scan* → *Run workflow* (leave "Send a test alert" ticked).
+6. **First run**: Actions tab → *scan* → *Run workflow* (leave "Send a test alert" ticked).
    Your phone should buzz within a minute.
-8. **Open the dashboard**: `https://YOURNAME.github.io/watch-flipper/` opens straight to your leads, nothing to enter.
+7. **Open the dashboard**: `https://YOURNAME.github.io/watch-flipper/` opens straight to your leads, nothing to enter.
    On a phone, use *Add to Home Screen* so it opens like an app. Statuses and notes save on that device.
-9. **Optional, share notes between devices**: make a token at github.com/settings/personal-access-tokens →
+8. **Optional, share notes between devices**: make a token at github.com/settings/personal-access-tokens →
    Only select repositories → `watch-flipper` → Permissions → **Contents: Read and write** → expiry 1 year.
    In the dashboard tap **Sync devices** and paste it, once per device.
 
@@ -48,10 +44,13 @@ and the dashboard's Sync devices screen (step 9).
   rarer ones take a few days. The *Market prices* tab shows progress.
 - Leads found while a model is still warming up appear in the dashboard but don't buzz your phone.
 - "Sells for" is 95% of the typical asking price, because asks run high. Profit = sells for − 13% fees − $30 shipping − asking price.
-  eBay buys also add ~7% sales tax. Only watches under your $1,400 budget with at least $100 profit are kept.
+  eBay buys also add 6% Michigan sales tax. Only watches under your $1,400 budget with at least $100 profit are kept.
   Change any of this in `config.yml`. Tip: if you resell on Reddit, Facebook or locally instead of eBay, set
   `fee_rate` to about 0.04 and you will get noticeably more leads.
-- 16 models × every 10 minutes ≈ 2,300 eBay searches a day. The free limit is 5,000, so stay under ~30 models.
+- **Auctions**: every scan also checks eBay auctions ending in the next 30 minutes. If the current bid is still
+  low enough for $100+ profit, you get an urgent alert with the most you should bid. Bid in the last minute.
+  GitHub sometimes starts scans a few minutes late, so an auction can occasionally slip through.
+- 16 Buy It Now searches + 3 auction searches every 10 minutes ≈ 2,750 eBay searches a day. The free limit is 5,000, so stay under ~30 models.
 
 ## Things to know
 
