@@ -85,11 +85,13 @@ def price_listings(listings, sale, s):
     out = []
     for it in listings:
         price = it["price"]
-        profit = scan.net_after_resale(sale, s) - price * (1 + s["buy_tax_rate"]) if sale else None
-        max_buy = (scan.net_after_resale(sale, s) - s["min_profit"]) / (1 + s["buy_tax_rate"]) if sale else None
+        abroad = it.get("country") not in (None, "", "US")
+        tax = s["import_rate"] if abroad else s["buy_tax_rate"]
+        profit = scan.net_after_resale(sale, s) - price * (1 + tax) if sale else None
+        max_buy = (scan.net_after_resale(sale, s) - s["min_profit"]) / (1 + tax) if sale else None
         too_cheap = bool(sale) and price < sale * s["too_good_floor"]
         out.append({"title": it["title"][:140], "price": round(price), "url": it["url"], "image": it.get("image", ""),
-                    "condition": it.get("condition", ""), "profit": round(profit) if profit is not None else None,
+                    "condition": it.get("condition", ""), "ships_from": it.get("country") if abroad else None, "profit": round(profit) if profit is not None else None,
                     "max_buy": round(min(max_buy, s["budget"])) if max_buy is not None else None,
                     "deal": bool(sale) and profit >= s["min_profit"] and price <= s["budget"] and not too_cheap,
                     "too_cheap": too_cheap})
@@ -129,12 +131,14 @@ def run(req, data_dir, cfg, s, tok):
     if m:
         leads = Vault(data_dir, os.environ.get("PASSPHRASE", "")).load("leads.enc", {})
         row = next((r for r in leads.get("models", []) if r["id"] == m["id"]), None)
+        if row and row.get("factory_img") and not result.get("factory_img"):
+            result["factory_img"], result["factory_src"] = row["factory_img"], row.get("factory_src")
         if row and row.get("market") and not row.get("need"):
             market = {"sale": row["market"], "basis": "tracked model: " + ("probable sales" if row.get("basis") == "sales"
                                                                                else "asking prices x " + str(s["ask_to_sale"])),
                       "n": row.get("sold_n") if row.get("basis") == "sales" else row.get("n")}
     if not market and len(found) >= 5:
-        kept = scan._trimmed([x["price"] for x in found])
+        kept = scan._trimmed([x["price"] for x in found if x.get("country") in (None, "", "US")] or [x["price"] for x in found])
         market = {"sale": round(scan.quantile(kept, 0.5) * s["ask_to_sale"]),
                   "basis": f"{int(s['ask_to_sale'] * 100)}% of the median asking price in this search", "n": len(kept)}
     result["market"] = market

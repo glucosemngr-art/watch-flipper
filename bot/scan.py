@@ -95,7 +95,8 @@ def evaluate(listing, model, market, s):
     price = listing["price"]
     if price > s["budget"]:
         return None
-    tax = s["buy_tax_rate"]  # eBay adds sales tax at checkout
+    intl = listing.get("country") not in (None, "", "US")
+    tax = s["import_rate"] if intl else s["buy_tax_rate"]  # eBay adds sales tax, or import charges from abroad
     profit = net - price * (1 + tax)
     auction = bool(listing.get("auction"))
     floor = 0.25 if auction else s["too_good_floor"]  # auction bids start low on purpose
@@ -128,10 +129,12 @@ def evaluate(listing, model, market, s):
                       f"Bid in the last minute so you don't push the price up early."),
     }
     lead.update(extra)
+    if intl:
+        lead["ships_from"], lead["import_est"] = listing["country"], round(price * tax)
     lead["series"], lead["oem"] = model.get("series"), model.get("oem")
     lead["movement"], lead["refs"], lead["tells"] = model.get("movement"), model.get("refs"), model.get("tells")
     lead["photos_q"] = model.get("photos_q") or model["query"]
-    for k in ("factory_img", "factory_page", "retail", "retail_note"):
+    for k in ("factory_img", "factory_page", "factory_src", "retail", "retail_note"):
         lead[k] = model.get(k)
     return lead
 
@@ -189,6 +192,7 @@ DEFAULTS = {
     "min_sold": 5, "sold_to_sale": 0.95, "daily_call_limit": 5000, "min_samples": 8, "lookback_days": 60,
     "ask_to_sale": 0.85, "too_good_floor": 0.45, "opening_ratio": 0.88, "max_alerts_per_run": 8,
     "keep_leads_days": 45, "oem_checks_per_run": 6, "photo_checks_per_run": 3, "photo_checks_per_day": 40, "max_samples_per_model": 300, "ebay_results_per_model": 200,
+    "import_rate": 0.20, "international": True,
 }
 
 
@@ -234,6 +238,14 @@ def main():
     today = time.strftime("%Y-%m-%d", time.gmtime(pac))
     runs_left = (DAY - pac % DAY) // 600  # scans still to come today, one every 10 minutes
     searched = {}  # model id -> (ids eBay returned, whether the result list was cut off at the limit)
+    diag = state.setdefault("diag", {})  # model id -> what its last search returned and what got filtered
+    n_kw = len({m.get("kw") or m["match"][0].split()[0] for m in models})
+    auction_calls = math.ceil(n_kw / 6) if s["auctions"] else 0
+    # Spread the free daily eBay calls over the scans left today (keeping a little for detail checks):
+    # with more models than that allows, each scan searches the ones that waited longest.
+    used = state.get("calls", {}).get(today, 0)
+    n_search = int((s["daily_call_limit"] * 0.97 - used) // max(1, runs_left)) - auction_calls
+    n_search = max(1, min(len(models), n_search))
     if a.mock:
         with open(a.mock, encoding="utf-8") as f:
             listings = json.load(f)
@@ -244,17 +256,25 @@ def main():
             try:
                 tok = ebay_tok = sources.ebay_token(env("EBAY_APP_ID"), env("EBAY_CERT_ID"))
                 failed = 0
-                for m in models:
+                searched_at = state.setdefault("searched_at", {})
+                for m in sorted(models, key=lambda m: searched_at.get(m["id"], 0))[:n_search]:
+                    d = diag.setdefault(m["id"], {})
                     try:
-                        found = sources.ebay_search(tok, m, s["ebay_results_per_model"])
+                        found = sources.ebay_search(tok, m, s["ebay_results_per_model"], s["international"])
+                        searched_at[m["id"]] = now
+                        d.update(t=now, hits=len(found), junk=0, other=0, kept=0, abroad=0)
                         searched[m["id"]] = ({it["id"] for it in found}, len(found) >= s["ebay_results_per_model"],
                                              {(it["title"], it["price"]) for it in found})
                         for it in found:
                             if sources.excluded(it["title"], exclude):
+                                d["junk"] += 1
                                 continue
                             if not sources.is_model(it["title"], m):
+                                d["other"] += 1
                                 continue
                             it["model"] = m["id"]
+                            d["kept"] += 1
+                            d["abroad"] += it.get("country") not in (None, "", "US")
                             listings.append(it)
                     except sources.SourceError as e:
                         failed += 1
@@ -296,6 +316,8 @@ def main():
     for it in listings:
         if it.get("model") not in by_id or it.get("auction"):  # a running bid isn't a price
             continue
+        if it.get("country") not in (None, "", "US"):  # resale is in the US: price history from US listings only
+            continue
         ms = samples.setdefault(it["model"], {})
         old = ms.get(it["id"], {})
         ms[it["id"]] = {"p": it["price"], "t": now, "s": it["source"], "title": it["title"][:120],
@@ -320,6 +342,10 @@ def main():
             fresh = dict(sorted(fresh.items(), key=lambda kv: kv[1]["t"])[-s["max_samples_per_model"]:])
         samples[mid] = fresh
     markets = {mid: market_stats(samples.get(mid, {}), now, s["lookback_days"]) for mid in by_id}
+    catalog = state.setdefault("catalog_img", {})  # model id -> eBay catalog stock photo, for models with none saved
+    for m in models:
+        if not m.get("factory_img") and catalog.get(m["id"]):
+            m["factory_img"], m["factory_src"] = catalog[m["id"]]["img"], "ebay"
 
     # ---- new leads
     seen, seeded = state.setdefault("seen", {}), set(state.get("seeded", []))
@@ -363,17 +389,43 @@ def main():
         todo = sorted((l for l in leads.values() if needs_check(l)),
                       key=lambda l: (l["id"] not in alert_ids, not l.get("auction"), -l["found"]))
         # never let detail lookups eat into the searches still to come today
-        n_kw = len({m.get("kw") or m["match"][0].split()[0] for m in models})
-        per_run = len(models) + (math.ceil(n_kw / 6) if s["auctions"] else 0)
+        per_run = n_search + auction_calls
         budget = s["daily_call_limit"] - calls.get(today, 0) - runs_left * per_run
         n_checks = max(0, min(s["oem_checks_per_run"], budget))
         if n_checks < s["oem_checks_per_run"] and todo:
             health["ebay_budget"] = f"{calls.get(today, 0)} calls used today, saving the rest for searches"
+        def save_catalog(m, details):
+            cat = details.get("catalog") or {}
+            if m and not m.get("factory_img") and cat.get("image") and sources.is_model(cat.get("title", ""), m):
+                catalog[m["id"]] = {"img": cat["image"], "title": cat["title"][:120], "t": now}
+                m["factory_img"], m["factory_src"] = cat["image"], "ebay"
+
+        # spare calls: look for a catalog photo for models that have none (a couple of listings per scan)
+        tries = state.setdefault("catalog_tries", {})
+        probes = []
+        for m in models:
+            if len(probes) >= 2 or m.get("factory_img") or tries.get(m["id"], 0) >= 12:
+                continue
+            it = next((x for x in listings if x.get("model") == m["id"] and not x.get("auction")
+                       and x["id"] not in tries.get("seen", [])), None)
+            if it:
+                probes.append((m, it))
+        n_probe = max(0, min(len(probes), budget - n_checks))
+        for m, it in probes[:n_probe]:
+            tries[m["id"]] = tries.get(m["id"], 0) + 1
+            tries["seen"] = (tries.get("seen", []) + [it["id"]])[-300:]
+            try:
+                save_catalog(m, sources.ebay_item_details(ebay_tok, it["id"]))
+            except sources.SourceError:
+                pass
+            calls[today] = calls.get(today, 0) + 1
+
         for l in todo[:n_checks]:
             try:
                 details = sources.ebay_item_details(ebay_tok, l["id"])
                 m = by_id.get(l.get("model"))
                 l["oem_check"] = oem.check(l["title"], details, m)
+                save_catalog(m, details)
                 if photos.enabled() and photos_left > 0 and m and details.get("images") and "photo_check" not in l:
                     photos_left -= 1
                     photo_calls[today] = photo_calls.get(today, 0) + 1
@@ -422,6 +474,10 @@ def main():
     # ---- save
     keep_after = now - s["keep_leads_days"] * DAY
     kept = sorted((l for l in leads.values() if l["found"] >= keep_after), key=lambda l: -l["found"])[:500]
+    for l in kept:
+        m = by_id.get(l.get("model"))
+        if m and m.get("factory_img") and not l.get("factory_img"):
+            l["factory_img"], l["factory_src"] = m["factory_img"], m.get("factory_src")
     model_rows = []
     for m in models:
         mk = markets[m["id"]]
@@ -433,6 +489,7 @@ def main():
             "basis": expected_sale(mk, s)[1] if mk else None,
             "sold_n": mk["sold_n"] if mk else 0, "sold_median": round(mk["sold_median"]) if mk and mk["sold_median"] else None,
             "ask_median": round(mk["median"]) if mk else None,
+            "search": diag.get(m["id"]), "factory_img": m.get("factory_img"), "factory_src": m.get("factory_src"),
             "p25": round(mk["p25"]) if mk else None, "p75": round(mk["p75"]) if mk else None,
             "max_buy": round(min(s["budget"], (net_after_resale(expected_sale(mk, s)[0], s) - s["min_profit"])
                                  / (1 + s["buy_tax_rate"]))) if mk else None,
@@ -442,9 +499,9 @@ def main():
     vault.save("leads.enc", {
         "generated": now, "runs": state["runs"], "leads": kept, "models": model_rows,
         "health": health, "errors": errors[:20], "listings_checked": len(listings), "alerts_sent": sent,
-        "ebay_calls_today": state.get("calls", {}).get(today, 0),
+        "ebay_calls_today": state.get("calls", {}).get(today, 0), "models_per_scan": n_search,
         "settings": {k: s[k] for k in ("budget", "min_profit", "resale_shipping", "buy_tax_rate", "min_samples", "ask_to_sale",
-                                       "min_sold", "sold_to_sale", "resale_tax_rate")},
+                                       "min_sold", "sold_to_sale", "resale_tax_rate", "import_rate")},
     })
     print(f"run {state['runs']}: {len(listings)} listings, {len(alerts)} new leads, {sent} alerts, health={health}")
     for e in errors:

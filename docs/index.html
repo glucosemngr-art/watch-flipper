@@ -544,7 +544,7 @@ function oemBlock(l){
   // listing photo next to the factory photo
   if (l.factory_img || l.image) {
     const fig = (src, cap, href) => src ? `<a class="cmp-f" href="${esc(href || src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(cap)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.cmp-f').remove()"><span>${cap}</span></a>` : "";
-    rows.push(`<div class="cmp">${fig(l.image, "This listing", l.url)}${l.factory_img ? fig(l.factory_img, "Factory", l.factory_page) : `<div class="cmp-f none"><span>No factory photo saved</span></div>`}</div>`);
+    rows.push(`<div class="cmp">${fig(l.image, "This listing", l.url)}${l.factory_img ? fig(l.factory_img, l.factory_src === "ebay" ? "Stock photo (eBay catalog)" : "Factory", l.factory_page) : `<div class="cmp-f none"><span>No factory photo saved</span></div>`}</div>`);
   }
   {
     const price = l.retail ? money(l.retail) : "";
@@ -605,7 +605,8 @@ function leadCard(l){
       <div>${l.auction ? "Max bid" : "Max pay"}<b>${money(l.auction ? l.max_bid : l.max_buy)}</b></div><div class="profit">Profit<b>${money(l.profit)}</b></div></div>
     <div class="chips">${l.auction ? auctionChip(l) : ""}<span class="chip good">${pct(l.pct_under_market)} under market</span>
       ${l.pct_under_retail != null ? `<span class="chip ${l.pct_under_retail > 0 ? "good" : ""}">${l.pct_under_retail >= 0 ? pct(l.pct_under_retail) + " under" : pct(-l.pct_under_retail) + " over"} retail</span>` : ""}
-      ${fs}${l.condition ? `<span class="chip">${esc(l.condition)}</span>` : ""}</div>
+      ${fs}${l.condition ? `<span class="chip">${esc(l.condition)}</span>` : ""}
+      ${l.ships_from ? `<span class="chip warn">Ships from ${esc(l.ships_from)} · ~${money(l.import_est)} import fees counted</span>` : ""}</div>
     ${oemBlock(l)}
     <div class="script">${esc(l.call_line)}<div class="offers">${l.auction ? `Bid up to ${money(l.max_bid)} · don't go higher` : `Open at ${money(l.open_offer)} · Walk away above ${money(l.walk_away)}`}</div></div>
     <div class="row">${url ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open listing</a>` : ""}
@@ -623,9 +624,9 @@ function renderMarket(){
     <td>${esc(m.name)}</td><td class="num">${money(m.market)}<div style="font-size:10px;color:var(--muted)">${m.basis === "sales" ? `from ${m.sold_n} sales` : m.sold_n ? `asks · ${m.sold_n} sales so far` : "from asks"}</div></td><td class="num">${money(m.ask_median)}</td>
     <td class="num">${m.p25 ? money(m.p25) + " – " + money(m.p75) : "–"}</td><td class="num">${money(m.max_buy)}</td>
     <td class="num">${money(m.retail)}</td>
-    <td>${m.need ? `<span class="chip warn">needs ${m.need} more</span>` : `<span class="chip good">ready · ${m.n}</span>`}</td></tr>`).join("");
+    <td>${m.need ? `<span class="chip warn">needs ${m.need} more</span>` : `<span class="chip good">ready · ${m.n}</span>`}${m.search ? `<div style="font-size:10px;color:var(--muted);margin-top:3px">last search: ${m.search.hits} on eBay · ${m.search.kept} kept${m.search.abroad ? ` (${m.search.abroad} abroad)` : ""}</div>` : ""}</td></tr>`).join("");
   const h = data.health || {}, st = data.settings || {};
-  $("health").innerHTML = `<div>Scans so far: ${esc(data.runs || 0)} · last one checked ${esc(data.listings_checked || 0)} listings · eBay searches today: ${esc(data.ebay_calls_today || 0)} of 5,000</div>
+  $("health").innerHTML = `<div>Scans so far: ${esc(data.runs || 0)} · last one checked ${esc(data.listings_checked || 0)} listings · eBay searches today: ${esc(data.ebay_calls_today || 0)} of 5,000${data.models_per_scan ? ` · ${esc(data.models_per_scan)} of ${(data.models || []).length} models per scan, longest-waiting first` : ""}</div>
     <div>eBay: ${esc(h.ebay || "–")} · Phone alerts: ${esc(h.ntfy || "–")}</div>
     <div>Budget ${money(st.budget)} per watch. Leads need at least ${money(st.min_profit)} profit after eBay's watch fees (15% up to $1,000, 6.5% above, +$0.40, on the total incl. ${pct(st.resale_tax_rate)} buyer sales tax), ${money(st.resale_shipping)} shipping and ${pct(st.buy_tax_rate)} sales tax on eBay buys. "Sells for" is ${pct(st.sold_to_sale)} of probable sale prices once a model has ${st.min_sold}+ of them, otherwise ${pct(st.ask_to_sale)} of the typical asking price. Change these in config.yml.</div>`;
 }
@@ -710,7 +711,7 @@ function renderLookup(r){
     ${r.series ? `<div><span class="k">Series</span> ${esc(r.series)}</div>` : ""}
     ${r.oem ? `<div><span class="k">Factory</span> ${esc(r.oem)}</div>` : ""}
     ${r.retail || r.retail_note ? `<div><span class="k">Retail</span> ${r.retail ? money(r.retail) : ""}${r.retail && r.retail_note ? " · " : ""}${esc(r.retail_note || "")}</div>` : ""}
-    ${r.factory_img ? `<div class="cmp" style="max-width:260px"><a class="cmp-f" href="${esc(safeUrl(r.factory_page) || r.factory_img)}" target="_blank" rel="noopener"><img src="${esc(r.factory_img)}" alt="Factory" referrerpolicy="no-referrer" onerror="this.closest('.cmp-f').remove()"><span>Factory</span></a></div>` : ""}
+    ${r.factory_img ? `<div class="cmp" style="max-width:260px"><a class="cmp-f" href="${esc(safeUrl(r.factory_page) || r.factory_img)}" target="_blank" rel="noopener"><img src="${esc(r.factory_img)}" alt="Factory" referrerpolicy="no-referrer" onerror="this.closest('.cmp-f').remove()"><span>${r.factory_src === "ebay" ? "Stock photo (eBay catalog)" : "Factory"}</span></a></div>` : ""}
     ${(r.similar || []).length ? `<div><span class="k">Similar on eBay</span></div><div class="lk-strip">${r.similar.map(x =>
       `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener"><img src="${esc(x.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">${money(x.price)}</a>`).join("")}</div>` : ""}
     <div>${r.market ? `<span class="k">Sells for</span> <b>${money(r.market.sale)}</b> <span style="color:var(--muted);font-size:12px">(${esc(r.market.basis)}, ${r.market.n} prices)</span>`
@@ -722,7 +723,7 @@ function renderLookup(r){
     ls.length ? `${deals} lead${deals === 1 ? "" : "s"} with ${money((data && data.settings || {}).min_profit || 100)}+ profit · ${ls.length} Buy It Now listings for “${esc(r.query)}”` : `No Buy It Now listings found for “${esc(r.query || "")}”`}</div>`);
   for (const x of ls) out.push(`<a class="lk-row ${x.deal ? "" : "no"}" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">
     <img src="${esc(x.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">
-    <div><div class="t">${esc(x.title)}</div><div class="m">${esc(x.condition)}${x.max_buy != null ? ` · max pay ${money(x.max_buy)}` : ""}${x.too_cheap ? " · suspiciously cheap" : ""}</div></div>
+    <div><div class="t">${esc(x.title)}</div><div class="m">${esc(x.condition)}${x.max_buy != null ? ` · max pay ${money(x.max_buy)}` : ""}${x.too_cheap ? " · suspiciously cheap" : ""}${x.ships_from ? ` · ships from ${esc(x.ships_from)}, import fees counted` : ""}</div></div>
     <div class="p">${money(x.price)}<div class="m" style="color:${x.deal ? "var(--good)" : "var(--muted)"}">${x.profit == null ? "" : (x.profit >= 0 ? "+" : "−") + money(Math.abs(x.profit))}</div></div></a>`);
   $("lkResult").innerHTML = out.join("");
 }

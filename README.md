@@ -55,8 +55,17 @@ and the dashboard's Sync devices screen (step 8).
 - **Auctions**: every scan also checks eBay auctions ending in the next 30 minutes. If the current bid is still
   low enough for $100+ profit, you get an urgent alert with the most you should bid. Bid in the last minute.
   GitHub sometimes starts scans a few minutes late, so an auction can occasionally slip through.
-- 27 Buy It Now searches + 4 auction searches every 10 minutes ≈ 4,460 eBay searches a day.
-  The free limit is 5,000, so add at most 2-3 more models.
+- **More models than calls**: the bot spreads the free 5,000 daily calls over the day by itself. Each scan searches
+  the models that waited longest (~25 per scan), so with ~50 models each one is checked about every 20 minutes.
+  Add as many models as you like. To check everything every 10 minutes, apply for a higher limit with eBay's free
+  Application Growth Check (developer.ebay.com, under your app's API call limits) and raise `daily_call_limit`.
+- **Sellers abroad**: Buy It Now listings from sellers that ship to the US are included (most Japan-market Seikos are
+  in Japan). Their profit counts an estimated 20% for duty and import fees (`import_rate`) instead of sales tax, and
+  the lead says where it ships from. Prices from abroad don't count toward a model's market price.
+- **Junk filter**: `exclude` in config.yml only skips listings that are clearly not a whole watch ("strap for…",
+  "bezel insert", "dial only"). The Market tab shows, per model, how many listings eBay returned and how many were kept.
+- **Factory photos**: models without one saved in config.yml use eBay's catalog stock photo (the maker's press photo
+  sellers attach) as soon as the bot sees one, labelled "Stock photo (eBay catalog)".
 
 ## Things to know
 

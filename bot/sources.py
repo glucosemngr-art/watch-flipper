@@ -47,8 +47,19 @@ def _norm(text):
 
 
 def term_matches(term, text):
-    """A term matches when every word in it appears in the text."""
-    return all(w in text for w in term.lower().split())
+    """A term matches when every word in it appears in the text. Reference numbers also match with
+    spaces/dashes/dots removed ("SPB-143", "SPB 143J1" and "L37814" all count)."""
+    squashed = None
+    for w in term.lower().split():
+        if w in text:
+            continue
+        if not any(ch.isdigit() for ch in w):
+            return False
+        if squashed is None:
+            squashed = re.sub(r"[^a-z0-9]", "", text)
+        if re.sub(r"[^a-z0-9]", "", w) not in squashed:
+            return False
+    return True
 
 
 def is_model(text, m):
@@ -113,6 +124,7 @@ def _parse_summaries(d):
         item_id = it.get("legacyItemId") or it.get("itemId")
         seller = it.get("seller") or {}
         out.append({
+            "country": (it.get("itemLocation") or {}).get("country", ""),
             "id": f"ebay:{item_id}",
             "source": "ebay",
             "title": it.get("title", ""),
@@ -139,12 +151,12 @@ def ebay_search_by_image(token, image_b64, limit=50):
     return _parse_summaries(d)
 
 
-def ebay_search(token, model, limit=50):
+def ebay_search(token, model, limit=50, international=True):
     flt = ",".join([
         "buyingOptions:{FIXED_PRICE}",
         f"price:[{int(model.get('min_price', 500))}..]",
         "priceCurrency:USD",
-        "itemLocationCountry:US",
+        "deliveryCountry:US" if international else "itemLocationCountry:US",
     ])
     q = urllib.parse.urlencode({
         "q": model["query"], "category_ids": EBAY_WATCH_CATEGORY, "filter": flt,
@@ -178,6 +190,9 @@ def ebay_item_details(token, lead_id):
         "condition_note": d.get("conditionDescription") or "",
         "images": [u for u in [(d.get("image") or {}).get("imageUrl")]
                    + [(i or {}).get("imageUrl") for i in d.get("additionalImages") or []] if u][:8],
+        # eBay's catalog entry for the exact model (when the seller picked one): its stock photo is the maker's
+        "catalog": {"title": (d.get("product") or {}).get("title") or "",
+                    "image": ((d.get("product") or {}).get("image") or {}).get("imageUrl") or ""},
     }
 
 
@@ -190,7 +205,7 @@ def ebay_auctions(token, keywords, ends_before_epoch, max_bid, limit=200):
         f"itemEndDate:[..{end_iso}]",
         f"price:[..{int(max_bid)}]",
         "priceCurrency:USD",
-        "itemLocationCountry:US",
+        "itemLocationCountry:US",  # auctions: US only (import charges on top of a bid are hard to judge)
     ])
     q = urllib.parse.urlencode({
         "q": "(" + ",".join(keywords) + ")", "category_ids": EBAY_WATCH_CATEGORY, "filter": flt,
@@ -212,6 +227,7 @@ def ebay_auctions(token, keywords, ends_before_epoch, max_bid, limit=200):
         item_id = it.get("legacyItemId") or it.get("itemId")
         seller = it.get("seller") or {}
         out.append({
+            "country": (it.get("itemLocation") or {}).get("country", ""),
             "id": f"ebay-auction:{item_id}",
             "source": "ebay",
             "auction": True,
