@@ -153,7 +153,8 @@ def recheck_leads(leads, by_id, markets, s, vault):
         listing = {"id": lid, "source": old.get("source", "ebay"), "title": old["title"], "text": old["title"],
                    "price": old["price"], "url": old["url"], "image": old.get("image", ""),
                    "seller": old.get("seller", ""), "seller_score": old.get("seller_score"),
-                   "condition": old.get("condition", ""), "posted": old.get("posted")}
+                   "condition": old.get("condition", ""), "posted": old.get("posted"),
+                   "country": old.get("ships_from") or old.get("country") or "US"}
         new = evaluate(listing, m, markets.get(m["id"]), s)
         if new:
             new.update(found=old["found"], quiet=old.get("quiet", False), full_set=old.get("full_set"))
