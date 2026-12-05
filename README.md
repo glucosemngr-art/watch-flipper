@@ -107,7 +107,7 @@ These checks only see what the seller shows and writes. Ask for caseback photos 
 
 The dashboard's **Lookup** tab identifies a watch and prices what's on eBay right now.
 
-1. Take or pick a photo, add keywords if you know them (brand, model, reference), tap **Look up**.
+1. Tap the photo box to take or pick up to 4 photos (front, back, clasp...), add keywords if you know them (brand, model, reference), tap **Look up**.
 2. GitHub runs `.github/workflows/lookup.yml`, which uses eBay's image search to find similar listings, works out the model
    (a tracked model if it matches one, otherwise brand + most common reference), then searches eBay and shows profit and
    max buy price for each listing with the same fee and tax math as the scanner.

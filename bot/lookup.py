@@ -1,7 +1,7 @@
 """Lookup: identify a watch from a photo and/or keywords, then find eBay listings with profit.
 
 Run by .github/workflows/lookup.yml when the dashboard's Lookup tab sends a request.
-Reads  <data>/lookup/req-<id>.json   {"keywords": str, "image": base64 jpeg or "", "t": epoch}
+Reads  <data>/lookup/req-<id>.json   {"keywords": str, "images": [base64 jpeg, ...] (up to 4), "t": epoch}
 Writes lookup/<id>.json to the data branch (GitHub contents API), or to <data>/lookup/ when testing locally.
 """
 import argparse
@@ -103,14 +103,18 @@ def run(req, data_dir, cfg, s, tok):
     models = cfg["models"]
     exclude = cfg.get("exclude", [])
     keywords = re.sub(r"\s+", " ", (req.get("keywords") or "")).strip()[:120]
-    similar = []
-    if req.get("image"):
-        base64.b64decode(req["image"], validate=True)  # reject anything that isn't an image payload
-        similar = [x for x in sources.ebay_search_by_image(tok, req["image"], 40) if not sources.excluded(x["title"], exclude)]
+    images = [i for i in (req.get("images") or [req.get("image")]) if i][:4]
+    similar, seen = [], set()
+    for img in images:  # one visual search per photo; listings found by several photos count once
+        base64.b64decode(img, validate=True)  # reject anything that isn't an image payload
+        for x in sources.ebay_search_by_image(tok, img, 40):
+            if x["id"] not in seen and not sources.excluded(x["title"], exclude):
+                seen.add(x["id"])
+                similar.append(x)
     ident = identify([x["title"] for x in similar], keywords, models)
     m = ident["model"]
     query = (m["query"] if m else (keywords or ident["name"])) or ""
-    result = {"keywords": keywords, "identified": {k: v for k, v in ident.items() if k != "model"},
+    result = {"keywords": keywords, "photos": len(images), "identified": {k: v for k, v in ident.items() if k != "model"},
               "model_id": m["id"] if m else None, "query": query,
               "similar": [{"title": x["title"][:120], "price": round(x["price"]), "url": x["url"], "image": x["image"]}
                           for x in similar[:8]]}
