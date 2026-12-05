@@ -1,0 +1,37 @@
+name: lookup
+
+# Started by the dashboard's Lookup tab: identify a watch from a photo/keywords and price eBay listings.
+on:
+  repository_dispatch:
+    types: [lookup]
+
+permissions:
+  contents: write   # read the request and write the result on the "data" branch
+
+jobs:
+  lookup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install -q pyyaml cryptography
+
+      - name: Get saved data
+        run: |
+          mkdir -p datadir
+          git fetch --depth=1 origin data
+          git archive FETCH_HEAD | tar -x -C datadir
+
+      - name: Look up
+        env:
+          LOOKUP_ID: ${{ github.event.client_payload.id }}
+          PASSPHRASE: ${{ secrets.PASSPHRASE }}
+          EBAY_APP_ID: ${{ secrets.EBAY_APP_ID }}
+          EBAY_CERT_ID: ${{ secrets.EBAY_CERT_ID }}
+          GH_TOKEN: ${{ github.token }}
+        run: python bot/lookup.py --data datadir --id "$LOOKUP_ID"

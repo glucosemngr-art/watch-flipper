@@ -92,3 +92,16 @@ Each lead gets an OEM check (up to 6 listings per scan):
 - **How to spot a real one:** a per-model checklist (`tells`) and a link to factory photos for that reference.
 
 These checks only see what the seller shows and writes. Ask for caseback photos and a seconds-hand video before you buy.
+
+## Lookup (photo or keywords)
+
+The dashboard's **Lookup** tab identifies a watch and prices what's on eBay right now.
+
+1. Take or pick a photo, add keywords if you know them (brand, model, reference), tap **Look up**.
+2. GitHub runs `.github/workflows/lookup.yml`, which uses eBay's image search to find similar listings, works out the model
+   (a tracked model if it matches one, otherwise brand + most common reference), then searches eBay and shows profit and
+   max buy price for each listing with the same fee and tax math as the scanner.
+3. Takes about a minute. Needs the dashboard token, with **Contents: Read and write** on this repo.
+
+The photo is uploaded to the `data` branch as `lookup/req-<id>.json` and deleted as soon as the lookup finishes.
+The last 20 results are kept in `lookup/`.

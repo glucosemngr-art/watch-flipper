@@ -20,6 +20,12 @@ for attempt in 1 2 3 4 5; do
     else
       rm -f notes.enc
     fi
+    # lookups (dashboard photo searches) are written straight to the branch: keep the newest 20
+    rm -rf lookup
+    if git cat-file -e FETCH_HEAD:lookup 2>/dev/null; then
+      git archive FETCH_HEAD lookup | tar -x
+      ls -1 lookup/*.json 2>/dev/null | grep -v '/req-' | sort -r | tail -n +21 | xargs -r rm -f  # ids sort by time
+    fi
   fi
   git add -A
   git commit -q -m "data $(date -u +%Y-%m-%dT%H:%MZ)"

@@ -95,19 +95,7 @@ def ebay_token(app_id, cert_id):
     return d["access_token"]
 
 
-def ebay_search(token, model, limit=50):
-    flt = ",".join([
-        "buyingOptions:{FIXED_PRICE}",
-        f"price:[{int(model.get('min_price', 500))}..]",
-        "priceCurrency:USD",
-        "itemLocationCountry:US",
-    ])
-    q = urllib.parse.urlencode({
-        "q": model["query"], "category_ids": EBAY_WATCH_CATEGORY, "filter": flt,
-        "sort": "newlyListed", "limit": str(limit),
-    })
-    d = _request(f"https://api.ebay.com/buy/browse/v1/item_summary/search?{q}",
-                 {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US"})
+def _parse_summaries(d):
     out = []
     for it in d.get("itemSummaries", []):
         price = it.get("price") or {}
@@ -136,8 +124,35 @@ def ebay_search(token, model, limit=50):
             "seller_score": seller.get("feedbackScore"),
             "condition": cond,
             "posted": _iso_to_epoch(it.get("itemCreationDate")),
+            "auction": "AUCTION" in (it.get("buyingOptions") or []) and "FIXED_PRICE" not in (it.get("buyingOptions") or []),
         })
     return out
+
+
+def ebay_search_by_image(token, image_b64, limit=50):
+    """eBay's visual search: listings that look like the photo (any price, Buy It Now or auction)."""
+    q = urllib.parse.urlencode({"category_ids": EBAY_WATCH_CATEGORY, "limit": str(limit),
+                                "filter": "priceCurrency:USD,itemLocationCountry:US"})
+    d = _request(f"https://api.ebay.com/buy/browse/v1/item_summary/search_by_image?{q}",
+                 {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US", "Content-Type": "application/json"},
+                 json.dumps({"image": image_b64}).encode(), "POST")
+    return _parse_summaries(d)
+
+
+def ebay_search(token, model, limit=50):
+    flt = ",".join([
+        "buyingOptions:{FIXED_PRICE}",
+        f"price:[{int(model.get('min_price', 500))}..]",
+        "priceCurrency:USD",
+        "itemLocationCountry:US",
+    ])
+    q = urllib.parse.urlencode({
+        "q": model["query"], "category_ids": EBAY_WATCH_CATEGORY, "filter": flt,
+        "sort": "newlyListed", "limit": str(limit),
+    })
+    d = _request(f"https://api.ebay.com/buy/browse/v1/item_summary/search?{q}",
+                 {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US"})
+    return _parse_summaries(d)
 
 
 def _strip_html(html):
