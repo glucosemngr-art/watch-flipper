@@ -138,7 +138,9 @@ def run(req, data_dir, cfg, s, tok):
                                                                                else "asking prices x " + str(s["ask_to_sale"])),
                       "n": row.get("sold_n") if row.get("basis") == "sales" else row.get("n")}
     if not market and len(found) >= 5:
-        kept = scan._trimmed([x["price"] for x in found if x.get("country") in (None, "", "US")] or [x["price"] for x in found])
+        landed = [x["price"] * ((1 + s["import_rate"]) / (1 + s["buy_tax_rate"]) if x.get("country") not in (None, "", "US") else 1)
+                  for x in found]
+        kept = scan._trimmed(landed)
         market = {"sale": round(scan.quantile(kept, 0.5) * s["ask_to_sale"]),
                   "basis": f"{int(s['ask_to_sale'] * 100)}% of the median asking price in this search", "n": len(kept)}
     result["market"] = market

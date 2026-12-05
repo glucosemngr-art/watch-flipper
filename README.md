@@ -61,7 +61,8 @@ and the dashboard's Sync devices screen (step 8).
   Application Growth Check (developer.ebay.com, under your app's API call limits) and raise `daily_call_limit`.
 - **Sellers abroad**: Buy It Now listings from sellers that ship to the US are included (most Japan-market Seikos are
   in Japan). Their profit counts an estimated 20% for duty and import fees (`import_rate`) instead of sales tax, and
-  the lead says where it ships from. Prices from abroad don't count toward a model's market price.
+  the lead says where it ships from. Prices from abroad count toward a model's market at their landed cost (price +
+  import fees), so a lead has to be cheap compared with what a US buyer could import one for.
 - **Junk filter**: `exclude` in config.yml only skips listings that are clearly not a whole watch ("strap for…",
   "bezel insert", "dial only"). The Market tab shows, per model, how many listings eBay returned and how many were kept.
 - **Factory photos**: models without one saved in config.yml use eBay's catalog stock photo (the maker's press photo

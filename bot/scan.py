@@ -316,11 +316,14 @@ def main():
     for it in listings:
         if it.get("model") not in by_id or it.get("auction"):  # a running bid isn't a price
             continue
-        if it.get("country") not in (None, "", "US"):  # resale is in the US: price history from US listings only
-            continue
+        price = it["price"]
+        if it.get("country") not in (None, "", "US"):
+            # a listing abroad counts at what it costs a US buyer landed (import fees instead of sales tax),
+            # so the market reflects the cheapest way to get one into the US, not just US asking prices
+            price = round(price * (1 + s["import_rate"]) / (1 + s["buy_tax_rate"]), 2)
         ms = samples.setdefault(it["model"], {})
         old = ms.get(it["id"], {})
-        ms[it["id"]] = {"p": it["price"], "t": now, "s": it["source"], "title": it["title"][:120],
+        ms[it["id"]] = {"p": price, "t": now, "s": it["source"], "title": it["title"][:120],
                         "f": old.get("f", now), "c": it.get("posted") or old.get("c")}
     last_search = state.setdefault("last_search", {})  # model id -> time of its last full, successful search
     for mid, (ids, cut_off, title_price) in searched.items():
