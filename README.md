@@ -43,10 +43,14 @@ and the dashboard's Sync devices screen (step 8).
 - Each model needs 8 prices before it can flag a deal. The first scan pulls up to 200 live eBay listings per model,
   so almost every model is ready within 10 minutes. Rare ones with few listings take longer. The Stonks tab shows progress.
 - Leads found while a model is still warming up appear in the dashboard but don't buzz your phone.
-- "Sells for" is 85% of the typical asking price, because asks run high. Profit = sells for − 13% fees − $30 shipping − asking price.
-  eBay buys also add 6% Michigan sales tax. Only watches under your $1,400 budget with at least $100 profit are kept.
-  Change any of this in `config.yml`. Tip: if you resell on Reddit, Facebook or locally instead of eBay, set
-  `fee_rate` to about 0.04 and you will get noticeably more leads.
+- "Sells for" starts as 85% of the typical asking price, because asks run high. Once a model has 5+ **probable sales**
+  (Buy It Now listings that disappeared from a full search before expiring, not counting relists), it switches to
+  95% of those instead. Probable sales include some listings the seller ended, so they aren't true sold prices.
+- Profit = sells for − eBay's watch fees (15% up to $1,000, 6.5% above, + $0.40, charged on the total incl. the
+  buyer's ~7% sales tax) − $30 shipping − asking price − 6% Michigan sales tax on your buy. Only watches under
+  your $1,400 budget with at least $100 profit are kept. Change any of this in `config.yml`.
+- eBay allows 5,000 calls a day (reset at midnight Pacific). Detail lookups for the OEM check only use calls
+  that today's remaining scans won't need.
 - **Auctions**: every scan also checks eBay auctions ending in the next 30 minutes. If the current bid is still
   low enough for $100+ profit, you get an urgent alert with the most you should bid. Bid in the last minute.
   GitHub sometimes starts scans a few minutes late, so an auction can occasionally slip through.

@@ -4,12 +4,16 @@
 settings:
   budget: 1400           # never flag a watch that costs more than this to buy ($)
   min_profit: 100        # only flag deals with at least this much estimated profit ($)
-  fee_rate: 0.13         # selling fees when you resell (eBay ~13%; Reddit/Facebook/local ~0-4%)
+  # Resale fees: eBay's watch fees (15% up to $1,000, 6.5% above, +$0.40 per order, charged on the total incl.
+  # the buyer's sales tax) are built in. resale_tax_rate is the average sales tax your buyers pay.
+  resale_tax_rate: 0.07
   resale_shipping: 30    # your cost to ship it to the next buyer ($)
   buy_tax_rate: 0.06     # eBay charges you sales tax when you buy (Michigan: 6%)
   min_samples: 8         # price points a model needs before it can send leads
   lookback_days: 60      # how far back prices count toward "market"
   ask_to_sale: 0.85      # asking prices run high; assume it sells for 85% of the typical ask
+  min_sold: 5            # once a model has this many probable sales, use those instead of asking prices
+  sold_to_sale: 0.95     # probable sales are Buy It Now prices; best offers often close a bit lower
   opening_ratio: 0.88    # opening offer = 88% of your walk-away price
   max_alerts_per_run: 8
   auctions: true         # also alert on eBay auctions that are about to end under your max bid

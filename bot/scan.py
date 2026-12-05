@@ -35,14 +35,51 @@ def quantile(sorted_vals, q):
     return sorted_vals[lo] + (sorted_vals[hi] - sorted_vals[lo]) * (pos - lo)
 
 
-def market_stats(samples, now, lookback_days):
-    vals = sorted(s["p"] for s in samples.values() if now - s["t"] <= lookback_days * DAY)
-    if not vals:
-        return None
+def _trimmed(vals):
+    vals = sorted(vals)
     q1, q3 = quantile(vals, 0.25), quantile(vals, 0.75)
     iqr = q3 - q1
-    kept = [v for v in vals if q1 - 1.5 * iqr <= v <= q3 + 1.5 * iqr] or vals
-    return {"median": quantile(kept, 0.5), "p25": quantile(kept, 0.25), "p75": quantile(kept, 0.75), "n": len(kept)}
+    return [v for v in vals if q1 - 1.5 * iqr <= v <= q3 + 1.5 * iqr] or vals
+
+
+def market_stats(samples, now, lookback_days):
+    """Asking prices of listings seen lately, plus 'probable sales': Buy It Now listings that
+    disappeared while they should still have shown up in the search (sold, or ended by the seller)."""
+    recent = [v for v in samples.values() if now - v["t"] <= lookback_days * DAY]
+    if not recent:
+        return None
+    kept = _trimmed([v["p"] for v in recent])
+    out = {"median": quantile(kept, 0.5), "p25": quantile(kept, 0.25), "p75": quantile(kept, 0.75), "n": len(kept),
+           "sold_median": None, "sold_n": 0}
+    gone = [v["p"] for v in recent if v.get("g")]
+    if gone:
+        g = _trimmed(gone)
+        out.update(sold_median=quantile(g, 0.5), sold_n=len(g))
+    return out
+
+
+def expected_sale(mk, s):
+    """What the watch should actually sell for, and what that's based on."""
+    if mk.get("sold_n", 0) >= s["min_sold"]:
+        return mk["sold_median"] * s["sold_to_sale"], "sales"
+    return mk["median"] * s["ask_to_sale"], "asking"
+
+
+def ebay_fee(sale, s):
+    """eBay final value fee for watches: tiered %, charged on the total incl. the buyer's sales tax, plus a per-order fee."""
+    base, fee, lo = sale * (1 + s["resale_tax_rate"]), 0.0, 0.0
+    for hi, rate in s["fee_tiers"]:
+        top = base if hi is None else min(base, hi)
+        if top > lo:
+            fee += (top - lo) * rate
+        if hi is None or base <= hi:
+            break
+        lo = hi
+    return fee + s["per_order_fee"]
+
+
+def net_after_resale(sale, s):
+    return sale - ebay_fee(sale, s) - s["resale_shipping"]
 
 
 def round_down(x, step=25):
@@ -53,8 +90,8 @@ def evaluate(listing, model, market, s):
     """Return a lead dict if the listing is a deal, else None."""
     if not market or market["n"] < s["min_samples"]:
         return None
-    sale = market["median"] * s["ask_to_sale"]  # what it should actually sell for
-    net = sale * (1 - s["fee_rate"]) - s["resale_shipping"]
+    sale, basis = expected_sale(market, s)  # what it should actually sell for
+    net = net_after_resale(sale, s)
     price = listing["price"]
     if price > s["budget"]:
         return None
@@ -80,7 +117,7 @@ def evaluate(listing, model, market, s):
         "title": listing["title"], "url": listing["url"], "image": listing.get("image", ""),
         "seller": listing.get("seller", ""), "seller_score": listing.get("seller_score"),
         "condition": listing.get("condition", ""), "posted": listing.get("posted"),
-        "price": round(price), "market": round(sale), "max_buy": round(max_buy), "profit": round(profit),
+        "price": round(price), "market": round(sale), "basis": basis, "sold_n": market.get("sold_n", 0), "max_buy": round(max_buy), "profit": round(profit),
         "pct_under_market": round(1 - price / sale, 3),
         "pct_under_retail": round(1 - price / retail, 3) if retail else None,
         "full_set": fs, "open_offer": opening, "walk_away": walk,
@@ -147,7 +184,9 @@ def money(x):
 # ---------------------------------------------------------------- main
 
 DEFAULTS = {
-    "budget": 1400, "buy_tax_rate": 0.06, "auctions": True, "auction_window_min": 30, "min_profit": 100, "fee_rate": 0.13, "resale_shipping": 30, "min_samples": 8, "lookback_days": 60,
+    "budget": 1400, "buy_tax_rate": 0.06, "auctions": True, "auction_window_min": 30, "min_profit": 100, "resale_shipping": 30,
+    "fee_tiers": [[1000, 0.15], [7500, 0.065], [None, 0.03]], "per_order_fee": 0.40, "resale_tax_rate": 0.07,
+    "min_sold": 5, "sold_to_sale": 0.95, "daily_call_limit": 5000, "min_samples": 8, "lookback_days": 60,
     "ask_to_sale": 0.85, "too_good_floor": 0.45, "opening_ratio": 0.88, "max_alerts_per_run": 8,
     "keep_leads_days": 45, "oem_checks_per_run": 6, "photo_checks_per_run": 3, "photo_checks_per_day": 40, "max_samples_per_model": 300, "ebay_results_per_model": 200,
 }
@@ -191,12 +230,15 @@ def main():
 
     # ---- collect listings
     listings, ebay_tok = [], None
+    pac = now - 8 * 3600  # eBay's daily limits reset at midnight Pacific (PST; an hour early in summer)
+    today = time.strftime("%Y-%m-%d", time.gmtime(pac))
+    runs_left = (DAY - pac % DAY) // 600  # scans still to come today, one every 10 minutes
+    searched = {}  # model id -> (ids eBay returned, whether the result list was cut off at the limit)
     if a.mock:
         with open(a.mock, encoding="utf-8") as f:
             listings = json.load(f)
         health["ebay"] = "mock"
     else:
-        today = time.strftime("%Y-%m-%d", time.gmtime(now))
         calls = state.setdefault("calls", {})
         if env("EBAY_APP_ID") and env("EBAY_CERT_ID"):
             try:
@@ -204,7 +246,10 @@ def main():
                 failed = 0
                 for m in models:
                     try:
-                        for it in sources.ebay_search(tok, m, s["ebay_results_per_model"]):
+                        found = sources.ebay_search(tok, m, s["ebay_results_per_model"])
+                        searched[m["id"]] = ({it["id"] for it in found}, len(found) >= s["ebay_results_per_model"],
+                                             {(it["title"], it["price"]) for it in found})
+                        for it in found:
                             if sources.excluded(it["title"], exclude):
                                 continue
                             if not sources.is_model(it["title"], m):
@@ -235,7 +280,7 @@ def main():
                 errors.append(f"eBay login: {e}")
         else:
             health["ebay"] = "no keys yet"
-        state["calls"] = {k: v for k, v in calls.items() if k >= time.strftime("%Y-%m-%d", time.gmtime(now - 7 * DAY))}
+        state["calls"] = {k: v for k, v in calls.items() if k >= time.strftime("%Y-%m-%d", time.gmtime(pac - 7 * DAY))}
 
 
     # ---- update price history (one sample per listing; later sightings update it)
@@ -252,7 +297,23 @@ def main():
         if it.get("model") not in by_id or it.get("auction"):  # a running bid isn't a price
             continue
         ms = samples.setdefault(it["model"], {})
-        ms[it["id"]] = {"p": it["price"], "t": now, "s": it["source"], "title": it["title"][:120]}
+        old = ms.get(it["id"], {})
+        ms[it["id"]] = {"p": it["price"], "t": now, "s": it["source"], "title": it["title"][:120],
+                        "f": old.get("f", now), "c": it.get("posted") or old.get("c")}
+    last_search = state.setdefault("last_search", {})  # model id -> time of its last full, successful search
+    for mid, (ids, cut_off, title_price) in searched.items():
+        prev = last_search.get(mid)
+        last_search[mid] = None if cut_off else now
+        if cut_off or not prev:  # eBay only returned the newest N (older ones drop out without selling), or no baseline yet
+            continue
+        was_there = [(k, v) for k, v in samples.get(mid, {}).items()
+                     if not v.get("g") and "title" in v and v["t"] >= prev]  # listings present in the last search
+        vanished = [v for k, v in was_there
+                    if k not in ids and (v["title"], v["p"]) not in title_price]  # same title+price, new number = relist
+        if not ids or len(vanished) > max(3, len(was_there) // 2):
+            continue  # an empty or half-empty result is an eBay glitch, not a wave of sales
+        for v in vanished:
+            v["g"] = now
     for mid, ms in samples.items():
         fresh = {k: v for k, v in ms.items() if now - v["t"] <= s["lookback_days"] * DAY}
         if len(fresh) > s["max_samples_per_model"]:
@@ -301,7 +362,14 @@ def main():
 
         todo = sorted((l for l in leads.values() if needs_check(l)),
                       key=lambda l: (l["id"] not in alert_ids, not l.get("auction"), -l["found"]))
-        for l in todo[: s["oem_checks_per_run"]]:
+        # never let detail lookups eat into the searches still to come today
+        n_kw = len({m.get("kw") or m["match"][0].split()[0] for m in models})
+        per_run = len(models) + (math.ceil(n_kw / 6) if s["auctions"] else 0)
+        budget = s["daily_call_limit"] - calls.get(today, 0) - runs_left * per_run
+        n_checks = max(0, min(s["oem_checks_per_run"], budget))
+        if n_checks < s["oem_checks_per_run"] and todo:
+            health["ebay_budget"] = f"{calls.get(today, 0)} calls used today, saving the rest for searches"
+        for l in todo[:n_checks]:
             try:
                 details = sources.ebay_item_details(ebay_tok, l["id"])
                 m = by_id.get(l.get("model"))
@@ -361,20 +429,22 @@ def main():
         model_rows.append({
             "id": m["id"], "name": m["name"], "retail": m.get("retail"), "n": n,
             "need": max(0, s["min_samples"] - n),
-            "market": round(mk["median"] * s["ask_to_sale"]) if mk else None,
+            "market": round(expected_sale(mk, s)[0]) if mk else None,
+            "basis": expected_sale(mk, s)[1] if mk else None,
+            "sold_n": mk["sold_n"] if mk else 0, "sold_median": round(mk["sold_median"]) if mk and mk["sold_median"] else None,
             "ask_median": round(mk["median"]) if mk else None,
             "p25": round(mk["p25"]) if mk else None, "p75": round(mk["p75"]) if mk else None,
-            "max_buy": round(min(s["budget"], (mk["median"] * s["ask_to_sale"] * (1 - s["fee_rate"])
-                                                - s["resale_shipping"] - s["min_profit"]) / (1 + s["buy_tax_rate"]))) if mk else None,
+            "max_buy": round(min(s["budget"], (net_after_resale(expected_sale(mk, s)[0], s) - s["min_profit"])
+                                 / (1 + s["buy_tax_rate"]))) if mk else None,
         })
     state["runs"] = state.get("runs", 0) + 1
-    today = time.strftime("%Y-%m-%d", time.gmtime(now))
     vault.save("state.enc", state)
     vault.save("leads.enc", {
         "generated": now, "runs": state["runs"], "leads": kept, "models": model_rows,
         "health": health, "errors": errors[:20], "listings_checked": len(listings), "alerts_sent": sent,
         "ebay_calls_today": state.get("calls", {}).get(today, 0),
-        "settings": {k: s[k] for k in ("budget", "min_profit", "fee_rate", "resale_shipping", "buy_tax_rate", "min_samples", "ask_to_sale")},
+        "settings": {k: s[k] for k in ("budget", "min_profit", "resale_shipping", "buy_tax_rate", "min_samples", "ask_to_sale",
+                                       "min_sold", "sold_to_sale", "resale_tax_rate")},
     })
     print(f"run {state['runs']}: {len(listings)} listings, {len(alerts)} new leads, {sent} alerts, health={health}")
     for e in errors:
