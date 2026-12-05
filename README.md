@@ -51,6 +51,7 @@ and the dashboard's Sync devices screen (step 8).
   your $1,400 budget with at least $100 profit are kept. Change any of this in `config.yml`.
 - eBay allows 5,000 calls a day (reset at midnight Pacific). Detail lookups for the OEM check only use calls
   that today's remaining scans won't need.
+- **Timing**: GitHub skips many scheduled runs, so each run scans every 10 minutes for ~5.5 hours and then starts the next run itself. An hourly schedule restarts the chain if it ever breaks. Starting the workflow by hand replaces the running loop.
 - **Auctions**: every scan also checks eBay auctions ending in the next 30 minutes. If the current bid is still
   low enough for $100+ profit, you get an urgent alert with the most you should bid. Bid in the last minute.
   GitHub sometimes starts scans a few minutes late, so an auction can occasionally slip through.

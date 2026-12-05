@@ -2,13 +2,19 @@ name: scan
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # every 10 minutes (GitHub may delay runs a few minutes when busy)
+    # Each run scans every 10 minutes for ~5.5 hours, then starts the next run itself.
+    # This hourly schedule is only a backup in case that chain ever breaks (GitHub skips many scheduled runs).
+    - cron: "7 * * * *"
   workflow_dispatch:
     inputs:
       test_alert:
         description: Send a test alert to your phone
         type: boolean
         default: true
+      chained:
+        description: (used by the bot itself to start the next loop)
+        type: boolean
+        default: false
 
 permissions:
   contents: write   # save encrypted data to the "data" branch
@@ -16,12 +22,13 @@ permissions:
 
 concurrency:
   group: scan
-  cancel-in-progress: false
+  # a run you start by hand replaces the running loop; scheduled backups wait their turn
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && inputs.chained != true }}
 
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
 
@@ -41,7 +48,13 @@ jobs:
             echo "No data branch yet: this is the first run."
           fi
 
-      - name: Scan
+      - name: Keep schedule alive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/scan.yml/enable" || true
+
+      - name: Scan every 10 minutes
+        id: loop
         env:
           PASSPHRASE: ${{ secrets.PASSPHRASE }}
           EBAY_APP_ID: ${{ secrets.EBAY_APP_ID }}
@@ -49,21 +62,14 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           DASHBOARD_URL: ${{ vars.DASHBOARD_URL }}
-        run: |
-          python bot/scan.py --data datadir --config config.yml ${{ inputs.test_alert && '--test-alert' || '' }}
+          TEST_ALERT: ${{ inputs.test_alert && 'true' || 'false' }}
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+          BRANCH: ${{ github.ref_name }}
+        run: bash bot/loop.sh
 
-      - name: Save data
-        if: always() && hashFiles('datadir/meta.json') != ''
-        env:
-          TOKEN: ${{ github.token }}
-        run: bash bot/save_data.sh datadir "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git"
-
-      - name: Keep schedule alive
-        if: github.event_name == 'schedule'
+      - name: Start the next loop
+        # only after a loop that really ran, so a broken setup can't restart itself over and over
+        if: ${{ !cancelled() && steps.loop.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          # once a day, re-enable this workflow so GitHub doesn't pause it for inactivity
-          if [ "$(date -u +%H%M)" \< "0010" ]; then
-            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/scan.yml/enable" || true
-          fi
+        run: gh workflow run scan.yml --ref "${{ github.ref_name }}" -f test_alert=false -f chained=true
