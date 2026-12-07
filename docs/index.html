@@ -13,6 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Watch Leads</title>
+<meta name="build" content="202612071018">
 <style>
 :root{
   --bg:#f6f4ef; --card:#fff; --text:#1c1d21; --muted:#6b6f78; --line:#e7e3da; --soft:#f1eee7;
@@ -845,6 +846,24 @@ function start(){
     } catch {}
   }
   showUnlock();
+})();
+</script>
+<script>
+/* phones keep an old copy of this page: when a newer one is published, load it */
+(function(){
+  const mine = document.querySelector('meta[name=build]').content;
+  async function check(){
+    try {
+      const r = await fetch(location.pathname + "?build-check=" + Date.now(), {cache: "no-store"});
+      const m = (await r.text()).match(/<meta name="build" content="(\d+)">/);
+      if (m && m[1] > mine && sessionStorage.getItem("wl.reloadedFor") !== m[1]) {
+        sessionStorage.setItem("wl.reloadedFor", m[1]);
+        const u = new URL(location.href); u.searchParams.set("v", m[1]); location.replace(u.href);
+      }
+    } catch {}
+  }
+  check();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
 })();
 </script>
 </body>
