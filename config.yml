@@ -22,6 +22,12 @@ settings:
   auction_window_min: 30 # how close to ending an auction must be (minutes)
   international: true    # include sellers abroad that ship to the US (Japan-market Seikos are mostly in Japan)
   import_rate: 0.20      # estimated duty + import fees eBay adds at checkout for watches shipped from abroad
+  # Demand (how much people want a model): scored 0-100 from how many sell a week, how fast they sell, what share of
+  # listings sell, auction bidding and how steady prices are. 80+ = high demand, 55+ = steady, below = low.
+  hot_score: 80
+  steady_score: 55
+  slow_profit_x: 2       # low-demand models need 2x min_profit (your money sits in them longer)
+  alert_speeds: [hot, steady, learning]   # phone alerts only for these; low-demand leads still show on the dashboard
 
 # Listings whose titles contain any of these are skipped.
 exclude: [replica, homage, "for parts", "parts only", repair, "not working", "box only", "papers only",

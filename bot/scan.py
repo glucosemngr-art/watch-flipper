@@ -42,6 +42,43 @@ def _trimmed(vals):
     return [v for v in vals if q1 - 1.5 * iqr <= v <= q3 + 1.5 * iqr] or vals
 
 
+def _clamp01(x):
+    return max(0.0, min(1.0, x))
+
+
+def speed_stats(samples, now, mk, s, bids=None):
+    """Demand: how much people want this model, from listings the bot watched disappear (probable sales)
+    and how hard people bid on its auctions.
+    days: median days a sold listing was up (eBay listing date -> gone). per_week: probable sales a week.
+    score 0-100 = 30% days to sell + 25% sales a week + 20% sell-through + 10% auction bidding + 15% price consistency. tier: hot / steady / slow / learning."""
+    recent = [v for v in samples.values() if now - v["t"] <= s["lookback_days"] * DAY]
+    if not recent:
+        return {"tier": "learning", "score": None, "days": None, "per_week": 0, "sold": 0, "active": 0}
+    gone = [v for v in recent if v.get("g")]
+    watched = max(2.0, (now - min(v.get("f", v["t"]) for v in recent)) / DAY)  # days the bot has watched this model
+    per_week = len(gone) / watched * 7
+    durations = sorted((v["g"] - (v.get("c") or v.get("f", v["g"]))) / DAY for v in gone)
+    days = durations[len(durations) // 2] if durations else None
+    active = sum(1 for v in recent if not v.get("g") and now - v["t"] <= DAY)
+    out = {"days": round(days, 1) if days is not None else None, "per_week": round(per_week, 1), "sold": len(gone),
+           "active": active}
+    if len(gone) < s["speed_min_sales"]:
+        return {**out, "tier": "learning", "score": None}
+    spread = (mk["p75"] - mk["p25"]) / mk["median"] if mk and mk.get("median") else 0.5
+    through = per_week / max(active + len(gone), 1)  # share of the listings out there that sell each week
+    out["sell_through"] = round(through, 2)
+    recent_bids = [b["b"] for b in (bids or {}).values() if now - b["t"] <= s["lookback_days"] * DAY]
+    avg_bids = sum(recent_bids) / len(recent_bids) if recent_bids else None
+    out["avg_bids"] = round(avg_bids, 1) if avg_bids is not None else None
+    score = round(100 * (0.30 * _clamp01((45 - days) / 38)          # sells in 7 days or less = full marks, 45+ = none
+                         + 0.25 * _clamp01(per_week / 10)            # 10+ sales a week = full marks
+                         + 0.20 * _clamp01(through / 0.25)           # a quarter of listings selling each week = full marks
+                         + 0.10 * (_clamp01(avg_bids / 10) if avg_bids is not None else 0.5)  # bidding wars = wanted
+                         + 0.15 * _clamp01((0.6 - spread) / 0.45)))  # tight prices = predictable resale
+    tier = "hot" if score >= s["hot_score"] else "steady" if score >= s["steady_score"] else "slow"
+    return {**out, "tier": tier, "score": score}
+
+
 def market_stats(samples, now, lookback_days):
     """Asking prices of listings seen lately, plus 'probable sales': Buy It Now listings that
     disappeared while they should still have shown up in the search (sold, or ended by the seller)."""
@@ -100,7 +137,9 @@ def evaluate(listing, model, market, s):
     profit = net - price * (1 + tax)
     auction = bool(listing.get("auction"))
     floor = 0.25 if auction else s["too_good_floor"]  # auction bids start low on purpose
-    if profit < s["min_profit"] or price < sale * floor:
+    sp = market.get("speed") or {}
+    bar = s["min_profit"] * (s["slow_profit_x"] if sp.get("tier") == "slow" else 1)
+    if profit < bar or price < sale * floor:
         return None
     max_buy = min((net - s["min_profit"]) / (1 + tax), s["budget"])
     walk = int(min(price, max_buy))  # most you should pay: never more than asking
@@ -129,6 +168,8 @@ def evaluate(listing, model, market, s):
                       f"Bid in the last minute so you don't push the price up early."),
     }
     lead.update(extra)
+    if sp:
+        lead["speed"] = {k: sp.get(k) for k in ("tier", "score", "days", "per_week", "sell_through", "avg_bids")}
     if intl:
         lead["ships_from"], lead["import_est"] = listing["country"], round(price * tax)
     lead["series"], lead["oem"] = model.get("series"), model.get("oem")
@@ -188,6 +229,7 @@ def money(x):
 # ---------------------------------------------------------------- main
 
 DEFAULTS = {
+    "speed_min_sales": 4, "hot_score": 80, "steady_score": 55, "slow_profit_x": 2, "alert_speeds": ["hot", "steady", "learning"],
     "budget": 1400, "buy_tax_rate": 0.06, "auctions": True, "auction_window_min": 30, "min_profit": 100, "resale_shipping": 30,
     "fee_tiers": [[1000, 0.15], [7500, 0.065], [None, 0.03]], "per_order_fee": 0.40, "resale_tax_rate": 0.07,
     "min_sold": 5, "sold_to_sale": 0.95, "daily_call_limit": 5000, "min_samples": 8, "lookback_days": 60,
@@ -291,6 +333,8 @@ def main():
                                 if m and not sources.excluded(it["title"], exclude):
                                     it["model"] = m["id"]
                                     listings.append(it)
+                                    # bids on auctions about to end: a direct sign of how wanted a model is
+                                    state.setdefault("bids", {}).setdefault(m["id"], {})[it["id"]] = {"b": it.get("bids", 0), "t": now}
                         except sources.SourceError as e:
                             failed += 1
                             errors.append(f"eBay auctions: {e}")
@@ -346,6 +390,11 @@ def main():
             fresh = dict(sorted(fresh.items(), key=lambda kv: kv[1]["t"])[-s["max_samples_per_model"]:])
         samples[mid] = fresh
     markets = {mid: market_stats(samples.get(mid, {}), now, s["lookback_days"]) for mid in by_id}
+    for mid, mk in markets.items():
+        if mk:
+            mk["speed"] = speed_stats(samples.get(mid, {}), now, mk, s, state.get("bids", {}).get(mid))
+    for mid in list(state.get("bids", {})):  # forget old auctions
+        state["bids"][mid] = {k: v for k, v in state["bids"][mid].items() if now - v["t"] <= s["lookback_days"] * DAY}
     catalog = state.setdefault("catalog_img", {})  # model id -> eBay catalog stock photo, for models with none saved
     for m in models:
         if not m.get("factory_img") and catalog.get(m["id"]):
@@ -365,7 +414,8 @@ def main():
         if not lead:
             continue
         lead["found"] = now
-        lead["quiet"] = m["id"] not in seeded  # found while a model was still warming up: no push
+        lead["quiet"] = (m["id"] not in seeded  # found while a model was still warming up: no push
+                         or (lead.get("speed") or {}).get("tier", "learning") not in s["alert_speeds"])
         leads[lead["id"]] = lead
         if not lead["quiet"]:
             alerts.append(lead)
@@ -493,7 +543,7 @@ def main():
             "basis": expected_sale(mk, s)[1] if mk else None,
             "sold_n": mk["sold_n"] if mk else 0, "sold_median": round(mk["sold_median"]) if mk and mk["sold_median"] else None,
             "ask_median": round(mk["median"]) if mk else None,
-            "search": diag.get(m["id"]), "factory_img": m.get("factory_img"), "factory_src": m.get("factory_src"),
+            "search": diag.get(m["id"]), "speed": mk.get("speed") if mk else None, "factory_img": m.get("factory_img"), "factory_src": m.get("factory_src"),
             "p25": round(mk["p25"]) if mk else None, "p75": round(mk["p75"]) if mk else None,
             "max_buy": round(min(s["budget"], (net_after_resale(expected_sale(mk, s)[0], s) - s["min_profit"])
                                  / (1 + s["buy_tax_rate"]))) if mk else None,
@@ -505,7 +555,7 @@ def main():
         "health": health, "errors": errors[:20], "listings_checked": len(listings), "alerts_sent": sent,
         "ebay_calls_today": state.get("calls", {}).get(today, 0), "models_per_scan": n_search,
         "settings": {k: s[k] for k in ("budget", "min_profit", "resale_shipping", "buy_tax_rate", "min_samples", "ask_to_sale",
-                                       "min_sold", "sold_to_sale", "resale_tax_rate", "import_rate")},
+                                       "min_sold", "sold_to_sale", "resale_tax_rate", "import_rate", "slow_profit_x")},
     })
     print(f"run {state['runs']}: {len(listings)} listings, {len(alerts)} new leads, {sent} alerts, health={health}")
     for e in errors:

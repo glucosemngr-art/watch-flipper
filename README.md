@@ -115,3 +115,15 @@ The dashboard's **Lookup** tab identifies a watch and prices what's on eBay righ
 
 The photo is uploaded to the `data` branch as `lookup/req-<id>.json` and deleted as soon as the lookup finishes.
 The last 20 results are kept in `lookup/`.
+
+## Demand (popularity)
+
+Every model gets a demand score (0-100) from what the bot sees on eBay: how many sell a week, how many days a sold
+listing was up, what share of listings sell each week, how many bids its auctions get, and how steady its prices are.
+
+- **High demand** (80+) and **Steady demand** (55+) models send phone alerts.
+- **Low demand** models need 2x the minimum profit to count as a lead, and don't alert. They still show on the dashboard.
+- **Still learning**: fewer than 4 probable sales seen so far. It fills in as the bot watches longer.
+- Dashboard: filter leads by demand, sort by "Most wanted (safest flips)", and see each model's score on the Market tab.
+- Sales are "probable": a listing that disappears may have been ended by the seller. Scores get more reliable over
+  the first couple of weeks.
