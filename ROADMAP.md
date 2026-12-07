@@ -14,14 +14,13 @@ Each phase has a goal to hit before moving on. Each goal is what makes the next 
 - Demand score for each model (hot / steady / slow): only fast sellers alert, and slow ones need 2× profit.
 - Originality checks:
   - listing text vs factory specs;
-  - AI photo check, when an Anthropic key is set;
   - factory and stock photos;
   - "how to spot a real one" checklists.
 - Watch-only detection: priced against other watch-only listings, with the full-set premium and the original box cost.
 - Vintage category (5 models) with originality checklists and a 1.5× profit bar.
 - Japan sourcing: Buyee / ZenMarket / Yahoo / Mercari links, Yahoo sold prices, a yen calculator and "buy under ¥".
 - Gold & silver: eBay listings priced under melt value, with spot price, profit and max pay.
-- Lookup: identify a watch from up to 4 photos or keywords and find it cheaper; ask a question about your photos ("is it real?"); or go through a Facebook lot watch by watch. The AI parts need the `ANTHROPIC_API_KEY` secret.
+- Lookup: identify a watch from up to 4 photos or keywords and find it cheaper. All free: no paid services.
 - Dashboard: iOS style, works as a phone app, statuses and notes sync between devices, updates itself.
 
 ## Phase 1: Prove it ← now

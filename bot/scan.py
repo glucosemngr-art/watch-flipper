@@ -16,7 +16,6 @@ import yaml
 
 import metals
 import oem
-import photos
 import sources
 from vault import Vault
 
@@ -310,7 +309,7 @@ DEFAULTS = {
     "fee_tiers": [[1000, 0.15], [7500, 0.065], [None, 0.03]], "per_order_fee": 0.40, "resale_tax_rate": 0.07,
     "min_sold": 5, "sold_to_sale": 0.95, "daily_call_limit": 5000, "min_samples": 8, "lookback_days": 60,
     "ask_to_sale": 0.85, "too_good_floor": 0.45, "opening_ratio": 0.88, "max_alerts_per_run": 8,
-    "keep_leads_days": 45, "oem_checks_per_run": 6, "photo_checks_per_run": 3, "photo_checks_per_day": 40, "max_samples_per_model": 300, "ebay_results_per_model": 200,
+    "keep_leads_days": 45, "oem_checks_per_run": 6, "max_samples_per_model": 300, "ebay_results_per_model": 200,
     "import_rate": 0.15, "import_fixed": 25, "international": True, "retail_cap": 0.90,
     "vintage_profit_x": 1.5, "set_premium_default": 0.08,
     "japan": {"proxy_fee_jpy": 800, "domestic_ship_jpy": 1200, "intl_ship_usd": 60},
@@ -528,15 +527,13 @@ def main():
     # ---- OEM check: read item specifics + description of leads not checked yet
     if ebay_tok:
         alert_ids = {l["id"] for l in alerts}
-        photo_calls = state.setdefault("photo_calls", {})
-        photos_left = min(s["photo_checks_per_run"], s["photo_checks_per_day"] - photo_calls.get(today, 0))
-        want_photos = photos.enabled() and photos_left > 0
+        state.pop("photo_calls", None)
 
         def needs_check(l):
             c = l.get("oem_check") or {}
             if c.get("verdict") == "gone":
                 return False
-            return c.get("v") != oem.VERSION or (want_photos and "photo_check" not in l)
+            return c.get("v") != oem.VERSION
 
         todo = sorted((l for l in leads.values() if needs_check(l)),
                       key=lambda l: (l["id"] not in alert_ids, not l.get("auction"), -l["found"]))
@@ -586,22 +583,12 @@ def main():
                     elif box is False and not papers:
                         l["full_set"] = False  # watch only
                 save_catalog(m, details)
-                if photos.enabled() and photos_left > 0 and m and details.get("images") and "photo_check" not in l:
-                    photos_left -= 1
-                    photo_calls[today] = photo_calls.get(today, 0) + 1
-                    try:
-                        l["photo_check"] = photos.check(m, l["title"], details["images"], details.get("description", ""))
-                        health["photos"] = "ok"
-                    except Exception as e:  # never let the photo check stop a scan
-                        errors.append(f"Photo check: {str(e)[:160]}")
-                        health["photos"] = "error"
             except sources.SourceError as e:
                 if "HTTP 404" in str(e):
                     l["oem_check"] = {"verdict": "gone", "quotes": [], "had_details": False}
                 else:
                     errors.append(f"eBay details: {e}")
             calls[today] = calls.get(today, 0) + 1
-        state["photo_calls"] = {k: v for k, v in photo_calls.items() if k >= today}
 
         # original boxes for brands with a watch-only lead (cached a week; a few calls at most)
         boxes = state.setdefault("boxes", {})
@@ -640,7 +627,7 @@ def main():
                 mins = max(0, round(((l.get("ends") or now) - now) / 60))
                 body = (f"Ends in {mins} min, {l['bids']} bid{'s' if l['bids'] != 1 else ''}. Current {money(l['price'])} with shipping\n"
                         f"BID UP TO {money(l['max_bid'])} - est. profit {money(l['profit'])} at the current bid\n"
-                        f"{l['title'][:90]}{chr(10) + oem.summary(l.get('oem_check')) if l.get('oem_check') else ''}{chr(10) + photos.summary(l.get('photo_check')) if l.get('photo_check') else ''}"
+                        f"{l['title'][:90]}{chr(10) + oem.summary(l.get('oem_check')) if l.get('oem_check') else ''}"
                         f"{chr(10) + 'Dashboard: ' + dash if dash else ''}")
                 notify(topic, f"AUCTION {mins} min: {l['model_name']}", body, click=l["url"], dashboard=dash or None,
                        priority="urgent", tags="hourglass,watch")
@@ -649,7 +636,7 @@ def main():
             body = (f"{money(l['price'])} asking, sells ~{money(l['market'])}\n"
                     f"Est. profit {money(l['profit'])} ({l['pct_under_market'] * 100:.0f}% under market)"
                     f"{' - box & papers' if l['full_set'] else ''}\neBay: {l['title'][:90]}"
-                    f"{chr(10) + oem.summary(l.get('oem_check')) if l.get('oem_check') else ''}{chr(10) + photos.summary(l.get('photo_check')) if l.get('photo_check') else ''}"
+                    f"{chr(10) + oem.summary(l.get('oem_check')) if l.get('oem_check') else ''}"
                     f"{chr(10) + 'Dashboard: ' + dash if dash else ''}")
             notify(topic, f"+{money(l['profit'])}: {l['model_name']}", body, click=l["url"], dashboard=dash or None,
                    priority="high" if l["profit"] >= 2 * s["min_profit"] else "default", tags="watch,moneybag")

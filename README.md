@@ -99,7 +99,6 @@ Run it by hand or from Windows Task Scheduler:
 Each lead gets an OEM check (up to 6 listings per scan):
 
 - **Text cross-check:** the listing's eBay fields (Reference Number, Movement, Modified Item) plus the title and description are compared against the model in `config.yml` (`movement`, `refs`, `wrong`). A quartz PRX listed as a Powermatic, an SKX with sapphire/NH35, or a wrong reference shows as **Doesn't match this model**.
-- **Photo check (optional):** add an `ANTHROPIC_API_KEY` repo secret and Claude looks at up to 8 listing photos and compares the dial, hands, bezel, case, caseback, crown, crystal, bracelet and movement to the model's factory spec. About 5-8 cents per listing, capped at 3 per scan and 40 per day (`photo_checks_per_run`, `photo_checks_per_day`).
 - **How to spot a real one:** a per-model checklist (`tells`) and a link to factory photos for that reference.
 
 These checks only see what the seller shows and writes. Ask for caseback photos and a seconds-hand video before you buy.
@@ -115,11 +114,7 @@ The dashboard's **Lookup** tab identifies a watch and prices what's on eBay righ
 3. Takes about a minute. Needs the dashboard token, with **Contents: Read and write** on this repo.
 
 The photo is uploaded to the `data` branch as `lookup/req-<id>.json` and deleted as soon as the lookup finishes.
-The last 20 results are kept in `lookup/`.
-
-**Ask about it:** type a question with your photos ("is it real?", "which model is this?") and the answer shows above the results. It needs an `ANTHROPIC_API_KEY` secret (Settings → Secrets → Actions) and costs a few cents per question. It's a second opinion, not proof: for real money, have a watchmaker open the case.
-
-**Lot of several watches:** tick the switch, add photos of a Facebook lot (up to 4) and the AI numbers every watch it sees: what it probably is, a rough resale price, red flags, the best ones and the most to pay for the lot. Same key and cost as questions.
+The last 20 results are kept in `lookup/`. Everything here is free: no paid AI.
 
 ## Demand (popularity)
 
