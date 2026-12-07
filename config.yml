@@ -28,6 +28,13 @@ settings:
     domestic_ship_jpy: 1200  # seller -> proxy warehouse in Japan
     intl_ship_usd: 60    # EMS / FedEx / DHL to you
   vintage_profit_x: 1.5  # vintage models need 1.5x min_profit (condition and originality vary a lot)
+  metals:                # gold & silver listed for less than the metal is worth by weight (Metals tab)
+    enabled: true
+    gold_payout: 0.85    # share of melt value a gold buyer / refiner pays you
+    silver_payout: 0.80
+    sell_cost: 15        # insured shipping to a refiner, or your time selling locally ($)
+    min_profit: 40
+    max_price: 1500
   # Demand (how much people want a model): scored 0-100 from how many sell a week, how fast they sell, what share of
   # listings sell, auction bidding and how steady prices are. 80+ = high demand, 55+ = steady, below = low.
   hot_score: 80

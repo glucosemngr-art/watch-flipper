@@ -14,6 +14,7 @@ import urllib.request
 
 import yaml
 
+import metals
 import oem
 import photos
 import sources
@@ -365,6 +366,9 @@ def main():
     # with more models than that allows, each scan searches the ones that waited longest.
     used = state.get("calls", {}).get(today, 0)
     n_search = int((s["daily_call_limit"] * 0.97 - used) // max(1, runs_left)) - auction_calls
+    mset = {**metals.DEFAULTS, **(s.get("metals") or {})}
+    if mset["enabled"]:  # leave room for the gold & silver search and its listing checks
+        n_search -= mset["searches_per_scan"] + mset["checks_per_scan"]
     n_search = max(1, min(len(models), n_search))
     if a.mock:
         with open(a.mock, encoding="utf-8") as f:
@@ -612,8 +616,25 @@ def main():
             except sources.SourceError as e:
                 errors.append(f"eBay boxes: {e}")
             calls[today] = calls.get(today, 0) + 1
+    # ---- gold & silver selling under melt value
+    metal_alerts, spot = [], {}
+    try:
+        metal_out, metal_alerts, spot = metals.scan(state, s, now, ebay_tok, state.setdefault("calls", {}), today, errors,
+                                                    {k for k, n in my_notes.items() if n.get("status")})
+    except Exception as e:
+        metal_out = sorted((state.get("metals") or {}).get("leads", {}).values(), key=lambda l: -l["profit"])
+        errors.append(f"Gold/silver: {str(e)[:160]}")
+
     sent = 0
     try:
+        for l in metal_alerts:
+            body = (f"{money(l['price'])} for {l['grams']:g} g {l['label']} - melt {money(l['melt'])}, "
+                    f"a buyer pays ~{money(l['you_get'])}\nEst. profit {money(l['profit'])} "
+                    f"({l['pct_of_melt'] * 100:.0f}% of melt)\neBay: {l['title'][:90]}"
+                    f"{chr(10) + 'Dashboard: ' + dash if dash else ''}")
+            notify(topic, f"+{money(l['profit'])}: {l['label']} under melt", body, click=l["url"], dashboard=dash or None,
+                   priority="high" if l["profit"] >= 150 else "default", tags="coin,moneybag")
+            sent += 1
         for l in alerts[: s["max_alerts_per_run"]]:
             if l.get("auction"):
                 mins = max(0, round(((l.get("ends") or now) - now) / 60))
@@ -691,6 +712,7 @@ def main():
         "generated": now, "runs": state["runs"], "leads": kept, "models": model_rows,
         "health": health, "errors": errors[:20], "listings_checked": len(listings), "alerts_sent": sent,
         "ebay_calls_today": state.get("calls", {}).get(today, 0), "models_per_scan": n_search,
+        "metals": metal_out, "spot": spot,
         "japan": {**s["japan"], "fx": rate, "import_rate": s["import_rate"], "import_fixed": s["import_fixed"]},
         "settings": {k: s[k] for k in ("budget", "min_profit", "resale_shipping", "buy_tax_rate", "min_samples", "ask_to_sale",
                                        "min_sold", "sold_to_sale", "resale_tax_rate", "import_rate", "slow_profit_x",

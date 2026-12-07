@@ -168,6 +168,19 @@ def ebay_search(token, model, limit=50, international=True):
     return _parse_summaries(d)
 
 
+def ebay_search_any(token, query, min_price, max_price, limit=200):
+    """Newest Buy It Now listings in any category, sold from the US (gold & silver scrap, jewelry, coins)."""
+    q = urllib.parse.urlencode({
+        "q": query,
+        "filter": f"buyingOptions:{{FIXED_PRICE}},price:[{int(min_price)}..{int(max_price)}],priceCurrency:USD,"
+                  "itemLocationCountry:US",
+        "sort": "newlyListed", "limit": str(limit),
+    })
+    d = _request(f"https://api.ebay.com/buy/browse/v1/item_summary/search?{q}",
+                 {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US"})
+    return _parse_summaries(d)
+
+
 def _strip_html(html):
     html = re.sub(r"(?is)<(script|style).*?</\1>", " ", html or "")
     text = re.sub(r"(?s)<[^>]+>", " ", html)

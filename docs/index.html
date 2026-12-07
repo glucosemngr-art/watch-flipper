@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Watch Leads</title>
-<meta name="build" content="202612071500">
+<meta name="build" content="202612071700">
 <style>
 :root{
   --bg:#f6f4ef; --card:#fff; --text:#1c1d21; --muted:#6b6f78; --line:#e7e3da; --soft:#f1eee7;
@@ -225,6 +225,13 @@ th,td{border-bottom:.5px solid var(--line)}
 .fl-sum div{font-size:12px;color:var(--muted)} .fl-sum b{display:block;font-size:20px;color:var(--text);font-variant-numeric:tabular-nums}
 .fl-sum .good b{color:var(--good)} .fl-sum .bad b{color:var(--bad)}
 .fl-goal{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.mt-spot{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;margin-bottom:10px;font-size:13px;color:var(--muted)}
+.mt-spot b{font-size:17px;color:var(--text);font-variant-numeric:tabular-nums;margin-right:2px}
+.mt-spot .au{color:#a07a00} .mt-spot .ag{color:#6b7280}
+.mt-f{grid-template-columns:repeat(3,auto);justify-content:start}
+#metalList{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+@media (max-width:640px){#metalList{grid-template-columns:1fr}}
+.chip.gold{background:#fff4d6;color:#8a6500} .chip.silver{background:#eceff3;color:#4b5563}
 .fl-goal i{display:block;height:6px;border-radius:3px;background:var(--soft);margin-top:5px;overflow:hidden}
 .fl-goal i span{display:block;height:100%;background:var(--good)}
 .fl-add{display:flex;gap:8px;margin-bottom:12px}
@@ -304,9 +311,10 @@ th,td{border-bottom:.5px solid var(--line)}
   <div id="banners"></div>
   <div class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-tab="leadsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 9v3l2 1.5M9.5 3h5M9.5 21h5"/></svg><span>Leads</span></button>
+    <button role="tab" aria-selected="false" data-tab="metalsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg><span>Metals</span></button>
+    <button role="tab" aria-selected="false" data-tab="flipsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Flips</span></button>
     <button role="tab" aria-selected="false" data-tab="marketTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><span>Market</span></button>
     <button role="tab" aria-selected="false" data-tab="lookupTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/></svg><span>Lookup</span></button>
-    <button role="tab" aria-selected="false" data-tab="flipsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Flips</span></button>
   </div>
 
   <section id="leadsTab">
@@ -337,6 +345,17 @@ th,td{border-bottom:.5px solid var(--line)}
     </div>
     <p class="flagged hidden" id="flagged"></p>
     <div id="leads"></div>
+  </section>
+
+  <section id="metalsTab" class="hidden">
+    <div class="mt-spot" id="mtSpot"></div>
+    <div class="filters mt-f">
+      <select id="mtMetal" aria-label="Metal"><option value="">Gold + silver</option><option value="gold">Gold</option><option value="silver">Silver</option></select>
+      <select id="mtSort" aria-label="Sort"><option value="profit">Highest profit</option><option value="pct">Lowest % of melt</option><option value="new">Newest first</option></select>
+      <select id="mtStatus" aria-label="Status"><option value="open">Open</option><option value="all">All</option></select>
+    </div>
+    <div id="metalList"></div>
+    <div class="health" id="mtHow"></div>
   </section>
 
   <section id="marketTab" class="hidden">
@@ -588,9 +607,9 @@ function render(){
   if (!data) return;
   // don't redraw under someone's fingers; draw when they leave the field
   const a = document.activeElement;
-  if (a && a.closest && (a.closest("#leads") && (a.tagName === "TEXTAREA" || a.tagName === "SELECT") || a.closest("#flipList") && a.tagName === "INPUT")) { renderQueued = true; return; }
+  if (a && a.closest && ((a.closest("#leads") || a.closest("#metalList")) && (a.tagName === "TEXTAREA" || a.tagName === "SELECT") || a.closest("#flipList") && a.tagName === "INPUT")) { renderQueued = true; return; }
   renderQueued = false;
-  renderHeader(); renderStats(); renderLeads(); renderMarket(); renderFlips();
+  renderHeader(); renderStats(); renderLeads(); renderMetals(); renderMarket(); renderFlips();
 }
 function renderHeader(){
   $("lastScan").textContent = data.generated ? `Last scan ${ago(data.generated)}` : "Waiting for first scan";
@@ -784,6 +803,43 @@ function renderMarket(){
 
 
 
+/* ---------- Metals: gold & silver listed under what the metal is worth ---------- */
+const oz = v => v ? "$" + Number(v).toLocaleString(undefined, {minimumFractionDigits: v < 100 ? 2 : 0, maximumFractionDigits: v < 100 ? 2 : 0}) : "–";
+function metalCard(l){
+  const n = notes[l.id] || {}, s = n.status || "new", url = safeUrl(l.url), img = safeUrl(l.image), sp = data.spot || {};
+  const chk = l.check === "ok" ? `<span class="chip good">Listing says solid</span>` : l.check === "warn" ? `<span class="chip warn">${esc(l.check_note)}</span>` : "";
+  return `<article class="lead ${s === "passed" ? "passed" : ""}" data-id="${esc(l.id)}">
+    <div class="top">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg"></div>`}
+      <div><h3>${esc(l.title)}</h3>
+      <div class="meta">${esc(l.label)} · ${l.grams} g${l.pure_g ? ` (${l.pure_g < 31.1 ? l.pure_g.toFixed(1) + " g" : (l.pure_g / 31.1035).toFixed(2) + " oz"} pure)` : ""} · found ${ago(l.found)}</div></div></div>
+    <div class="nums">
+      <div>Price<b>${money(l.price)}</b></div>
+      <div>Melt<b>${money(l.melt)}</b></div>
+      <div class="profit">Profit<b>${money(l.profit)}</b></div>
+      <div>Max pay<b>${money(l.max_pay)}</b></div></div>
+    <div class="chips"><span class="chip ${l.metal}">${pct(l.pct_of_melt)} of melt</span>
+      ${l.suspicious ? `<span class="chip bad">Too cheap: likely plated or wrong weight</span>` : ""}${chk}
+      ${l.stones ? `<span class="chip warn">Has stones: counted 20% less metal</span>` : ""}</div>
+    ${FLIP.has(s) ? `<div class="meta" style="color:var(--good)">Tracked in Flips.</div>` : ""}
+    <div class="row">${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open on eBay</a>` : ""}
+      <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}</select></div>
+    <div class="meta">A buyer pays ~${money(l.you_get)} (${pct(l.metal === "gold" ? (sp.payout || {}).gold : (sp.payout || {}).silver)} of melt)${l.seller ? " · seller " + esc(l.seller) : ""}${l.seller_score != null ? ` (${esc(l.seller_score)})` : ""}</div>
+  </article>`;
+}
+function renderMetals(){
+  const sp = data.spot || {}, all = data.metals || [];
+  $("mtSpot").innerHTML = sp.gold ? `<span><b class="au">${oz(sp.gold)}</b> gold/oz</span><span>·</span><span><b class="ag">${oz(sp.silver)}</b> silver/oz</span><span>· ${ago(sp.t)}</span>` : "Waiting for the first gold & silver price.";
+  const metal = $("mtMetal").value, st = $("mtStatus").value, sort = $("mtSort").value;
+  let list = all.filter(l => (!metal || l.metal === metal) && (st === "all" || OPEN.has(statusOf(l))));
+  const by = sort === "pct" ? (a, b) => a.pct_of_melt - b.pct_of_melt : sort === "new" ? (a, b) => b.found - a.found : (a, b) => b.profit - a.profit;
+  list.sort((a, b) => !!a.suspicious - !!b.suspicious || by(a, b));  // "too cheap to be real" goes last
+  $("metalList").innerHTML = list.length ? list.map(metalCard).join("")
+    : `<div class="empty">${all.length ? "Nothing matches." : sp.enabled === false ? "Gold & silver is off in config.yml." : "No gold or silver under melt yet. The bot checks one search every scan (14k by the gram, sterling lots, 90% coins…) and alerts you when something lists below what the metal is worth."}</div>`;
+  const tax = (data.settings || {}).buy_tax_rate;
+  $("mtHow").innerHTML = sp.gold ? `<div>Melt = pure metal weight × today's spot price. Profit = what a refiner or local gold buyer pays (${pct((sp.payout || {}).gold)} of melt for gold, ${pct((sp.payout || {}).silver)} for silver) minus the price, ${pct(tax)} sales tax and ${money(sp.sell_cost)} to ship or sell it. Deals need ${money(sp.min_profit)}+ profit. Plated, filled, "gold tone", pearls, beads and unclear weights are skipped; the best new ones get their full listing read.</div>
+    <div>Before paying: make sure the weight is in the listing or photos (on a scale), the stamp is shown, and the seller has good feedback. Weigh and test it when it arrives; eBay's Money Back Guarantee covers "not as described".</div>` : "";
+}
+
 /* ---------- Flips: what you bought, what it sold for, real profit ---------- */
 function ebayFee(sale){
   const st = data.settings || {};
@@ -800,20 +856,23 @@ function ebayFee(sale){
 const FLIP = new Set(["bought", "sold"]);
 function flipNums(n){
   const st = data.settings || {}, sold = n.status === "sold" && n.sold_for > 0;
-  const fees = n.fees ?? (sold ? ebayFee(n.sold_for) : null), ship = n.ship ?? (st.resale_shipping || 0);
+  const metal = n.kind === "metal";  // gold/silver go to a refiner or local buyer: no eBay fees, insured shipping
+  const fees = n.fees ?? (sold ? (metal ? 0 : ebayFee(n.sold_for)) : null), ship = n.ship ?? (metal ? ((data.spot || {}).sell_cost ?? 15) : (st.resale_shipping || 0));
   const profit = sold ? n.sold_for - fees - ship - (n.other || 0) - (n.paid || 0) : null;
   const days = sold && n.bought_at ? Math.max(0, Math.round(((n.sold_at || n.bought_at) - n.bought_at) / 86400)) : null;
   return {sold, fees, ship, profit, days};
 }
 function snapshot(l){   // what we keep about a lead once you buy it (the lead itself can expire)
   const st = data.settings || {};
+  if (l.kind === "metal") return {kind: "metal", bought_at: Math.floor(Date.now() / 1000), paid: Math.round(l.price * (1 + (st.buy_tax_rate || 0))),
+    title: l.title, model_name: `${l.label} · ${l.grams} g`, url: l.url, image: l.image, est_profit: Math.round(l.profit), est_sale: Math.round(l.you_get)};
   const paid = l.ships_from ? l.price + (l.import_est || 0) : l.price * (1 + (st.buy_tax_rate || 0));
   return {bought_at: Math.floor(Date.now() / 1000), paid: Math.round(paid), title: l.title, model: l.model, model_name: l.model_name,
           url: l.url, image: l.image, est_profit: Math.round(l.profit), est_sale: Math.round(l.market)};
 }
 function renderFlips(){
   const items = Object.entries(notes).filter(([, n]) => FLIP.has(n.status))
-    .map(([id, n]) => ({id, n, l: (data.leads || []).find(x => x.id === id) || {}}))
+    .map(([id, n]) => ({id, n, l: (data.leads || []).find(x => x.id === id) || (data.metals || []).find(x => x.id === id) || {}}))
     .sort((a, b) => (a.n.status === "sold") - (b.n.status === "sold") || (b.n.bought_at || 0) - (a.n.bought_at || 0));
   const sold = items.filter(x => x.n.status === "sold" && x.n.sold_for > 0).map(x => ({...x, f: flipNums(x.n)}));
   const holding = items.filter(x => x.n.status === "bought");
@@ -972,6 +1031,19 @@ $("leads").addEventListener("input", e => {
   const card = e.target.closest(".lead");
   if (card && e.target.dataset.act === "note") edit(card.dataset.id, {note: e.target.value});
 });
+$("metalList").addEventListener("change", e => {
+  const card = e.target.closest(".lead"); if (!card || e.target.dataset.act !== "status") return;
+  const id = card.dataset.id, v = e.target.value, n = notes[id] || {}, l = (data.metals || []).find(x => x.id === id);
+  const patch = {status: v};
+  if (FLIP.has(v) && !n.bought_at && l) Object.assign(patch, snapshot(l));
+  if (v === "sold" && !n.sold_at) patch.sold_at = Math.floor(Date.now() / 1000);
+  edit(id, patch); e.target.blur(); render();
+});
+$("metalList").addEventListener("focusout", () => setTimeout(() => { if (renderQueued) render(); }, 0));
+for (const id of ["mtMetal", "mtSort", "mtStatus"]) {
+  $(id).addEventListener("input", () => { localStorage.setItem("wl." + id, $(id).value); renderMetals(); });
+  if (localStorage.getItem("wl." + id)) $(id).value = localStorage.getItem("wl." + id);
+}
 $("leads").addEventListener("focusout", () => setTimeout(() => { if (renderQueued) render(); }, 0));
 $("flipList").addEventListener("focusout", () => setTimeout(() => { if (renderQueued) render(); }, 0));
 $("moreBtn").addEventListener("click", () => { const m = $("moreFilters"), open = m.classList.toggle("hidden") === false;

@@ -159,3 +159,9 @@ Vintage models (Seiko 6309 Turtle, 6105 Willard, 6139 Pogue, 6138 Bullhead, vint
 ## Flips (profit tracker)
 
 Mark a lead **Bought** and it moves into the **Flips** tab with what you paid (price + shipping + tax) pre-filled. Watches bought anywhere else (Japan, Facebook) can be added there by hand. When it sells, type the sale price: eBay fees and shipping are filled in as estimates (overwrite them with the real numbers), and you see real profit, days to sell and how the bot's estimate compared. Your real sale prices also count in the bot's market price for that model.
+
+## Gold & silver (Metals tab)
+
+Every scan the bot runs one eBay search from a rotating list (14k / 10k / 18k gold by the gram, gold scrap, sterling lots, 90% coin silver, fine silver...) and keeps only listings priced **under what the metal is worth by weight**. It reads the karat or silver purity and the weight from the title (grams, dwt, troy oz, "$10 face" for 90% coins), values it at today's spot price (gold-api.com) and counts profit as what a refiner or local gold buyer pays (85% of melt for gold, 80% for silver) minus the price, sales tax and $15 to ship or sell it. Deals need $40+ profit.
+
+Skipped: plated, filled, "gold tone", vermeil, stainless, pearls, beads, watches, "untested", and titles with two different weights. Stones count 20% less metal. Anything under 35% of melt is shown as "too cheap" but never alerted (almost always plated or a wrong weight). The best new deals get their full listing read: if the item specifics say plated/brass the deal is dropped, a lower karat reprices it. Mark one **Bought** and it goes to Flips (no eBay fees, $15 shipping). Settings: `metals:` in config.yml.
