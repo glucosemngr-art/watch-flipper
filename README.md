@@ -119,6 +119,8 @@ The last 20 results are kept in `lookup/`.
 
 **Ask about it:** type a question with your photos ("is it real?", "which model is this?") and the answer shows above the results. It needs an `ANTHROPIC_API_KEY` secret (Settings → Secrets → Actions) and costs a few cents per question. It's a second opinion, not proof: for real money, have a watchmaker open the case.
 
+**Lot of several watches:** tick the switch, add photos of a Facebook lot (up to 4) and the AI numbers every watch it sees: what it probably is, a rough resale price, red flags, the best ones and the most to pay for the lot. Same key and cost as questions.
+
 ## Demand (popularity)
 
 Every model gets a demand score (0-100) from what the bot sees on eBay: how many sell a week, how many days a sold
@@ -153,3 +155,7 @@ A box alone is not a full set. Papers and warranty cards can't be legitimately r
 ## Vintage
 
 Vintage models (Seiko 6309 Turtle, 6105 Willard, 6139 Pogue, 6138 Bullhead, vintage Omega Seamaster) are tagged **Vintage**, and you can filter for them under Filters. They need 1.5× the usual profit (`vintage_profit_x`) because condition and originality vary a lot. Each has a checklist: redialed dials, swapped movements (a Seiko that hacks or hand-winds has an NH35 inside), aftermarket bezels and hands, and serial numbers that must match the movement and production years (for Omega, check the Omega Vintage Database).
+
+## Flips (profit tracker)
+
+Mark a lead **Bought** and it moves into the **Flips** tab with what you paid (price + shipping + tax) pre-filled. Watches bought anywhere else (Japan, Facebook) can be added there by hand. When it sells, type the sale price: eBay fees and shipping are filled in as estimates (overwrite them with the real numbers), and you see real profit, days to sell and how the bot's estimate compared. Your real sale prices also count in the bot's market price for that model.

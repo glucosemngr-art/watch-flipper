@@ -20,13 +20,13 @@ Each phase has a goal to hit before moving on. Each goal is what makes the next 
 - Watch-only detection: priced against other watch-only listings, with the full-set premium and the original box cost.
 - Vintage category (5 models) with originality checklists and a 1.5× profit bar.
 - Japan sourcing: Buyee / ZenMarket / Yahoo / Mercari links, Yahoo sold prices, a yen calculator and "buy under ¥".
-- Lookup: identify a watch from up to 4 photos or keywords and find it cheaper. To use it on your phone, that phone needs your GitHub token.
+- Lookup: identify a watch from up to 4 photos or keywords and find it cheaper; ask a question about your photos ("is it real?"); or go through a Facebook lot watch by watch. The AI parts need the `ANTHROPIC_API_KEY` secret.
 - Dashboard: iOS style, works as a phone app, statuses and notes sync between devices, updates itself.
 
 ## Phase 1: Prove it ← now
 - [ ] First 3 real flips, including one Japan buy
-- [ ] Profit tracker: what you paid, actual fees and shipping, what it sold for, days to sell
-- [ ] The bot learns from your real results (corrects its price estimates)
+- [x] Profit tracker (Flips tab): what you paid, actual fees and shipping, what it sold for, days to sell
+- [x] Your real sale prices count in the bot's market prices
 
 **Goal:** 10 flips done, real average profit per flip known.
 

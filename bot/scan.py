@@ -463,6 +463,17 @@ def main():
             continue  # an empty or half-empty result is an eBay glitch, not a wave of sales
         for v in vanished:
             v["g"] = now
+    # watches you sold (Flips tab) count as real sale prices for their model
+    try:
+        my_notes = vault.load("notes.enc", {}) or {}
+    except Exception:
+        my_notes = {}
+    for nid, n in my_notes.items():
+        mid, sold_for, sold_at = n.get("model"), n.get("sold_for"), n.get("sold_at")
+        if n.get("status") == "sold" and mid in by_id and sold_for and sold_at and n.get("title"):
+            samples.setdefault(mid, {})["own:" + nid] = {"p": float(sold_for), "t": sold_at, "s": "own", "title": n["title"][:120],
+                                                         "f": n.get("bought_at") or sold_at, "c": n.get("bought_at") or sold_at,
+                                                         "g": sold_at, "x": 0, "fs": None}
     for mid, ms in samples.items():
         fresh = {k: v for k, v in ms.items() if now - v["t"] <= s["lookback_days"] * DAY}
         if len(fresh) > s["max_samples_per_model"]:

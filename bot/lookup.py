@@ -155,7 +155,7 @@ def run(req, data_dir, cfg, s, tok):
     return result
 
 
-def answer(req, question, result):
+def answer(req, question, result, lot=False):
     if not photos.enabled():
         return {"answer_error": "Questions need the ANTHROPIC_API_KEY secret on GitHub."}
     images = [i for i in (req.get("images") or []) if i][:4]
@@ -167,7 +167,7 @@ def answer(req, question, result):
            f"Factory spec: {result['oem']}" if result.get("oem") else "",
            f"Typical US resale: ${mk['sale']:,} ({mk.get('basis', '')})" if mk.get("sale") else ""]
     try:
-        return {"answer": photos.ask(images, question, "\n".join(c for c in ctx if c))}
+        return {"answer": photos.ask(images, question, "\n".join(c for c in ctx if c), lot=lot)}
     except Exception as e:
         return {"answer_error": f"Couldn't answer: {type(e).__name__}: {str(e)[:150]}"}
 
@@ -219,12 +219,16 @@ def main():
     try:
         with open(os.path.join(a.data, "lookup", f"req-{a.id}.json"), encoding="utf-8") as f:
             req = json.load(f)
-        tok = sources.ebay_token(os.environ["EBAY_APP_ID"], os.environ["EBAY_CERT_ID"])
-        result.update(run(req, a.data, cfg, s, tok))
+        tok = None if req.get("mode") == "lot" else sources.ebay_token(os.environ["EBAY_APP_ID"], os.environ["EBAY_CERT_ID"])
         question = re.sub(r"\s+", " ", req.get("question") or "").strip()[:300]
-        if question:
-            result["question"] = question
-            result.update(answer(req, question, result))
+        if req.get("mode") == "lot":  # a pile of watches: skip the eBay search, have the AI go through each one
+            result.update(mode="lot", photos=len(req.get("images") or []), question=question or "What's in this lot?")
+            result.update(answer(req, result["question"], result, lot=True))
+        else:
+            result.update(run(req, a.data, cfg, s, tok))
+            if question:
+                result["question"] = question
+                result.update(answer(req, question, result))
     except FileNotFoundError:
         result["error"] = "The photo didn't reach GitHub. Try again."
     except sources.SourceError as e:

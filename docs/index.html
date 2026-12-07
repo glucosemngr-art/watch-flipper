@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Watch Leads</title>
-<meta name="build" content="202612071400">
+<meta name="build" content="202612071500">
 <style>
 :root{
   --bg:#f6f4ef; --card:#fff; --text:#1c1d21; --muted:#6b6f78; --line:#e7e3da; --soft:#f1eee7;
@@ -140,6 +140,8 @@ tr:last-child td{border-bottom:0}
 .lk-id{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;display:grid;gap:8px;margin-bottom:14px}
 .lk-id h3{margin:0;font-size:20px}
 .lk-ans .ans{white-space:pre-wrap;line-height:1.45}
+.lk-lot{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);padding:2px 4px}
+.lk-lot input{width:18px;height:18px;accent-color:var(--accent)}
 .lk-ans .s{font-size:12px;color:var(--muted)}
 .lk-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .lk-strip a{flex:0 0 76px;font-size:11px;color:var(--muted);text-decoration:none}
@@ -217,6 +219,28 @@ th,td{border-bottom:.5px solid var(--line)}
 .naked .s{font-size:12px;color:var(--muted)}
 .chip.vint{background:#efe7ff;color:#5e35b1}
 
+
+/* ---------- Flips (profit tracker) ---------- */
+.fl-sum{background:var(--card);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.fl-sum div{font-size:12px;color:var(--muted)} .fl-sum b{display:block;font-size:20px;color:var(--text);font-variant-numeric:tabular-nums}
+.fl-sum .good b{color:var(--good)} .fl-sum .bad b{color:var(--bad)}
+.fl-goal{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.fl-goal i{display:block;height:6px;border-radius:3px;background:var(--soft);margin-top:5px;overflow:hidden}
+.fl-goal i span{display:block;height:100%;background:var(--good)}
+.fl-add{display:flex;gap:8px;margin-bottom:12px}
+.fl-add input{flex:1;min-width:0;padding:10px 12px}
+.fl-card{background:var(--card);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px}
+.fl-top{display:flex;gap:10px;align-items:center}
+.fl-top img{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
+.fl-top .t{flex:1;min-width:0;font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl-top .m{font-size:12px;color:var(--muted);font-weight:400}
+.fl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:10px}
+.fl-grid label{font-size:11.5px;color:var(--muted);display:grid;gap:3px}
+.fl-grid input{background:var(--bg);padding:8px 10px;font-size:15px;width:100%}
+.fl-res{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:13px;color:var(--muted)}
+.fl-res b{font-size:16px} .fl-res .good{color:var(--good)} .fl-res .bad{color:var(--bad)}
+.fl-x{border:0;background:none;color:var(--muted);font-size:12px;cursor:pointer;padding:4px}
+
 /* tabs: segmented control on desktop, iOS tab bar on phones */
 .tabs{background:rgba(118,118,128,.12);border-radius:9px;padding:2px;gap:0}
 .tabs button{border-radius:7px;padding:6px 20px;font-size:14px;font-weight:500;color:var(--text);display:flex;align-items:center;gap:6px}
@@ -282,6 +306,7 @@ th,td{border-bottom:.5px solid var(--line)}
     <button role="tab" aria-selected="true" data-tab="leadsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 9v3l2 1.5M9.5 3h5M9.5 21h5"/></svg><span>Leads</span></button>
     <button role="tab" aria-selected="false" data-tab="marketTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><span>Market</span></button>
     <button role="tab" aria-selected="false" data-tab="lookupTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/></svg><span>Lookup</span></button>
+    <button role="tab" aria-selected="false" data-tab="flipsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Flips</span></button>
   </div>
 
   <section id="leadsTab">
@@ -323,6 +348,16 @@ th,td{border-bottom:.5px solid var(--line)}
     <div class="health" id="health"></div>
   </section>
 
+  <section id="flipsTab" class="hidden">
+    <div class="fl-sum" id="flipSum"></div>
+    <form class="fl-add" id="flipAdd">
+      <input id="flipName" placeholder="Bought elsewhere" autocomplete="off" aria-label="Watch name">
+      <input id="flipPaid" type="number" inputmode="decimal" min="0" placeholder="Paid $" style="max-width:100px" aria-label="Paid">
+      <button class="btn primary" type="submit">Add</button>
+    </form>
+    <div id="flipList"></div>
+  </section>
+
   <section id="lookupTab" class="hidden">
     <form id="lkForm" class="lk-form">
       <div class="lk-photo" id="lkPhotoBox">
@@ -332,6 +367,7 @@ th,td{border-bottom:.5px solid var(--line)}
       <div class="lk-thumbs" id="lkThumbs"></div>
       <input type="search" id="lkKeywords" placeholder="Model or ref (optional): seiko spb143" autocomplete="off">
       <input type="search" id="lkAsk" placeholder="Ask (optional): is it real?" autocomplete="off" maxlength="300">
+      <label class="lk-lot"><input type="checkbox" id="lkLot"> Lot of several watches (go through each one)</label>
       <button type="submit" id="lkGo">Identify &amp; find leads</button>
       <div class="lk-status" id="lkStatus"></div>
     </form>
@@ -341,7 +377,7 @@ th,td{border-bottom:.5px solid var(--line)}
 
 <script>
 "use strict";
-const STATUSES = ["new","contacted","negotiating","bought","passed"];
+const STATUSES = ["new","contacted","negotiating","bought","sold","passed"];
 const OPEN = new Set(["new","contacted","negotiating"]);
 const params = new URLSearchParams(location.search);
 const API = (params.get("api") || "https://api.github.com").replace(/\/$/,"");
@@ -552,9 +588,9 @@ function render(){
   if (!data) return;
   // don't redraw under someone's fingers; draw when they leave the field
   const a = document.activeElement;
-  if (a && a.closest && a.closest("#leads") && (a.tagName === "TEXTAREA" || a.tagName === "SELECT")) { renderQueued = true; return; }
+  if (a && a.closest && (a.closest("#leads") && (a.tagName === "TEXTAREA" || a.tagName === "SELECT") || a.closest("#flipList") && a.tagName === "INPUT")) { renderQueued = true; return; }
   renderQueued = false;
-  renderHeader(); renderStats(); renderLeads(); renderMarket();
+  renderHeader(); renderStats(); renderLeads(); renderMarket(); renderFlips();
 }
 function renderHeader(){
   $("lastScan").textContent = data.generated ? `Last scan ${ago(data.generated)}` : "Waiting for first scan";
@@ -609,7 +645,7 @@ function filtered(){
   return out.sort((a, b) => key(a) - key(b));
 }
 let showFlagged = false;
-const OWNED = new Set(["contacted", "negotiating", "bought"]);  // leads you're working on never get hidden
+const OWNED = new Set(["contacted", "negotiating", "bought", "sold"]);  // leads you're working on never get hidden
 const SPEED_NAME = {hot: "High demand", steady: "Steady demand", slow: "Low demand", learning: "Demand: still learning"};
 function speedChip(sp){
   if (!sp) return "";
@@ -705,6 +741,7 @@ function leadCard(l){
       <div>${l.auction ? "Max bid" : "Max pay"}<b>${money(l.auction ? l.max_bid : l.max_buy)}</b></div></div>
     <div class="chips">${l.auction ? auctionChip(l) : ""}${speedChip(l.speed)}${oemBadge(l)}
       ${l.ships_from ? `<span class="chip warn">Ships from ${esc(l.ships_from)}</span>` : ""}${l.vintage ? `<span class="chip vint">Vintage</span>` : ""}${l.naked ? `<span class="chip warn">Watch only</span>` : ""}</div>
+    ${FLIP.has(s) ? `<div class="meta" style="color:var(--good)">Tracked in Flips: enter what you paid and what it sold for there.</div>` : ""}
     <div class="row">${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open on eBay</a>` : ""}
       <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}</select></div>
     <details class="more-info"><summary>Details &amp; checks</summary>
@@ -745,6 +782,97 @@ function renderMarket(){
     <div>Budget ${money(st.budget)} per watch. Leads need at least ${money(st.min_profit)} profit after eBay's watch fees (15% up to $1,000, 6.5% above, +$0.40, on the total incl. ${pct(st.resale_tax_rate)} buyer sales tax), ${money(st.resale_shipping)} shipping and ${pct(st.buy_tax_rate)} sales tax on eBay buys. "Sells for" is ${pct(st.sold_to_sale)} of probable sale prices once a model has ${st.min_sold}+ of them, otherwise ${pct(st.ask_to_sale)} of the typical asking price, from US listings when there are enough, and never more than 90% of a current retail price. Change these in config.yml.</div>`;
 }
 
+
+
+/* ---------- Flips: what you bought, what it sold for, real profit ---------- */
+function ebayFee(sale){
+  const st = data.settings || {};
+  if (!sale || !st.fee_tiers) return 0;
+  let base = sale * (1 + (st.resale_tax_rate || 0)), fee = 0, lo = 0;
+  for (const [hi, rate] of st.fee_tiers) {
+    const top = hi == null ? base : Math.min(base, hi);
+    if (top > lo) fee += (top - lo) * rate;
+    if (hi == null || base <= hi) break;
+    lo = hi;
+  }
+  return fee + (st.per_order_fee || 0);
+}
+const FLIP = new Set(["bought", "sold"]);
+function flipNums(n){
+  const st = data.settings || {}, sold = n.status === "sold" && n.sold_for > 0;
+  const fees = n.fees ?? (sold ? ebayFee(n.sold_for) : null), ship = n.ship ?? (st.resale_shipping || 0);
+  const profit = sold ? n.sold_for - fees - ship - (n.other || 0) - (n.paid || 0) : null;
+  const days = sold && n.bought_at ? Math.max(0, Math.round(((n.sold_at || n.bought_at) - n.bought_at) / 86400)) : null;
+  return {sold, fees, ship, profit, days};
+}
+function snapshot(l){   // what we keep about a lead once you buy it (the lead itself can expire)
+  const st = data.settings || {};
+  const paid = l.ships_from ? l.price + (l.import_est || 0) : l.price * (1 + (st.buy_tax_rate || 0));
+  return {bought_at: Math.floor(Date.now() / 1000), paid: Math.round(paid), title: l.title, model: l.model, model_name: l.model_name,
+          url: l.url, image: l.image, est_profit: Math.round(l.profit), est_sale: Math.round(l.market)};
+}
+function renderFlips(){
+  const items = Object.entries(notes).filter(([, n]) => FLIP.has(n.status))
+    .map(([id, n]) => ({id, n, l: (data.leads || []).find(x => x.id === id) || {}}))
+    .sort((a, b) => (a.n.status === "sold") - (b.n.status === "sold") || (b.n.bought_at || 0) - (a.n.bought_at || 0));
+  const sold = items.filter(x => x.n.status === "sold" && x.n.sold_for > 0).map(x => ({...x, f: flipNums(x.n)}));
+  const holding = items.filter(x => x.n.status === "bought");
+  const total = sold.reduce((s, x) => s + x.f.profit, 0);
+  const avg = sold.length ? total / sold.length : null;
+  const withDays = sold.filter(x => x.f.days != null), avgDays = withDays.length ? withDays.reduce((s, x) => s + x.f.days, 0) / withDays.length : null;
+  const withEst = sold.filter(x => x.n.est_profit != null), drift = withEst.length ? withEst.reduce((s, x) => s + x.f.profit - x.n.est_profit, 0) / withEst.length : null;
+  const tied = holding.reduce((s, x) => s + (x.n.paid || 0), 0);
+  const goal = Math.min(10, sold.length);
+  $("flipSum").innerHTML = `
+    <div class="${total >= 0 ? "good" : "bad"}">Profit so far<b>${sold.length ? money(total) : "–"}</b></div>
+    <div>Per flip<b>${avg == null ? "–" : money(avg)}</b></div>
+    <div>Days to sell<b>${avgDays == null ? "–" : Math.round(avgDays)}</b></div>
+    <div>Holding<b>${holding.length}${tied ? ` <span style="font-size:13px;color:var(--muted);font-weight:400">${money(tied)}</span>` : ""}</b></div>
+    ${drift != null ? `<div class="fl-goal">vs the bot's estimate: ${drift >= 0 ? "+" : "−"}${money(Math.abs(drift))} per flip</div>` : ""}
+    <div class="fl-goal">${sold.length} of 10 flips sold (proof phase goal)<i><span style="width:${goal * 10}%"></span></i></div>`;
+  const num = (id, k, v, ph) => `<input type="number" inputmode="decimal" min="0" step="1" data-fl="${esc(id)}" data-k="${k}" value="${v ?? ""}" placeholder="${ph}">`;
+  $("flipList").innerHTML = items.length ? items.map(({id, n, l}) => {
+    const f = flipNums(n), title = n.title || l.title || "Watch", img = safeUrl(n.image || l.image);
+    return `<div class="fl-card">
+      <div class="fl-top">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
+        <div class="t">${esc(title)}<div class="m">${n.status === "sold" ? "Sold" : "Holding"} · bought ${n.bought_at ? ago(n.bought_at) : "–"}${n.model_name ? " · " + esc(n.model_name) : ""}</div></div>
+        <button class="fl-x" type="button" data-flrm="${esc(id)}" aria-label="Remove from flips">Remove</button></div>
+      <div class="fl-grid">
+        <label>Paid (all in)${num(id, "paid", n.paid, "$")}</label>
+        <label>Sold for${num(id, "sold_for", n.sold_for, "not yet")}</label>
+        ${n.status === "sold" ? `<label>eBay fees${num(id, "fees", n.fees, f.fees != null ? "est " + Math.round(f.fees) : "$")}</label>
+        <label>Shipping${num(id, "ship", n.ship, "est " + Math.round(f.ship))}</label>
+        <label>Other (service…)${num(id, "other", n.other, "0")}</label>` : ""}
+      </div>
+      ${f.sold ? `<div class="fl-res"><span>${f.days != null ? `${f.days} day${f.days === 1 ? "" : "s"} to sell` : ""}${n.est_profit != null ? ` · bot guessed ${money(n.est_profit)}` : ""}</span><b class="${f.profit >= 0 ? "good" : "bad"}">${f.profit >= 0 ? "+" : "−"}${money(Math.abs(f.profit))}</b></div>`
+               : `<div class="fl-res"><span>${n.est_profit != null ? `Bot's estimate: ${money(n.est_profit)} profit` : "Enter what it sold for when it sells"}</span></div>`}
+    </div>`;
+  }).join("") : `<div class="empty">No flips yet. Mark a lead <b>Bought</b> (or add one above) and it shows up here.</div>`;
+}
+$("flipList").addEventListener("change", e => {
+  const el = e.target.closest("[data-fl]"); if (!el) return;
+  const id = el.dataset.fl, k = el.dataset.k, v = el.value === "" ? null : Math.max(0, parseFloat(el.value));
+  const n = notes[id] || {}, patch = {[k]: v};
+  if (k === "sold_for") {   // entering a sale price marks it sold; clearing it puts it back to holding
+    patch.status = v ? "sold" : "bought";
+    if (v && !n.sold_at) patch.sold_at = Math.floor(Date.now() / 1000);
+    if (!v) patch.sold_at = null;
+  }
+  edit(id, patch); renderFlips(); renderStats(); renderLeads();
+});
+$("flipList").addEventListener("click", e => {
+  const b = e.target.closest("[data-flrm]"); if (!b) return;
+  const id = b.dataset.flrm;
+  if (!confirm("Remove this watch from your flips?")) return;
+  edit(id, {status: id.startsWith("own:") ? "removed" : "passed"}); render();
+});
+$("flipAdd").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("flipName").value.trim(), paid = parseFloat($("flipPaid").value);
+  if (!name) { $("flipName").focus(); return; }
+  edit("own:" + Date.now().toString(36), {status: "bought", title: name, paid: paid > 0 ? Math.round(paid) : null, bought_at: Math.floor(Date.now() / 1000)});
+  $("flipName").value = ""; $("flipPaid").value = ""; renderFlips();
+});
 
 /* ---------- Japan: where to look + what it costs landed ---------- */
 function netAfter(sale){
@@ -832,13 +960,20 @@ function nakedBlock(l){
 /* ---------- events ---------- */
 $("leads").addEventListener("change", e => {
   const card = e.target.closest(".lead"); if (!card) return;
-  if (e.target.dataset.act === "status") { edit(card.dataset.id, {status: e.target.value}); e.target.blur(); render(); }
+  if (e.target.dataset.act === "status") {
+    const id = card.dataset.id, v = e.target.value, n = notes[id] || {}, l = (data.leads || []).find(x => x.id === id);
+    const patch = {status: v};
+    if (FLIP.has(v) && !n.bought_at && l) Object.assign(patch, snapshot(l));   // starts tracking it in Flips
+    if (v === "sold" && !n.sold_at) patch.sold_at = Math.floor(Date.now() / 1000);
+    edit(id, patch); e.target.blur(); render();
+  }
 });
 $("leads").addEventListener("input", e => {
   const card = e.target.closest(".lead");
   if (card && e.target.dataset.act === "note") edit(card.dataset.id, {note: e.target.value});
 });
 $("leads").addEventListener("focusout", () => setTimeout(() => { if (renderQueued) render(); }, 0));
+$("flipList").addEventListener("focusout", () => setTimeout(() => { if (renderQueued) render(); }, 0));
 $("moreBtn").addEventListener("click", () => { const m = $("moreFilters"), open = m.classList.toggle("hidden") === false;
   $("moreBtn").setAttribute("aria-expanded", open); $("moreBtn").textContent = open ? "Hide filters" : "Filters"; });
 $("flagged").addEventListener("click", e => { const b = e.target.closest("[data-flag]"); if (!b) return; showFlagged = b.dataset.flag === "1"; renderLeads(); });
@@ -895,22 +1030,23 @@ const lkSleep = ms => new Promise(r => setTimeout(r, ms));
 $("lkForm").addEventListener("submit", async ev => {
   ev.preventDefault();
   const keywords = $("lkKeywords").value.trim(), question = $("lkAsk").value.trim();
-  if (question && !lkImages.length) { $("lkStatus").textContent = "Add a photo to ask about it."; return; }
-  if (!lkImages.length && !keywords) { $("lkStatus").textContent = "Add a photo, some keywords, or both."; return; }
+  const lot = $("lkLot").checked;
+  if ((question || lot) && !lkImages.length) { $("lkStatus").textContent = lot ? "Add photos of the lot." : "Add a photo to ask about it."; return; }
+  if (!lkImages.length && !keywords && !$("lkLot").checked) { $("lkStatus").textContent = "Add a photo, some keywords, or both."; return; }
   if (!creds.token) { showUnlock("Lookup runs on GitHub, so this device needs your GitHub token once. Paste it below (Contents: read and write)."); return; }
   const id = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
   const btn = $("lkGo"), status = $("lkStatus"); btn.disabled = true;
   try {
     status.textContent = "Uploading…";
     await gh(`lookup/req-${id}.json`, {method: "PUT", body: {message: `lookup request ${id}`, branch: BRANCH,
-      content: utf8b64(JSON.stringify({keywords, question, images: lkImages.map(d => d.split(",")[1]), t: Math.floor(Date.now() / 1000)}))}});
+      content: utf8b64(JSON.stringify({keywords, question, mode: lot ? "lot" : "", images: lkImages.map(d => d.split(",")[1]), t: Math.floor(Date.now() / 1000)}))}});
     const r = await fetch(`${API}/repos/${creds.repo}/dispatches`, {method: "POST",
       headers: {"Authorization": `Bearer ${creds.token}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json"},
       body: JSON.stringify({event_type: "lookup", client_payload: {id}})});
     if (!r.ok) throw new GhError(r.status, "couldn't start the lookup");
     const t0 = Date.now();
     while (Date.now() - t0 < 4 * 60 * 1000) {
-      status.textContent = `${question ? "Identifying, searching eBay and answering" : "Identifying and searching eBay"}… ${Math.round((Date.now() - t0) / 1000)}s (usually about a minute)`;
+      status.textContent = `${lot ? "Going through each watch" : question ? "Identifying, searching eBay and answering" : "Identifying and searching eBay"}… ${Math.round((Date.now() - t0) / 1000)}s (usually about a minute)`;
       await lkSleep(4000);
       const f = await getFile(`lookup/${id}.json`);
       if (f) { const res = JSON.parse(f.text); localStorage.setItem("wl.lastLookup", f.text); renderLookup(res);
@@ -927,6 +1063,12 @@ function renderLookup(r){
   const out = [];
   if (r.error) { $("lkResult").innerHTML = `<div class="lk-id"><b>Lookup failed</b><div>${esc(r.error)}</div></div>`; return; }
   const id = r.identified || {};
+  if (r.mode === "lot" && r.question) {
+    $("lkResult").innerHTML = `<div class="lk-id lk-ans"><span class="lk-cap">Lot · ${r.photos || 0} photo${r.photos === 1 ? "" : "s"}</span>
+      ${r.answer ? `<div class="ans">${esc(r.answer)}</div><div class="s">AI read your photos: IDs and prices are rough. Check the best ones with Lookup before you buy.</div>`
+                 : `<div style="color:var(--warn)">${esc(r.answer_error || "No answer")}</div>`}</div>`;
+    return;
+  }
   if (r.question) out.push(`<div class="lk-id lk-ans"><span class="lk-cap">${esc(r.question)}</span>
     ${r.answer ? `<div class="ans">${esc(r.answer)}</div><div class="s">AI read your photos. It can be wrong: for real money, have a watchmaker check it.</div>`
                : `<div style="color:var(--warn)">${esc(r.answer_error || "No answer")}</div>`}</div>`);

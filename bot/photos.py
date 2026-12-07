@@ -92,7 +92,20 @@ ASK_SYSTEM = (
 )
 
 
-def ask(images_b64, question, context=""):
+LOT_SYSTEM = (
+    "You help someone who flips used watches size up a lot of several watches from a Facebook Marketplace (or similar) "
+    "listing. Number every watch you can see in reading order (top-left to bottom-right), across the photos. For each, "
+    "one line: '1. (photo N, where) Brand and model or type, how sure - rough used US resale - note', where the note says "
+    "automatic/manual/quartz if you can tell and flags anything that matters (looks fake, redial, missing crown or "
+    "crystal, needs a service, worth a closer look). If a dial can't be read, say so instead of guessing. Then a line "
+    "starting 'Best ones:' naming the 1-3 most valuable and what to ask the seller about them, and a line starting "
+    "'Lot:' with a rough total resale range and the most to pay for the whole lot (leave room for services, fees and "
+    "duds; often about half the low end). Never call a watch genuine from photos. Plain lines, no headings, no bold, "
+    "under 350 words."
+)
+
+
+def ask(images_b64, question, context="", lot=False):
     """Free-form question about the user's own photos. Returns plain text."""
     import anthropic
 
@@ -106,7 +119,7 @@ def ask(images_b64, question, context=""):
     resp = client.beta.messages.create(
         model=MODEL,
         max_tokens=16000,
-        system=ASK_SYSTEM,
+        system=LOT_SYSTEM if lot else ASK_SYSTEM,
         messages=[{"role": "user", "content": content}],
         output_config={"effort": "high"},
         betas=["server-side-fallback-2026-07-01"],
