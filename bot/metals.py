@@ -54,7 +54,8 @@ FAKE_RX = re.compile(
     r"rubber|glass|crystal|marcasite|ceramic|weighted|hollow handle|knife|knives", re.I)
 STONE_RX = re.compile(r"diamond|ruby|sapphire|emerald|\bcz\b|cubic|zirconia|\bgems?\b|gemstone|\bstones?\b|opal|garnet|"
                       r"topaz|amethyst|aquamarine|peridot|tanzanite|citrine|moissanite", re.I)
-WEIGHT_RX = re.compile(r"(?:(\d+)\s*/\s*(\d+)|(\d+(?:\.\d+)?))\s*(kgs?|kilos?|grams?|gms?|grs?|g|dwt|ozt|troy\s*oz|"
+PARSER_V = 2  # bump when parse() changes: saved deals get re-read from their titles
+WEIGHT_RX = re.compile(r"(?<![\d.,])(?:(\d+)\s*/\s*(\d+)|(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+))\s*(kgs?|kilos?|grams?|gms?|grs?|g|dwt|ozt|troy\s*oz|"
                        r"t\.?\s*oz|oz\.?\s*t|ounces?|oz)\b\.?", re.I)
 TOTAL_RX = re.compile(r"(?:total|tw|t\.w\.|lot|weighs?|weight)\W{0,3}\s*$", re.I)
 FACE_RX = re.compile(r"\$\s*(\d+(?:\.\d+)?)\s*(?:in\s*)?(?:face|fv)\b", re.I)
@@ -103,7 +104,7 @@ def parse(text):
         found, ounces = [], False
         for m in WEIGHT_RX.finditer(t):
             ounces = ounces or "o" in m.group(4).lower()
-            num = int(m.group(1)) / int(m.group(2)) if m.group(1) else float(m.group(3))
+            num = int(m.group(1)) / int(m.group(2)) if m.group(1) else float(m.group(3).replace(",", ""))
             g = _grams(num, m.group(4), bullion)
             found.append((g, bool(TOTAL_RX.search(t[:m.start()]))))
         totals = [g for g, tot in found if tot]
@@ -190,7 +191,7 @@ def scan(state, s, now, ebay_tok, calls, today, errors, touched):
                     p = parse(it["title"])
                     lead = p and evaluate(it, p, spot, s, m)
                     if lead:
-                        lead["found"], lead["query"] = now, q
+                        lead["found"], lead["query"], lead["pv"] = now, q, PARSER_V
                         leads[lead["id"]] = lead
                         new.append(lead)
             except sources.SourceError as e:
@@ -225,6 +226,12 @@ def scan(state, s, now, ebay_tok, calls, today, errors, touched):
             calls[today] = calls.get(today, 0) + 1
     # today's spot for everything we're keeping; drop what no longer pays, ended, or is old (unless you're working on it)
     for lid, l in list(leads.items()):
+        if l.get("pv") != PARSER_V:  # saved by an older parser: read the title again
+            p = parse(l["title"])
+            if not p and lid not in touched:
+                del leads[lid]
+                continue
+            l.update(p or {}, pv=PARSER_V)
         if lid in touched:
             continue
         again = evaluate(l, {k: l[k] for k in ("metal", "purity", "label", "grams", "pure_g", "stones")}, spot, s, m) if fresh_spot else l
