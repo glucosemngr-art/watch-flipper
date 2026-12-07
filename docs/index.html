@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Watch Leads</title>
-<meta name="build" content="202612071330">
+<meta name="build" content="202612071400">
 <style>
 :root{
   --bg:#f6f4ef; --card:#fff; --text:#1c1d21; --muted:#6b6f78; --line:#e7e3da; --soft:#f1eee7;
@@ -696,7 +696,7 @@ function leadCard(l){
   const fs = l.full_set === true ? `<span class="chip good">Box &amp; papers</span>` : l.full_set === false ? `<span class="chip warn">No box/papers</span>` : `<span class="chip">Box/papers: ask</span>`;
   return `<article class="lead ${s === "passed" ? "passed" : ""}" data-id="${esc(l.id)}">
     <div class="top">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg"></div>`}
-      <div><h3><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(l.title)}</a></h3>
+      <div><h3>${esc(l.title)}</h3>
       <div class="meta">${esc(l.model_name)} · found ${ago(l.found)}</div></div></div>
     <div class="nums">
       <div>${l.auction ? "Bid + ship" : "Price"}<b>${money(l.price)}</b></div>
