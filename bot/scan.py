@@ -79,10 +79,17 @@ def speed_stats(samples, now, mk, s, bids=None):
     return {**out, "tier": tier, "score": score}
 
 
-def market_stats(samples, now, lookback_days):
+def market_stats(samples, now, lookback_days, retail=None, min_us=8):
     """Asking prices of listings seen lately, plus 'probable sales': Buy It Now listings that
-    disappeared while they should still have shown up in the search (sold, or ended by the seller)."""
+    disappeared while they should still have shown up in the search (sold, or ended by the seller).
+    US listings are used when there are enough of them (sellers abroad, Japan especially, often ask far
+    more than watches sell for); asks more than 25% above retail are ignored."""
     recent = [v for v in samples.values() if now - v["t"] <= lookback_days * DAY]
+    us = [v for v in recent if v.get("x") == 0]
+    if len(us) >= min_us:
+        recent = us
+    if retail:
+        recent = [v for v in recent if v["p"] <= retail * 1.25] or recent
     if not recent:
         return None
     kept = _trimmed([v["p"] for v in recent])
@@ -92,14 +99,19 @@ def market_stats(samples, now, lookback_days):
     if gone:
         g = _trimmed(gone)
         out.update(sold_median=quantile(g, 0.5), sold_n=len(g))
+    out["us_only"] = recent is us
     return out
 
 
 def expected_sale(mk, s):
     """What the watch should actually sell for, and what that's based on."""
     if mk.get("sold_n", 0) >= s["min_sold"]:
-        return mk["sold_median"] * s["sold_to_sale"], "sales"
-    return mk["median"] * s["ask_to_sale"], "asking"
+        sale, basis = mk["sold_median"] * s["sold_to_sale"], "sales"
+    else:
+        sale, basis = mk["median"] * s["ask_to_sale"], "asking"
+    if mk.get("cap") and sale > mk["cap"]:  # used watches rarely sell for more than ~90% of a current retail price
+        sale, basis = mk["cap"], basis + ", capped at 90% of retail"
+    return sale, basis
 
 
 def ebay_fee(sale, s):
@@ -235,7 +247,7 @@ DEFAULTS = {
     "min_sold": 5, "sold_to_sale": 0.95, "daily_call_limit": 5000, "min_samples": 8, "lookback_days": 60,
     "ask_to_sale": 0.85, "too_good_floor": 0.45, "opening_ratio": 0.88, "max_alerts_per_run": 8,
     "keep_leads_days": 45, "oem_checks_per_run": 6, "photo_checks_per_run": 3, "photo_checks_per_day": 40, "max_samples_per_model": 300, "ebay_results_per_model": 200,
-    "import_rate": 0.20, "international": True,
+    "import_rate": 0.20, "international": True, "retail_cap": 0.90,
 }
 
 
@@ -369,7 +381,8 @@ def main():
         ms = samples.setdefault(it["model"], {})
         old = ms.get(it["id"], {})
         ms[it["id"]] = {"p": price, "t": now, "s": it["source"], "title": it["title"][:120],
-                        "f": old.get("f", now), "c": it.get("posted") or old.get("c")}
+                        "f": old.get("f", now), "c": it.get("posted") or old.get("c"),
+                        "x": 0 if it.get("country") in (None, "", "US") else 1}
     last_search = state.setdefault("last_search", {})  # model id -> time of its last full, successful search
     for mid, (ids, cut_off, title_price) in searched.items():
         prev = last_search.get(mid)
@@ -389,7 +402,11 @@ def main():
         if len(fresh) > s["max_samples_per_model"]:
             fresh = dict(sorted(fresh.items(), key=lambda kv: kv[1]["t"])[-s["max_samples_per_model"]:])
         samples[mid] = fresh
-    markets = {mid: market_stats(samples.get(mid, {}), now, s["lookback_days"]) for mid in by_id}
+    markets = {mid: market_stats(samples.get(mid, {}), now, s["lookback_days"], by_id[mid].get("retail"), s["min_samples"])
+               for mid in by_id}
+    for mid, mk in markets.items():
+        if mk and by_id[mid].get("retail") and "discontinued" not in (by_id[mid].get("retail_note") or ""):
+            mk["cap"] = by_id[mid]["retail"] * s["retail_cap"]
     for mid, mk in markets.items():
         if mk:
             mk["speed"] = speed_stats(samples.get(mid, {}), now, mk, s, state.get("bids", {}).get(mid))
@@ -455,7 +472,8 @@ def main():
                 m["factory_img"], m["factory_src"] = cat["image"], "ebay"
 
         # spare calls: look for a catalog photo for models that have none (a couple of listings per scan)
-        tries = state.setdefault("catalog_tries", {})
+        state.pop("catalog_tries", None)  # old counter, spent before eBay was asked for catalog data
+        tries = state.setdefault("catalog_tries2", {})
         probes = []
         for m in models:
             if len(probes) >= 2 or m.get("factory_img") or tries.get(m["id"], 0) >= 12:

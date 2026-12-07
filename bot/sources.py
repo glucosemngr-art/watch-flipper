@@ -179,10 +179,17 @@ def ebay_item_details(token, lead_id):
     """Item specifics, description and condition note for one listing."""
     raw = lead_id.split(":", 1)[1]
     if "|" in raw:
-        url = f"https://api.ebay.com/buy/browse/v1/item/{urllib.parse.quote(raw)}"
+        url = f"https://api.ebay.com/buy/browse/v1/item/{urllib.parse.quote(raw)}?fieldgroups=PRODUCT"
     else:
-        url = f"https://api.ebay.com/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id={urllib.parse.quote(raw)}"
-    d = _request(url, {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US"})
+        url = (f"https://api.ebay.com/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id={urllib.parse.quote(raw)}"
+               "&fieldgroups=PRODUCT")  # PRODUCT adds eBay's catalog entry (stock photo) when the seller picked one
+    hdr = {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US"}
+    try:
+        d = _request(url, hdr)
+    except SourceError as e:
+        if "HTTP 400" not in str(e):
+            raise
+        d = _request(re.sub(r"[?&]fieldgroups=PRODUCT", "", url), hdr)  # in case eBay rejects the field group
     aspects = {a.get("name", ""): a.get("value", "") for a in d.get("localizedAspects") or []}
     return {
         "aspects": aspects,

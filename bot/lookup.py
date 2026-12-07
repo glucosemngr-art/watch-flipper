@@ -138,9 +138,9 @@ def run(req, data_dir, cfg, s, tok):
         if row and row.get("factory_img") and not result.get("factory_img"):
             result["factory_img"], result["factory_src"] = row["factory_img"], row.get("factory_src")
         if row and row.get("market") and not row.get("need"):
-            market = {"sale": row["market"], "basis": "tracked model: " + ("probable sales" if row.get("basis") == "sales"
+            market = {"sale": row["market"], "basis": "tracked model: " + ("probable sales" if str(row.get("basis", "")).startswith("sales")
                                                                                else "asking prices x " + str(s["ask_to_sale"])),
-                      "n": row.get("sold_n") if row.get("basis") == "sales" else row.get("n")}
+                      "n": row.get("sold_n") if str(row.get("basis", "")).startswith("sales") else row.get("n")}
     if not market and len(found) >= 5:
         landed = [x["price"] * ((1 + s["import_rate"]) / (1 + s["buy_tax_rate"]) if x.get("country") not in (None, "", "US") else 1)
                   for x in found]
