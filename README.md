@@ -117,6 +117,8 @@ The dashboard's **Lookup** tab identifies a watch and prices what's on eBay righ
 The photo is uploaded to the `data` branch as `lookup/req-<id>.json` and deleted as soon as the lookup finishes.
 The last 20 results are kept in `lookup/`.
 
+**Ask about it:** type a question with your photos ("is it real?", "which model is this?") and the answer shows above the results. It needs an `ANTHROPIC_API_KEY` secret (Settings → Secrets → Actions) and costs a few cents per question. It's a second opinion, not proof: for real money, have a watchmaker open the case.
+
 ## Demand (popularity)
 
 Every model gets a demand score (0-100) from what the bot sees on eBay: how many sell a week, how many days a sold

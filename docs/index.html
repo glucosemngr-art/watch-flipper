@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Watch Leads</title>
-<meta name="build" content="202612071200">
+<meta name="build" content="202612071330">
 <style>
 :root{
   --bg:#f6f4ef; --card:#fff; --text:#1c1d21; --muted:#6b6f78; --line:#e7e3da; --soft:#f1eee7;
@@ -139,6 +139,8 @@ tr:last-child td{border-bottom:0}
 .lk-status{font-size:13px;color:var(--muted);min-height:1.2em}
 .lk-id{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;display:grid;gap:8px;margin-bottom:14px}
 .lk-id h3{margin:0;font-size:20px}
+.lk-ans .ans{white-space:pre-wrap;line-height:1.45}
+.lk-ans .s{font-size:12px;color:var(--muted)}
 .lk-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .lk-strip a{flex:0 0 76px;font-size:11px;color:var(--muted);text-decoration:none}
 .lk-strip img{width:76px;height:76px;object-fit:cover;background:var(--soft);border-radius:10px;display:block}
@@ -181,7 +183,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:30px;color:var(--ac
 .script{background:var(--accent-soft)}
 .lead details.more-info{border-top:.5px solid var(--line)}
 th,td{border-bottom:.5px solid var(--line)}
-.lk-photo{border:0;background:var(--card);color:var(--accent);font-weight:500}
+.lk-photo{border:0;background:var(--card);color:var(--accent);font-weight:500;min-height:64px}
 #lkGo{border-radius:14px;font-weight:600;font-size:17px;padding:14px}
 .lk-cap{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.02em;margin:4px 0 6px}
 
@@ -325,10 +327,11 @@ th,td{border-bottom:.5px solid var(--line)}
     <form id="lkForm" class="lk-form">
       <div class="lk-photo" id="lkPhotoBox">
         <input type="file" id="lkFile" accept="image/*" multiple aria-label="Add photos">
-        <span id="lkPhotoText">Tap to take or choose photos (up to 4)</span>
+        <span id="lkPhotoText">＋ Add photos (up to 4)</span>
       </div>
       <div class="lk-thumbs" id="lkThumbs"></div>
-      <input type="search" id="lkKeywords" placeholder="Keywords (optional): seiko spb143, omega seamaster blue…" autocomplete="off">
+      <input type="search" id="lkKeywords" placeholder="Model or ref (optional): seiko spb143" autocomplete="off">
+      <input type="search" id="lkAsk" placeholder="Ask (optional): is it real?" autocomplete="off" maxlength="300">
       <button type="submit" id="lkGo">Identify &amp; find leads</button>
       <div class="lk-status" id="lkStatus"></div>
     </form>
@@ -873,7 +876,7 @@ async function shrinkImage(file, max = 800){
 function drawThumbs(){
   $("lkThumbs").innerHTML = lkImages.map((d, i) => `<div><img src="${d}" alt="Photo ${i + 1}"><button type="button" data-rm="${i}" aria-label="Remove photo">×</button></div>`).join("");
   $("lkPhotoText").textContent = lkImages.length >= LK_MAX ? `${LK_MAX} photos added (remove one to add another)`
-    : lkImages.length ? `Tap to add more photos (${lkImages.length} of ${LK_MAX})` : `Tap to take or choose photos (up to ${LK_MAX})`;
+    : lkImages.length ? `＋ Add more (${lkImages.length} of ${LK_MAX})` : `＋ Add photos (up to ${LK_MAX})`;
 }
 $("lkThumbs").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (!b) return;
   lkImages.splice(+b.dataset.rm, 1); drawThumbs(); });
@@ -891,7 +894,8 @@ $("lkFile").addEventListener("change", async () => {
 const lkSleep = ms => new Promise(r => setTimeout(r, ms));
 $("lkForm").addEventListener("submit", async ev => {
   ev.preventDefault();
-  const keywords = $("lkKeywords").value.trim();
+  const keywords = $("lkKeywords").value.trim(), question = $("lkAsk").value.trim();
+  if (question && !lkImages.length) { $("lkStatus").textContent = "Add a photo to ask about it."; return; }
   if (!lkImages.length && !keywords) { $("lkStatus").textContent = "Add a photo, some keywords, or both."; return; }
   if (!creds.token) { showUnlock("Lookup runs on GitHub, so this device needs your GitHub token once. Paste it below (Contents: read and write)."); return; }
   const id = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
@@ -899,14 +903,14 @@ $("lkForm").addEventListener("submit", async ev => {
   try {
     status.textContent = "Uploading…";
     await gh(`lookup/req-${id}.json`, {method: "PUT", body: {message: `lookup request ${id}`, branch: BRANCH,
-      content: utf8b64(JSON.stringify({keywords, images: lkImages.map(d => d.split(",")[1]), t: Math.floor(Date.now() / 1000)}))}});
+      content: utf8b64(JSON.stringify({keywords, question, images: lkImages.map(d => d.split(",")[1]), t: Math.floor(Date.now() / 1000)}))}});
     const r = await fetch(`${API}/repos/${creds.repo}/dispatches`, {method: "POST",
       headers: {"Authorization": `Bearer ${creds.token}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json"},
       body: JSON.stringify({event_type: "lookup", client_payload: {id}})});
     if (!r.ok) throw new GhError(r.status, "couldn't start the lookup");
     const t0 = Date.now();
     while (Date.now() - t0 < 4 * 60 * 1000) {
-      status.textContent = `Identifying and searching eBay… ${Math.round((Date.now() - t0) / 1000)}s (usually about a minute)`;
+      status.textContent = `${question ? "Identifying, searching eBay and answering" : "Identifying and searching eBay"}… ${Math.round((Date.now() - t0) / 1000)}s (usually about a minute)`;
       await lkSleep(4000);
       const f = await getFile(`lookup/${id}.json`);
       if (f) { const res = JSON.parse(f.text); localStorage.setItem("wl.lastLookup", f.text); renderLookup(res);
@@ -923,6 +927,9 @@ function renderLookup(r){
   const out = [];
   if (r.error) { $("lkResult").innerHTML = `<div class="lk-id"><b>Lookup failed</b><div>${esc(r.error)}</div></div>`; return; }
   const id = r.identified || {};
+  if (r.question) out.push(`<div class="lk-id lk-ans"><span class="lk-cap">${esc(r.question)}</span>
+    ${r.answer ? `<div class="ans">${esc(r.answer)}</div><div class="s">AI read your photos. It can be wrong: for real money, have a watchmaker check it.</div>`
+               : `<div style="color:var(--warn)">${esc(r.answer_error || "No answer")}</div>`}</div>`);
   out.push(`<div class="lk-id"><span class="lk-cap">Looks like</span>
     <h3>${esc(id.name || "Not sure")}</h3>
     <div style="font-size:12px;color:var(--muted)">${esc(id.how || "")}${r.model_id ? " · tracked model" : ""}</div>

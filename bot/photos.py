@@ -83,6 +83,40 @@ def check(model, title, images, listing_text=""):
     return out
 
 
+ASK_SYSTEM = (
+    "You help someone who buys and resells used watches. Answer their question about the watch in the photos. "
+    "Start with a one-sentence answer. Then give at most 5 short bullet points ('- ') on what you actually see that "
+    "supports it, naming the photo (photo 1, photo 2...). For authenticity: weigh the details that point each way, "
+    "say how sure you are, and name the one check that would settle it (for example opening the caseback). Never "
+    "claim certainty from photos alone. Plain words, no headings, no bold, under 150 words."
+)
+
+
+def ask(images_b64, question, context=""):
+    """Free-form question about the user's own photos. Returns plain text."""
+    import anthropic
+
+    content = []
+    for i, b64 in enumerate(images_b64[:4], 1):
+        content.append({"type": "text", "text": f"Photo {i}:"})
+        content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": b64}})
+    content.append({"type": "text", "text": (f"What the lookup found so far:\n{context}\n\n" if context else "")
+                    + f"Question: {question}"})
+    client = anthropic.Anthropic(max_retries=2, timeout=120)
+    resp = client.beta.messages.create(
+        model=MODEL,
+        max_tokens=16000,
+        system=ASK_SYSTEM,
+        messages=[{"role": "user", "content": content}],
+        output_config={"effort": "high"},
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+    )
+    if resp.stop_reason == "refusal":
+        raise RuntimeError("the AI declined to answer this one")
+    return next((b.text for b in resp.content if b.type == "text"), "").strip()
+
+
 def summary(p):
     """One short line for phone alerts."""
     if not p:
