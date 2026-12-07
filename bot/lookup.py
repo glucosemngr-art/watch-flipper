@@ -87,8 +87,9 @@ def price_listings(listings, sale, s):
         price = it["price"]
         abroad = it.get("country") not in (None, "", "US")
         tax = s["import_rate"] if abroad else s["buy_tax_rate"]
-        profit = scan.net_after_resale(sale, s) - price * (1 + tax) if sale else None
-        max_buy = (scan.net_after_resale(sale, s) - s["min_profit"]) / (1 + tax) if sale else None
+        fixed = s["import_fixed"] if abroad else 0
+        profit = scan.net_after_resale(sale, s) - price * (1 + tax) - fixed if sale else None
+        max_buy = (scan.net_after_resale(sale, s) - s["min_profit"] - fixed) / (1 + tax) if sale else None
         too_cheap = bool(sale) and price < sale * s["too_good_floor"]
         out.append({"title": it["title"][:140], "price": round(price), "url": it["url"], "image": it.get("image", ""),
                     "condition": it.get("condition", ""), "ships_from": it.get("country") if abroad else None, "profit": round(profit) if profit is not None else None,
@@ -142,8 +143,8 @@ def run(req, data_dir, cfg, s, tok):
                                                                                else "asking prices x " + str(s["ask_to_sale"])),
                       "n": row.get("sold_n") if str(row.get("basis", "")).startswith("sales") else row.get("n")}
     if not market and len(found) >= 5:
-        landed = [x["price"] * ((1 + s["import_rate"]) / (1 + s["buy_tax_rate"]) if x.get("country") not in (None, "", "US") else 1)
-                  for x in found]
+        landed = [((x["price"] * (1 + s["import_rate"]) + s["import_fixed"]) / (1 + s["buy_tax_rate"])
+                   if x.get("country") not in (None, "", "US") else x["price"]) for x in found]
         kept = scan._trimmed(landed)
         market = {"sale": round(scan.quantile(kept, 0.5) * s["ask_to_sale"]),
                   "basis": f"{int(s['ask_to_sale'] * 100)}% of the median asking price in this search", "n": len(kept)}

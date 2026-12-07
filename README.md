@@ -127,3 +127,26 @@ listing was up, what share of listings sell each week, how many bids its auction
 - Dashboard: filter leads by demand, sort by "Most wanted (safest flips)", and see each model's score on the Market tab.
 - Sales are "probable": a listing that disappears may have been ended by the seller. Scores get more reliable over
   the first couple of weeks.
+
+## Japan sourcing
+
+Japan has a huge, well-kept used-watch market (Yahoo Auctions, Mercari) and a weak yen. Every model has a **Japan 🇯🇵** button (Market tab, and in each lead's details). It opens:
+
+- **Search links**: Yahoo Auctions and Mercari through Buyee or ZenMarket (English, they buy and ship for you), plus Yahoo's *sold* prices and the Japanese sites directly.
+- **"Buy under ¥…"**: the most you can pay in Japan and still make your minimum profit selling here.
+- **A yen calculator**: type a price and it adds the proxy fee (¥800), shipping inside Japan (¥1,200), ~$60 international shipping, 15% US duty and ~$25 customs/brokerage, at today's exchange rate, and shows your profit against the US price.
+
+All of these costs are set in `config.yml` (`japan`, `import_rate`, `import_fixed`). The bot doesn't scan Japanese sites automatically: Mercari has no public API, and Yahoo Auctions data needs a third-party service with its own key. Tip: 箱 = box, 保証書 = warranty card / papers.
+
+## Watch only (no box or papers)
+
+The bot reads eBay's "With Original Box" / "With Papers" fields and the title. A watch-only lead is priced against other watch-only listings (once there are enough of them), and its details show:
+
+- how much more a full set sells for (estimated as 8% until there's data),
+- what an original box for that brand costs on eBay (checked weekly), and what adding one nets you after fees.
+
+A box alone is not a full set. Papers and warranty cards can't be legitimately replaced: never buy blank or replica papers.
+
+## Vintage
+
+Vintage models (Seiko 6309 Turtle, 6105 Willard, 6139 Pogue, 6138 Bullhead, vintage Omega Seamaster) are tagged **Vintage**, and you can filter for them under Filters. They need 1.5× the usual profit (`vintage_profit_x`) because condition and originality vary a lot. Each has a checklist: redialed dials, swapped movements (a Seiko that hacks or hand-winds has an NH35 inside), aftermarket bezels and hands, and serial numbers that must match the movement and production years (for Omega, check the Omega Vintage Database).

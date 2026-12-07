@@ -8,6 +8,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 UA = "python:watch-flipper:v1.0 (personal deal finder)"
+EBAY_WATCH_CATEGORY_ALL = "260324"  # Watches, Parts & Accessories (boxes live here)
 EBAY_WATCH_CATEGORY = "31387"  # Wristwatches
 
 
@@ -201,6 +202,33 @@ def ebay_item_details(token, lead_id):
         "catalog": {"title": (d.get("product") or {}).get("title") or "",
                     "image": ((d.get("product") or {}).get("image") or {}).get("imageUrl") or ""},
     }
+
+
+def fx_jpy_usd():
+    """US dollars per yen (European Central Bank rate via frankfurter.dev; free, no key)."""
+    d = _request("https://api.frankfurter.dev/v1/latest?base=JPY&symbols=USD", {})
+    return float(d["rates"]["USD"])
+
+
+BOX_SKIP = re.compile(r"winder|storage|display|travel|roll|organi[sz]er|jewel|for \d+ watch|slots?|case for \d|replica|"
+                      r"generic|universal|gift box set|watch and box|with watch", re.I)
+
+
+def ebay_box_search(token, brand, limit=50):
+    """Original watch boxes for a brand sold on their own (to turn a 'naked' watch into a boxed one)."""
+    q = urllib.parse.urlencode({
+        "q": f"{brand} watch box", "category_ids": EBAY_WATCH_CATEGORY_ALL,
+        "filter": "buyingOptions:{FIXED_PRICE},price:[8..400],priceCurrency:USD,deliveryCountry:US",
+        "sort": "price", "limit": str(limit),
+    })
+    d = _request(f"https://api.ebay.com/buy/browse/v1/item_summary/search?{q}",
+                 {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US"})
+    out = []
+    for it in _parse_summaries(d):
+        t = it["title"].lower()
+        if brand.lower() in t and "box" in t and not BOX_SKIP.search(t):
+            out.append(it)
+    return out
 
 
 def ebay_auctions(token, keywords, ends_before_epoch, max_bid, limit=200):

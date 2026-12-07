@@ -9,6 +9,7 @@ import math
 import os
 import sys
 import time
+import urllib.parse
 import urllib.request
 
 import yaml
@@ -100,6 +101,13 @@ def market_stats(samples, now, lookback_days, retail=None, min_us=8):
         g = _trimmed(gone)
         out.update(sold_median=quantile(g, 0.5), sold_n=len(g))
     out["us_only"] = recent is us
+    full = [v["p"] for v in recent if v.get("fs") is True]
+    naked = [v["p"] for v in recent if v.get("fs") is False]
+    if len(full) >= 4 and len(naked) >= 4:
+        fm, nm = quantile(_trimmed(full), 0.5), quantile(_trimmed(naked), 0.5)
+        if fm > nm:
+            out["set_premium"] = (fm - nm) * 0.85  # asks; like the market, assume it sells for ~85% of the gap
+            out["naked_ratio"] = min(1.0, nm / out["median"])
     return out
 
 
@@ -131,6 +139,45 @@ def net_after_resale(sale, s):
     return sale - ebay_fee(sale, s) - s["resale_shipping"]
 
 
+def japan_landed(jpy, fx, s):
+    """Total cost in dollars of a watch bought in Japan through a proxy (Buyee/ZenMarket) and shipped to you."""
+    j = s["japan"]
+    item = jpy * fx
+    return (item + (j["proxy_fee_jpy"] + j["domestic_ship_jpy"]) * fx + j["intl_ship_usd"]
+            + item * s["import_rate"] + s["import_fixed"])
+
+
+def japan_max_jpy(sale, fx, s):
+    """Highest Japan price (yen) that still leaves min_profit after reselling in the US."""
+    if not sale or not fx:
+        return None
+    j = s["japan"]
+    room = (net_after_resale(sale, s) - s["min_profit"] - j["intl_ship_usd"] - s["import_fixed"]
+            - (j["proxy_fee_jpy"] + j["domestic_ship_jpy"]) * fx)
+    return max(0, int(room / (fx * (1 + s["import_rate"])) // 1000 * 1000))
+
+
+def box_papers(aspects):
+    """eBay item specifics -> (box, papers): True / False / None."""
+    def yn(*names):
+        for n in names:
+            v = str(aspects.get(n, "")).strip().lower()
+            if v in ("yes", "true"):
+                return True
+            if v in ("no", "false"):
+                return False
+        return None
+    return yn("With Original Box/Packaging", "With Original Box"), yn("With Papers")
+
+
+TWO_WORD_BRANDS = ("grand seiko", "tag heuer", "christopher ward", "raymond weil", "frederique constant", "bell & ross")
+
+
+def brand_of(m):
+    n = m["name"].lower()
+    return m.get("brand") or next((b for b in TWO_WORD_BRANDS if n.startswith(b)), n.split()[0])
+
+
 def round_down(x, step=25):
     return int(math.floor(x / step) * step)
 
@@ -145,19 +192,26 @@ def evaluate(listing, model, market, s):
     if price > s["budget"]:
         return None
     intl = listing.get("country") not in (None, "", "US")
-    tax = s["import_rate"] if intl else s["buy_tax_rate"]  # eBay adds sales tax, or import charges from abroad
-    profit = net - price * (1 + tax)
+    tax = s["import_rate"] if intl else s["buy_tax_rate"]  # eBay adds sales tax, or US duty from abroad
+    fixed = s["import_fixed"] if intl else 0                 # customs processing + carrier brokerage
+    fs = listing["full_set"] if "full_set" in listing else sources.full_set(listing.get("text") or listing["title"])
+    if fs is False and market.get("naked_ratio"):  # watch only: price it against other watch-only listings
+        sale = sale * market["naked_ratio"]
+        basis += ", watch-only price"
+    net = net_after_resale(sale, s)
+    profit = net - price * (1 + tax) - fixed
     auction = bool(listing.get("auction"))
     floor = 0.25 if auction else s["too_good_floor"]  # auction bids start low on purpose
     sp = market.get("speed") or {}
     bar = s["min_profit"] * (s["slow_profit_x"] if sp.get("tier") == "slow" else 1)
+    if model.get("vintage"):  # vintage: condition and originality vary a lot, so ask for more room
+        bar *= s["vintage_profit_x"]
     if profit < bar or price < sale * floor:
         return None
-    max_buy = min((net - s["min_profit"]) / (1 + tax), s["budget"])
+    max_buy = min((net - s["min_profit"] - fixed) / (1 + tax), s["budget"])
     walk = int(min(price, max_buy))  # most you should pay: never more than asking
     opening = round_down(min(price, walk) * s["opening_ratio"])
     retail = model.get("retail")
-    fs = sources.full_set(listing.get("text") or listing["title"])
     extra, ship = {}, listing.get("shipping", 0)
     if auction:
         walk = int(max_buy - ship)  # highest bid: total cost incl. shipping stays under max_buy
@@ -183,7 +237,13 @@ def evaluate(listing, model, market, s):
     if sp:
         lead["speed"] = {k: sp.get(k) for k in ("tier", "score", "days", "per_week", "sell_through", "avg_bids")}
     if intl:
-        lead["ships_from"], lead["import_est"] = listing["country"], round(price * tax)
+        lead["ships_from"], lead["import_est"] = listing["country"], round(price * tax + fixed)
+    if model.get("vintage"):
+        lead["vintage"] = True
+    if fs is False:  # naked: what a full set adds, and what an original box costs
+        prem = market.get("set_premium") or sale * s["set_premium_default"]
+        lead["naked"] = {"premium": round(prem), "premium_est": not market.get("set_premium"),
+                         "net_gain": round(net_after_resale(sale + prem, s) - net)}
     lead["series"], lead["oem"] = model.get("series"), model.get("oem")
     lead["movement"], lead["refs"], lead["tells"] = model.get("movement"), model.get("refs"), model.get("tells")
     lead["photos_q"] = model.get("photos_q") or model["query"]
@@ -207,10 +267,13 @@ def recheck_leads(leads, by_id, markets, s, vault):
                    "price": old["price"], "url": old["url"], "image": old.get("image", ""),
                    "seller": old.get("seller", ""), "seller_score": old.get("seller_score"),
                    "condition": old.get("condition", ""), "posted": old.get("posted"),
-                   "country": old.get("ships_from") or old.get("country") or "US"}
+                   "country": old.get("ships_from") or old.get("country") or "US", "full_set": old.get("full_set")}
         new = evaluate(listing, m, markets.get(m["id"]), s)
         if new:
             new.update(found=old["found"], quiet=old.get("quiet", False), full_set=old.get("full_set"))
+            for k in ("box", "papers"):
+                if k in old:
+                    new[k] = old[k]
             for k in ("oem_check", "photo_check"):
                 if k in old:
                     new[k] = old[k]
@@ -247,7 +310,9 @@ DEFAULTS = {
     "min_sold": 5, "sold_to_sale": 0.95, "daily_call_limit": 5000, "min_samples": 8, "lookback_days": 60,
     "ask_to_sale": 0.85, "too_good_floor": 0.45, "opening_ratio": 0.88, "max_alerts_per_run": 8,
     "keep_leads_days": 45, "oem_checks_per_run": 6, "photo_checks_per_run": 3, "photo_checks_per_day": 40, "max_samples_per_model": 300, "ebay_results_per_model": 200,
-    "import_rate": 0.20, "international": True, "retail_cap": 0.90,
+    "import_rate": 0.15, "import_fixed": 25, "international": True, "retail_cap": 0.90,
+    "vintage_profit_x": 1.5, "set_premium_default": 0.08,
+    "japan": {"proxy_fee_jpy": 800, "domestic_ship_jpy": 1200, "intl_ship_usd": 60},
 }
 
 
@@ -377,12 +442,13 @@ def main():
         if it.get("country") not in (None, "", "US"):
             # a listing abroad counts at what it costs a US buyer landed (import fees instead of sales tax),
             # so the market reflects the cheapest way to get one into the US, not just US asking prices
-            price = round(price * (1 + s["import_rate"]) / (1 + s["buy_tax_rate"]), 2)
+            price = round((price * (1 + s["import_rate"]) + s["import_fixed"]) / (1 + s["buy_tax_rate"]), 2)
         ms = samples.setdefault(it["model"], {})
         old = ms.get(it["id"], {})
         ms[it["id"]] = {"p": price, "t": now, "s": it["source"], "title": it["title"][:120],
                         "f": old.get("f", now), "c": it.get("posted") or old.get("c"),
-                        "x": 0 if it.get("country") in (None, "", "US") else 1}
+                        "x": 0 if it.get("country") in (None, "", "US") else 1,
+                        "fs": sources.full_set(it.get("text") or it["title"])}
     last_search = state.setdefault("last_search", {})  # model id -> time of its last full, successful search
     for mid, (ids, cut_off, title_price) in searched.items():
         prev = last_search.get(mid)
@@ -497,6 +563,13 @@ def main():
                 details = sources.ebay_item_details(ebay_tok, l["id"])
                 m = by_id.get(l.get("model"))
                 l["oem_check"] = oem.check(l["title"], details, m)
+                box, papers = box_papers(details.get("aspects") or {})
+                if box is not None or papers is not None:
+                    l["box"], l["papers"] = box, papers
+                    if box and papers:
+                        l["full_set"] = True
+                    elif box is False and not papers:
+                        l["full_set"] = False  # watch only
                 save_catalog(m, details)
                 if photos.enabled() and photos_left > 0 and m and details.get("images") and "photo_check" not in l:
                     photos_left -= 1
@@ -514,6 +587,20 @@ def main():
                     errors.append(f"eBay details: {e}")
             calls[today] = calls.get(today, 0) + 1
         state["photo_calls"] = {k: v for k, v in photo_calls.items() if k >= today}
+
+        # original boxes for brands with a watch-only lead (cached a week; a few calls at most)
+        boxes = state.setdefault("boxes", {})
+        want = {brand_of(by_id[l["model"]]) for l in leads.values() if l.get("naked") and l.get("model") in by_id}
+        for brand in sorted(b for b in want if now - (boxes.get(b) or {}).get("t", 0) > 7 * DAY)[:3]:
+            try:
+                found = sources.ebay_box_search(ebay_tok, brand)
+                prices = sorted(x["price"] for x in found)
+                boxes[brand] = {"t": now, "n": len(prices),
+                                "median": round(quantile(prices, 0.5)) if prices else None,
+                                "low": round(prices[0]) if prices else None}
+            except sources.SourceError as e:
+                errors.append(f"eBay boxes: {e}")
+            calls[today] = calls.get(today, 0) + 1
     sent = 0
     try:
         for l in alerts[: s["max_alerts_per_run"]]:
@@ -543,6 +630,25 @@ def main():
         health["ntfy"] = f"error: {e}"
         errors.append(f"ntfy: {e}")
 
+    # ---- Japan: exchange rate once a day; naked leads get box cost and what boxing it nets you
+    fx = state.get("fx") or {}
+    if now - fx.get("t", 0) > DAY:
+        try:
+            fx = state["fx"] = {"rate": sources.fx_jpy_usd(), "t": now}
+        except Exception as e:
+            errors.append(f"Exchange rate: {str(e)[:120]}")
+    rate = fx.get("rate") or 0.0065
+    for l in leads.values():
+        nk, m = l.get("naked"), by_id.get(l.get("model"))
+        if not nk or not m:
+            continue
+        b = (state.get("boxes") or {}).get(brand_of(m)) or {}
+        nk["brand"] = brand_of(m)
+        nk["box_url"] = "https://www.ebay.com/sch/i.html?_nkw=" + urllib.parse.quote(f"{brand_of(m)} watch box original")
+        if b.get("median"):
+            nk["box_cost"] = b["median"]
+            nk["after_box"] = nk["net_gain"] - b["median"]
+
     # ---- save
     keep_after = now - s["keep_leads_days"] * DAY
     kept = sorted((l for l in leads.values() if l["found"] >= keep_after), key=lambda l: -l["found"])[:500]
@@ -561,7 +667,9 @@ def main():
             "basis": expected_sale(mk, s)[1] if mk else None,
             "sold_n": mk["sold_n"] if mk else 0, "sold_median": round(mk["sold_median"]) if mk and mk["sold_median"] else None,
             "ask_median": round(mk["median"]) if mk else None,
-            "search": diag.get(m["id"]), "speed": mk.get("speed") if mk else None, "factory_img": m.get("factory_img"), "factory_src": m.get("factory_src"),
+            "search": diag.get(m["id"]), "speed": mk.get("speed") if mk else None,
+            "japan_q": (m.get("refs") or [m["match"][0]])[0], "vintage": bool(m.get("vintage")),
+            "max_jpy": japan_max_jpy(expected_sale(mk, s)[0], rate, s) if mk else None, "factory_img": m.get("factory_img"), "factory_src": m.get("factory_src"),
             "p25": round(mk["p25"]) if mk else None, "p75": round(mk["p75"]) if mk else None,
             "max_buy": round(min(s["budget"], (net_after_resale(expected_sale(mk, s)[0], s) - s["min_profit"])
                                  / (1 + s["buy_tax_rate"]))) if mk else None,
@@ -572,8 +680,10 @@ def main():
         "generated": now, "runs": state["runs"], "leads": kept, "models": model_rows,
         "health": health, "errors": errors[:20], "listings_checked": len(listings), "alerts_sent": sent,
         "ebay_calls_today": state.get("calls", {}).get(today, 0), "models_per_scan": n_search,
+        "japan": {**s["japan"], "fx": rate, "import_rate": s["import_rate"], "import_fixed": s["import_fixed"]},
         "settings": {k: s[k] for k in ("budget", "min_profit", "resale_shipping", "buy_tax_rate", "min_samples", "ask_to_sale",
-                                       "min_sold", "sold_to_sale", "resale_tax_rate", "import_rate", "slow_profit_x")},
+                                       "min_sold", "sold_to_sale", "resale_tax_rate", "import_rate", "slow_profit_x",
+                                       "fee_tiers", "per_order_fee", "vintage_profit_x")},
     })
     print(f"run {state['runs']}: {len(listings)} listings, {len(alerts)} new leads, {sent} alerts, health={health}")
     for e in errors:

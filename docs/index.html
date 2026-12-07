@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Watch Leads</title>
-<meta name="build" content="202612071018">
+<meta name="build" content="202612071200">
 <style>
 :root{
   --bg:#f6f4ef; --card:#fff; --text:#1c1d21; --muted:#6b6f78; --line:#e7e3da; --soft:#f1eee7;
@@ -185,6 +185,36 @@ th,td{border-bottom:.5px solid var(--line)}
 #lkGo{border-radius:14px;font-weight:600;font-size:17px;padding:14px}
 .lk-cap{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.02em;margin:4px 0 6px}
 
+
+/* ---------- Japan sheet, naked block, vintage ---------- */
+.jp-btn{border:0;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:13px;border-radius:999px;padding:5px 11px;cursor:pointer}
+.mrow .jp-line{font-size:12px;color:var(--good);font-weight:600;margin-top:4px}
+.sheet-bg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.32);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:14px 14px 0 0;
+  padding:8px 16px calc(20px + env(safe-area-inset-bottom));animation:sheetUp .22s ease-out}
+@media (min-width:721px){.sheet-bg{align-items:center}.sheet{border-radius:14px}}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.sheet .grab{width:36px;height:5px;border-radius:3px;background:rgba(60,60,67,.3);margin:0 auto 10px}
+.sheet h2{font-size:20px;font-weight:700;margin:0 0 2px}
+.sheet .sub2{font-size:13px;color:var(--muted);margin-bottom:12px}
+.sheet .grp{background:var(--card);border-radius:12px;margin-bottom:14px;overflow:hidden}
+.sheet .grp a{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;color:var(--text);text-decoration:none;font-size:15.5px}
+.sheet .grp a+a{border-top:.5px solid var(--line)}
+.sheet .grp a small{display:block;color:var(--muted);font-size:12px}
+.sheet .grp a::after{content:"↗";color:var(--accent)}
+.sheet .cap{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;margin:0 4px 6px}
+.sheet .calc{padding:12px 14px;display:grid;gap:8px}
+.sheet .calc input{background:var(--bg);padding:10px 12px;width:100%;font-size:17px}
+.sheet .calc .ln{display:flex;justify-content:space-between;font-size:14.5px}
+.sheet .calc .ln.tot{font-weight:700;border-top:.5px solid var(--line);padding-top:8px}
+.sheet .calc .ln.good b{color:var(--good)} .sheet .calc .ln.bad b{color:var(--bad)}
+.sheet .note{font-size:12px;color:var(--muted);margin:0 4px 12px}
+.sheet .close{width:100%;padding:13px;border-radius:12px;font-size:17px}
+.naked{background:var(--warn-bg);border-radius:12px;padding:10px 12px;font-size:14px;display:grid;gap:4px}
+.naked b{font-weight:600}
+.naked .s{font-size:12px;color:var(--muted)}
+.chip.vint{background:#efe7ff;color:#5e35b1}
+
 /* tabs: segmented control on desktop, iOS tab bar on phones */
 .tabs{background:rgba(118,118,128,.12);border-radius:9px;padding:2px;gap:0}
 .tabs button{border-radius:7px;padding:6px 20px;font-size:14px;font-weight:500;color:var(--text);display:flex;align-items:center;gap:6px}
@@ -276,6 +306,7 @@ th,td{border-bottom:.5px solid var(--line)}
       <select id="qModel" aria-label="Model"><option value="">All models</option></select>
       <select id="qSource" aria-label="Listing type"><option value="">All listings</option><option value="bin">Buy It Now</option><option value="auction">Auctions</option></select>
       <select id="qSpeed" aria-label="Demand"><option value="">Any demand</option><option value="hot">High demand only</option><option value="fast">High + steady demand</option></select>
+      <select id="qKind" aria-label="Category"><option value="">Modern + vintage</option><option value="modern">Modern only</option><option value="vintage">Vintage only</option><option value="naked">Watch only (no box)</option></select>
     </div>
     <p class="flagged hidden" id="flagged"></p>
     <div id="leads"></div>
@@ -552,7 +583,7 @@ function renderStats(){
   sel.value = cur;
 }
 function filtered(){
-  const q = $("qSearch").value.trim().toLowerCase(), st = $("qStatus").value, mo = $("qModel").value, so = $("qSource").value, sp = $("qSpeed").value;
+  const q = $("qSearch").value.trim().toLowerCase(), st = $("qStatus").value, mo = $("qModel").value, so = $("qSource").value, sp = $("qSpeed").value, kd = $("qKind").value;
   let flaggedN = 0;
   let out = (data.leads || []).filter(l => {
     const s = statusOf(l);
@@ -562,6 +593,7 @@ function filtered(){
     if (so === "auction" ? !l.auction : so === "bin" ? l.auction : false) return false;
     const tier = (l.speed || {}).tier;
     if (sp === "hot" ? tier !== "hot" : sp === "fast" ? !(tier === "hot" || tier === "steady") : false) return false;
+    if (kd === "vintage" ? !l.vintage : kd === "modern" ? l.vintage : kd === "naked" ? !l.naked : false) return false;
     if (q) { const hay = [l.title, l.model_name, l.seller, notes[l.id] && notes[l.id].note].join(" ").toLowerCase(); if (!q.split(/\s+/).every(w => hay.includes(w))) return false; }
     return true;
   });
@@ -669,7 +701,7 @@ function leadCard(l){
       <div class="profit">Profit<b>${money(l.profit)}</b></div>
       <div>${l.auction ? "Max bid" : "Max pay"}<b>${money(l.auction ? l.max_bid : l.max_buy)}</b></div></div>
     <div class="chips">${l.auction ? auctionChip(l) : ""}${speedChip(l.speed)}${oemBadge(l)}
-      ${l.ships_from ? `<span class="chip warn">Ships from ${esc(l.ships_from)}</span>` : ""}</div>
+      ${l.ships_from ? `<span class="chip warn">Ships from ${esc(l.ships_from)}</span>` : ""}${l.vintage ? `<span class="chip vint">Vintage</span>` : ""}${l.naked ? `<span class="chip warn">Watch only</span>` : ""}</div>
     <div class="row">${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open on eBay</a>` : ""}
       <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}</select></div>
     <details class="more-info"><summary>Details &amp; checks</summary>
@@ -678,6 +710,8 @@ function leadCard(l){
         ${fs}${l.condition ? `<span class="chip">${esc(l.condition)}</span>` : ""}
         ${l.ships_from ? `<span class="chip warn">~${money(l.import_est)} import fees counted</span>` : ""}</div>
       <div class="meta">${l.auction ? "eBay auction" : "eBay"}${l.seller ? " · seller " + esc(l.seller) : ""}${l.seller_score != null ? ` (${esc(l.seller_score)} feedback)` : ""} · "sells for" ${String(l.basis || "").startsWith("sales") ? `from ${l.sold_n} recent sales` : "from asking prices"}${String(l.basis || "").includes("capped") ? ", capped at 90% of retail" : ""}${l.quiet ? " · found during warm-up" : ""}</div>
+      ${nakedBlock(l)}
+      <div><button class="jp-btn" type="button" data-jp="${esc(l.model)}">Check Japan for this model 🇯🇵</button></div>
       <div class="script">${esc(l.call_line)}<div class="offers">${l.auction ? `Bid up to ${money(l.max_bid)} · don't go higher` : `Open at ${money(l.open_offer)} · walk away above ${money(l.walk_away)}`}</div></div>
       ${oemBlock(l)}
       <textarea data-act="note" placeholder="Notes: phone number, offers, call times…" aria-label="Notes">${esc(n.note || "")}</textarea>
@@ -691,7 +725,7 @@ function renderLeads(){
 }
 function renderMarket(){
   $("marketRows").innerHTML = (data.models || []).map(m => `<tr>
-    <td>${esc(m.name)}</td><td class="num">${money(m.market)}<div class="s">${String(m.basis || "").startsWith("sales") ? `from ${m.sold_n} sales` : m.sold_n ? `asks · ${m.sold_n} sales so far` : "from asks"}${String(m.basis || "").includes("capped") ? " · capped at 90% of retail" : ""}</div></td><td class="num">${money(m.ask_median)}</td>
+    <td>${esc(m.name)}${m.vintage ? ` <span class="chip vint">Vintage</span>` : ""}<div style="margin-top:4px"><button class="jp-btn" type="button" data-jp="${esc(m.id)}">Japan 🇯🇵${m.max_jpy ? " · under " + yen(m.max_jpy) : ""}</button></div></td><td class="num">${money(m.market)}<div class="s">${String(m.basis || "").startsWith("sales") ? `from ${m.sold_n} sales` : m.sold_n ? `asks · ${m.sold_n} sales so far` : "from asks"}${String(m.basis || "").includes("capped") ? " · capped at 90% of retail" : ""}</div></td><td class="num">${money(m.ask_median)}</td>
     <td class="num">${m.p25 ? money(m.p25) + " – " + money(m.p75) : "–"}</td><td class="num">${money(m.max_buy)}</td>
     <td class="num">${money(m.retail)}</td>
     <td>${speedChip(m.speed)}${m.speed && m.speed.score != null ? `<div class="s">score ${m.speed.score}/100 · ${Math.round((m.speed.sell_through || 0) * 100)}% of listings sell a week</div>` : ""}</td>
@@ -699,12 +733,97 @@ function renderMarket(){
   const order = {hot: 0, steady: 1, learning: 2, slow: 3};
   $("marketList").innerHTML = [...(data.models || [])].sort((a, b) =>
       (order[(a.speed || {}).tier] ?? 2) - (order[(b.speed || {}).tier] ?? 2) || ((b.speed || {}).score || 0) - ((a.speed || {}).score || 0))
-    .map(m => `<div class="mrow"><div class="l"><b>${esc(m.name)}</b><div class="chips">${speedChip(m.speed)}${m.need ? `<span class="chip warn">needs ${m.need} more prices</span>` : ""}</div></div>
-      <div class="r"><b>${money(m.market)}</b><div class="s">sells for</div><div class="s">max pay ${money(m.max_buy)}</div></div></div>`).join("");
+    .map(m => `<div class="mrow"><div class="l"><b>${esc(m.name)}</b><div class="chips">${m.vintage ? `<span class="chip vint">Vintage</span>` : ""}${speedChip(m.speed)}${m.need ? `<span class="chip warn">needs ${m.need} more prices</span>` : ""}</div></div>
+      <div class="r"><b>${money(m.market)}</b><div class="s">sells for</div><div class="s">max pay ${money(m.max_buy)}</div>
+        <button class="jp-btn" type="button" data-jp="${esc(m.id)}" style="margin-top:6px">Japan 🇯🇵</button>${m.max_jpy ? `<div class="jp-line">under ${yen(m.max_jpy)}</div>` : ""}</div></div>`).join("");
   const h = data.health || {}, st = data.settings || {};
   $("health").innerHTML = `<div>Scans so far: ${esc(data.runs || 0)} · last one checked ${esc(data.listings_checked || 0)} listings · eBay searches today: ${esc(data.ebay_calls_today || 0)} of 5,000${data.models_per_scan ? ` · ${esc(data.models_per_scan)} of ${(data.models || []).length} models per scan, longest-waiting first` : ""}</div>
     <div>eBay: ${esc(h.ebay || "–")} · Phone alerts: ${esc(h.ntfy || "–")}</div>
     <div>Budget ${money(st.budget)} per watch. Leads need at least ${money(st.min_profit)} profit after eBay's watch fees (15% up to $1,000, 6.5% above, +$0.40, on the total incl. ${pct(st.resale_tax_rate)} buyer sales tax), ${money(st.resale_shipping)} shipping and ${pct(st.buy_tax_rate)} sales tax on eBay buys. "Sells for" is ${pct(st.sold_to_sale)} of probable sale prices once a model has ${st.min_sold}+ of them, otherwise ${pct(st.ask_to_sale)} of the typical asking price, from US listings when there are enough, and never more than 90% of a current retail price. Change these in config.yml.</div>`;
+}
+
+
+/* ---------- Japan: where to look + what it costs landed ---------- */
+function netAfter(sale){
+  const st = data.settings || {};
+  if (!sale || !st.fee_tiers) return null;
+  let base = sale * (1 + (st.resale_tax_rate || 0)), fee = 0, lo = 0;
+  for (const [hi, rate] of st.fee_tiers) {
+    const top = hi == null ? base : Math.min(base, hi);
+    if (top > lo) fee += (top - lo) * rate;
+    if (hi == null || base <= hi) break;
+    lo = hi;
+  }
+  return sale - fee - (st.per_order_fee || 0) - (st.resale_shipping || 0);
+}
+function japanLanded(jpy){
+  const j = data.japan; if (!j || !jpy) return null;
+  const fx = j.fx, item = jpy * fx, fees = (j.proxy_fee_jpy + j.domestic_ship_jpy) * fx, duty = item * j.import_rate;
+  return {item, fees, ship: j.intl_ship_usd, duty, fixed: j.import_fixed, total: item + fees + j.intl_ship_usd + duty + j.import_fixed};
+}
+const yen = n => n == null ? "–" : "¥" + Math.round(n).toLocaleString("en-US");
+function openJapan(id){
+  const m = (data.models || []).find(x => x.id === id); if (!m) return;
+  const q = encodeURIComponent(m.japan_q || m.name), j = data.japan || {};
+  const link = (href, t, sub) => `<a href="${href}" target="_blank" rel="noopener noreferrer"><span>${t}<small>${sub}</small></span></a>`;
+  const bar = ((data.settings || {}).min_profit || 0) * (m.vintage ? ((data.settings || {}).vintage_profit_x || 1) : 1);
+  const bg = document.createElement("div");
+  bg.className = "sheet-bg"; bg.id = "jpSheet";
+  bg.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="Check Japan">
+    <div class="grab"></div>
+    <h2>Check Japan</h2>
+    <div class="sub2">${esc(m.name)} · searching “${esc(decodeURIComponent(q))}”${m.max_jpy ? ` · <b style="color:var(--good)">buy under ${yen(m.max_jpy)}</b>` : ""}</div>
+    <div class="cap">Buy through a proxy (English, ships to you)</div>
+    <div class="grp">
+      ${link(`https://buyee.jp/item/search/query/${q}?translationType=1`, "Yahoo Auctions via Buyee", "biggest used-watch market in Japan")}
+      ${link(`https://buyee.jp/mercari/search?keyword=${q}`, "Mercari via Buyee", "fixed prices, lots of private sellers")}
+      ${link(`https://zenmarket.jp/en/yahoo.aspx?q=${q}`, "Yahoo Auctions via ZenMarket", "another proxy: compare fees")}
+    </div>
+    <div class="cap">Look directly (Japanese)</div>
+    <div class="grp">
+      ${link(`https://auctions.yahoo.co.jp/closedsearch/closedsearch?p=${q}`, "Yahoo Auctions: sold prices", "what they actually went for in Japan")}
+      ${link(`https://auctions.yahoo.co.jp/search/search?p=${q}`, "Yahoo Auctions: live", "")}
+      ${link(`https://jp.mercari.com/search?keyword=${q}`, "Mercari Japan", "")}
+    </div>
+    <div class="cap">What it costs you</div>
+    <div class="grp calc">
+      <input id="jpYen" type="number" inputmode="numeric" min="0" step="1000" placeholder="Price in yen, e.g. 45000" aria-label="Price in yen">
+      <div id="jpOut"></div>
+    </div>
+    <p class="note">Counts the proxy fee (${yen(j.proxy_fee_jpy)}), shipping inside Japan (${yen(j.domestic_ship_jpy)}), ~${money(j.intl_ship_usd)} shipping to you, ${pct(j.import_rate)} US duty and ~${money(j.import_fixed)} customs/brokerage, at ¥1 = $${(j.fx || 0).toFixed(4)}. Profit is against what it sells for here (${money(m.market)}) after eBay fees and shipping.${m.vintage ? " Vintage: originality varies a lot, so the bar is " + money(bar) + " profit." : ""} Japan listings often say 箱 (box) and 保証書 (warranty card / papers): check for both.</p>
+    <button class="btn close" type="button" data-close>Done</button>
+  </div>`;
+  document.body.appendChild(bg);
+  const calc = () => {
+    const v = parseFloat(bg.querySelector("#jpYen").value), L = japanLanded(v), net = netAfter(m.market);
+    if (!L) { bg.querySelector("#jpOut").innerHTML = m.max_jpy ? `<div class="ln"><span>Most you can pay in Japan</span><b>${yen(m.max_jpy)}</b></div>` : `<div class="ln"><span>No US price for this model yet</span></div>`; return; }
+    const profit = net == null ? null : net - L.total;
+    bg.querySelector("#jpOut").innerHTML = `
+      <div class="ln"><span>Watch</span><b>${money(L.item)}</b></div>
+      <div class="ln"><span>Proxy + shipping in Japan</span><b>${money(L.fees)}</b></div>
+      <div class="ln"><span>Shipping to you</span><b>${money(L.ship)}</b></div>
+      <div class="ln"><span>Duty + customs</span><b>${money(L.duty + L.fixed)}</b></div>
+      <div class="ln tot"><span>Landed cost</span><b>${money(L.total)}</b></div>
+      ${profit == null ? "" : `<div class="ln ${profit >= bar ? "good" : "bad"}"><span>Profit if it sells for ${money(m.market)}</span><b>${money(profit)}</b></div>`}`;
+  };
+  bg.querySelector("#jpYen").addEventListener("input", calc); calc();
+  bg.addEventListener("click", e => { if (e.target === bg || e.target.closest("[data-close]")) bg.remove(); });
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-jp]"); if (!b) return;
+  e.preventDefault(); openJapan(b.dataset.jp);
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") { const s = $("jpSheet"); if (s) s.remove(); } });
+function nakedBlock(l){
+  const k = l.naked; if (!k) return "";
+  const brand = esc(String(k.brand || "").replace(/(^|\s)\S/g, c => c.toUpperCase()));
+  const signed = n => (n < 0 ? "−" : "+") + money(Math.abs(n));
+  const papers = `Papers / warranty cards can't be legitimately replaced: never buy blank or replica papers.`;
+  return `<div class="naked"><div><b>Watch only</b> (no box or papers). It's priced against other watch-only listings.</div>
+    <div>A full set sells for about <b>${money(k.premium)} more</b>${k.premium_est ? " (estimate: not enough full-set prices yet)" : ""}, worth ~${money(k.net_gain)} to you after fees.</div>
+    ${k.box_cost != null ? `<div>An original ${brand} box costs ~<b>${money(k.box_cost)}</b> on eBay → adding one nets you <b>${signed(k.after_box)}</b>${k.after_box < 0 ? " (not worth it: sell it watch-only)" : ""}.</div>` : ""}
+    ${k.box_url ? `<div><a href="${esc(k.box_url)}" target="_blank" rel="noopener noreferrer">Find an original ${brand} box ↗</a></div>` : ""}
+    <div class="s">A box alone is not a full set, so the real gain is usually less than the full premium. ${papers}</div></div>`;
 }
 
 /* ---------- events ---------- */
@@ -720,7 +839,7 @@ $("leads").addEventListener("focusout", () => setTimeout(() => { if (renderQueue
 $("moreBtn").addEventListener("click", () => { const m = $("moreFilters"), open = m.classList.toggle("hidden") === false;
   $("moreBtn").setAttribute("aria-expanded", open); $("moreBtn").textContent = open ? "Hide filters" : "Filters"; });
 $("flagged").addEventListener("click", e => { const b = e.target.closest("[data-flag]"); if (!b) return; showFlagged = b.dataset.flag === "1"; renderLeads(); });
-for (const id of ["qSearch","qStatus","qModel","qSource","qSpeed","qSort"]) {
+for (const id of ["qSearch","qStatus","qModel","qSource","qSpeed","qKind","qSort"]) {
   $(id).addEventListener("input", () => { if (id !== "qSearch") localStorage.setItem("wl." + id, $(id).value); renderLeads(); });
   if (id !== "qSearch" && localStorage.getItem("wl." + id)) $(id).value = localStorage.getItem("wl." + id);
 }
