@@ -20,7 +20,7 @@ Each phase has a goal to hit before moving on. Each goal is what makes the next 
 - Vintage category (5 models) with originality checklists and a 1.5× profit bar.
 - Japan sourcing: Buyee / ZenMarket / Yahoo / Mercari links, Yahoo sold prices, a yen calculator and "buy under ¥".
 - Gold & silver: eBay listings priced under melt value, with spot price, profit and max pay.
-- Lookup: identify a watch from up to 4 photos or keywords and find it cheaper. All free: no paid services.
+- Lookup: identify a watch from up to 4 photos or keywords and find it cheaper; compare it to the stock photo with a checklist; price a Facebook lot watch by watch (one photo each). All free.
 - Dashboard: iOS style, works as a phone app, statuses and notes sync between devices, updates itself.
 
 ## Phase 1: Prove it ← now

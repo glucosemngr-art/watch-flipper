@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Watch Leads</title>
-<meta name="build" content="202612071800">
+<meta name="build" content="202612071900">
 <style>
 :root{
   --bg:#f6f4ef; --card:#fff; --text:#1c1d21; --muted:#6b6f78; --line:#e7e3da; --soft:#f1eee7;
@@ -139,6 +139,12 @@ tr:last-child td{border-bottom:0}
 .lk-status{font-size:13px;color:var(--muted);min-height:1.2em}
 .lk-id{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;display:grid;gap:8px;margin-bottom:14px}
 .lk-id h3{margin:0;font-size:20px}
+.lk-lot{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);padding:2px 4px}
+.lk-lot input{width:18px;height:18px;accent-color:var(--accent)}
+.lot-row{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:.5px solid var(--line)}
+.lot-row img{width:52px;height:52px;border-radius:8px;object-fit:cover;background:var(--soft)}
+.lot-row .t{font-weight:600;font-size:14px} .lot-row .m{font-size:12px;color:var(--muted)} .lot-row .p{text-align:right;font-variant-numeric:tabular-nums}
+.real{display:grid;gap:6px} .real .x{font-size:13px}
 .lk-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 .lk-strip a{flex:0 0 76px;font-size:11px;color:var(--muted);text-decoration:none}
 .lk-strip img{width:76px;height:76px;object-fit:cover;background:var(--soft);border-radius:10px;display:block}
@@ -381,6 +387,7 @@ th,td{border-bottom:.5px solid var(--line)}
       </div>
       <div class="lk-thumbs" id="lkThumbs"></div>
       <input type="search" id="lkKeywords" placeholder="Model or ref (optional): seiko spb143" autocomplete="off">
+      <label class="lk-lot"><input type="checkbox" id="lkLot"> Lot: one photo per watch (up to 10)</label>
       <button type="submit" id="lkGo">Identify &amp; find leads</button>
       <div class="lk-status" id="lkStatus"></div>
     </form>
@@ -1045,8 +1052,8 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 
 let timer = null;
 /* ---------- lookup: photo / keywords -> identify -> eBay leads (runs on GitHub, ~1 min) ---------- */
-let lkImages = [];  // data URLs, max 4
-const LK_MAX = 4;
+let lkImages = [];  // data URLs: 4 for one watch, 10 for a lot (one photo per watch)
+const lkMax = () => $("lkLot").checked ? 10 : 4;
 async function shrinkImage(file, max = 800){
   // createImageBitmap reads more phone formats and respects the photo's rotation; fall back to <img>
   let src, w, h;
@@ -1066,26 +1073,30 @@ async function shrinkImage(file, max = 800){
 }
 function drawThumbs(){
   $("lkThumbs").innerHTML = lkImages.map((d, i) => `<div><img src="${d}" alt="Photo ${i + 1}"><button type="button" data-rm="${i}" aria-label="Remove photo">×</button></div>`).join("");
-  $("lkPhotoText").textContent = lkImages.length >= LK_MAX ? `${LK_MAX} photos added (remove one to add another)`
-    : lkImages.length ? `＋ Add more (${lkImages.length} of ${LK_MAX})` : `＋ Add photos (up to ${LK_MAX})`;
+  $("lkPhotoText").textContent = lkImages.length >= lkMax() ? `${lkMax()} photos added (remove one to add another)`
+    : lkImages.length ? `＋ Add more (${lkImages.length} of ${lkMax()})` : `＋ Add photos (up to ${lkMax()})`;
 }
+$("lkLot").addEventListener("change", () => {
+  if (lkImages.length > lkMax()) { lkImages = lkImages.slice(0, lkMax()); $("lkStatus").textContent = "Kept the first 4 photos."; }
+  $("lkGo").textContent = $("lkLot").checked ? "Price each watch" : "Identify & find leads"; drawThumbs(); });
 $("lkThumbs").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (!b) return;
   lkImages.splice(+b.dataset.rm, 1); drawThumbs(); });
 $("lkFile").addEventListener("change", async () => {
   const files = [...$("lkFile").files]; $("lkFile").value = "";
   if (!files.length) return;
-  const room = LK_MAX - lkImages.length;
-  $("lkStatus").textContent = room <= 0 ? `Up to ${LK_MAX} photos. Remove one first.` : "Reading photo…";
+  const room = lkMax() - lkImages.length;
+  $("lkStatus").textContent = room <= 0 ? `Up to ${lkMax()} photos. Remove one first.` : "Reading photo…";
   for (const f of files.slice(0, Math.max(0, room))) {
     try { lkImages.push(await shrinkImage(f)); drawThumbs(); }
     catch (e) { $("lkStatus").textContent = e.message; return; }
   }
-  $("lkStatus").textContent = files.length > room && room > 0 ? `Only the first ${room} added (max ${LK_MAX}).` : "";
+  $("lkStatus").textContent = files.length > room && room > 0 ? `Only the first ${room} added (max ${lkMax()}).` : "";
 });
 const lkSleep = ms => new Promise(r => setTimeout(r, ms));
 $("lkForm").addEventListener("submit", async ev => {
   ev.preventDefault();
-  const keywords = $("lkKeywords").value.trim();
+  const keywords = $("lkKeywords").value.trim(), lot = $("lkLot").checked;
+  if (lot && !lkImages.length) { $("lkStatus").textContent = "Add one photo of each watch in the lot."; return; }
   if (!lkImages.length && !keywords) { $("lkStatus").textContent = "Add a photo, some keywords, or both."; return; }
   if (!creds.token) { showUnlock("Lookup runs on GitHub, so this device needs your GitHub token once. Paste it below (Contents: read and write)."); return; }
   const id = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
@@ -1093,17 +1104,17 @@ $("lkForm").addEventListener("submit", async ev => {
   try {
     status.textContent = "Uploading…";
     await gh(`lookup/req-${id}.json`, {method: "PUT", body: {message: `lookup request ${id}`, branch: BRANCH,
-      content: utf8b64(JSON.stringify({keywords, images: lkImages.map(d => d.split(",")[1]), t: Math.floor(Date.now() / 1000)}))}});
+      content: utf8b64(JSON.stringify({keywords, mode: lot ? "lot" : "", images: lkImages.map(d => d.split(",")[1]), t: Math.floor(Date.now() / 1000)}))}});
     const r = await fetch(`${API}/repos/${creds.repo}/dispatches`, {method: "POST",
       headers: {"Authorization": `Bearer ${creds.token}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json"},
       body: JSON.stringify({event_type: "lookup", client_payload: {id}})});
     if (!r.ok) throw new GhError(r.status, "couldn't start the lookup");
     const t0 = Date.now();
     while (Date.now() - t0 < 4 * 60 * 1000) {
-      status.textContent = `Identifying and searching eBay… ${Math.round((Date.now() - t0) / 1000)}s (usually about a minute)`;
+      status.textContent = `${lot ? "Pricing each watch" : "Identifying and searching eBay"}… ${Math.round((Date.now() - t0) / 1000)}s (usually about a minute)`;
       await lkSleep(4000);
       const f = await getFile(`lookup/${id}.json`);
-      if (f) { const res = JSON.parse(f.text); localStorage.setItem("wl.lastLookup", f.text); renderLookup(res);
+      if (f) { const res = JSON.parse(f.text); localStorage.setItem("wl.lastLookup", f.text); renderLookup(res, lkImages);
                status.textContent = res.error ? "" : `Done in ${Math.round((Date.now() - t0) / 1000)}s.`; return; }
     }
     status.textContent = "Still waiting after 4 minutes. GitHub may be busy: check the repo's Actions tab for a \"lookup\" run.";
@@ -1113,9 +1124,43 @@ $("lkForm").addEventListener("submit", async ev => {
       : (e.message || String(e));
   } finally { btn.disabled = false; }
 });
-function renderLookup(r){
+function realBlock(r, mine){   // "is it real?": your photo next to the stock photo, plus what to check
+  const stock = r.factory_img || ((r.similar || [])[0] || {}).image;
+  const tells = [...(r.tells || [])];
+  if (r.movement === "automatic") tells.push("Seconds hand: smooth sweep (ask for a 5-second video). A tick every second = quartz inside");
+  if (r.movement === "quartz") tells.push("Seconds hand: ticks once a second. A smooth sweep = a different movement");
+  if (r.movement === "manual") tells.push("Movement: hand-wound only, no rotor");
+  tells.push("Dial print: crisp, even letters; logo and text centered", "Caseback: engraving matches the model (ref, serial, no misspellings)",
+             "Crown, clasp and buckle carry the brand's logo", "Ask for the serial / ref and search it with the model name");
+  const q = encodeURIComponent((r.identified || {}).name + " " + ((r.refs || [])[0] || ""));
+  const fig = (src, cap, href) => src ? `<a class="cmp-f" href="${esc(href || src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(cap)}" referrerpolicy="no-referrer" onerror="this.closest('.cmp-f').remove()"><span>${cap}</span></a>` : "";
+  return `<details class="lk-id real"><summary><span class="lk-cap" style="cursor:pointer">Is it real? Compare ▾</span></summary>
+    <div class="cmp">${mine ? fig(mine, "Your photo") : ""}${fig(stock, r.factory_img ? (r.factory_src === "ebay" ? "Stock photo (eBay catalog)" : "Factory") : "Closest eBay match", r.factory_img ? safeUrl(r.factory_page) : safeUrl(((r.similar || [])[0] || {}).url))}</div>
+    ${tells.map(t => `<div class="x">– ${esc(t)}</div>`).join("")}
+    <div class="x"><a href="https://www.google.com/search?tbm=isch&q=${q}" target="_blank" rel="noopener">Factory photos for this watch ↗</a></div>
+    <div class="s" style="font-size:12px;color:var(--muted)">Not proof: for real money, have a watchmaker open the case.</div></details>`;
+}
+function renderLot(r, imgs){
+  const st = (data && data.settings) || {};
+  const rows = (r.items || []).map(i => {
+    const pic = (imgs && imgs[i.n - 1]) || ((i.match || [])[0] || {}).image || "";
+    const lux = i.sale && i.sale > 1500;  // matches LOT_LUX in bot/lookup.py
+    return `<div class="lot-row">${pic ? `<img src="${esc(pic)}" alt="Watch ${i.n}" referrerpolicy="no-referrer">` : `<div></div>`}
+      <div><div class="t">${i.n}. ${esc(i.name || "Not sure")}${i.vintage ? ` <span class="chip vint">Vintage</span>` : ""}</div>
+        <div class="m">${esc(i.how || "")}${i.basis ? " · " + esc(i.basis) : ""}${lux ? ` · <span style="color:var(--warn)">pricey: not counted in the lot price until you know it's real</span>` : ""}</div>
+        ${(i.match || []).length ? `<div class="m">${i.match.map(x => `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${money(x.price)}</a>`).join(" · ")} on eBay</div>` : ""}</div>
+      <div class="p">${i.sale ? `<b>${money(i.sale)}</b><div class="m">nets ${money(i.net)}</div>` : `<span class="m">can't price</span>`}</div></div>`;
+  }).join("");
+  $("lkResult").innerHTML = `<div class="lk-id"><span class="lk-cap">Lot · ${r.photos} watch${r.photos === 1 ? "" : "es"}</span>
+    ${r.lot_max ? `<h3>Pay at most ${money(r.lot_max)}</h3><div style="font-size:12px;color:var(--muted)">They net about ${money(r.lot_net)} after eBay fees and shipping${r.unpriced ? ` (${r.unpriced} couldn't be priced, counted as $0)` : ""}${r.lux ? `; ${r.lux} pricey one${r.lux === 1 ? "" : "s"} left out until you know ${r.lux === 1 ? "it's" : "they're"} real` : ""}. The max keeps ${pct(1 - r.lot_keep)} for your profit and the ones that turn out bad.</div>`
+                 : `<h3>Couldn't price these</h3><div style="font-size:12px;color:var(--muted)">Try a clearer photo of each dial, straight on, one watch per photo.</div>`}
+    ${rows}
+    <div style="font-size:12px;color:var(--muted)">eBay's photo search, one photo per watch. Run the best ones through Lookup on their own for real prices.</div></div>`;
+}
+function renderLookup(r, imgs){
   const out = [];
   if (r.error) { $("lkResult").innerHTML = `<div class="lk-id"><b>Lookup failed</b><div>${esc(r.error)}</div></div>`; return; }
+  if (r.mode === "lot") return renderLot(r, imgs);
   const id = r.identified || {};
   out.push(`<div class="lk-id"><span class="lk-cap">Looks like</span>
     <h3>${esc(id.name || "Not sure")}</h3>
@@ -1123,12 +1168,12 @@ function renderLookup(r){
     ${r.series ? `<div><span class="k">Series</span> ${esc(r.series)}</div>` : ""}
     ${r.oem ? `<div><span class="k">Factory</span> ${esc(r.oem)}</div>` : ""}
     ${r.retail || r.retail_note ? `<div><span class="k">Retail</span> ${r.retail ? money(r.retail) : ""}${r.retail && r.retail_note ? " · " : ""}${esc(r.retail_note || "")}</div>` : ""}
-    ${r.factory_img ? `<div class="cmp" style="max-width:260px"><a class="cmp-f" href="${esc(safeUrl(r.factory_page) || r.factory_img)}" target="_blank" rel="noopener"><img src="${esc(r.factory_img)}" alt="Factory" referrerpolicy="no-referrer" onerror="this.closest('.cmp-f').remove()"><span>${r.factory_src === "ebay" ? "Stock photo (eBay catalog)" : "Factory"}</span></a></div>` : ""}
     ${(r.similar || []).length ? `<div><span class="k">Similar on eBay</span></div><div class="lk-strip">${r.similar.map(x =>
       `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener"><img src="${esc(x.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">${money(x.price)}</a>`).join("")}</div>` : ""}
     <div>${r.market ? `<span class="k">Sells for</span> <b>${money(r.market.sale)}</b> <span style="color:var(--muted);font-size:12px">(${esc(r.market.basis)}, ${r.market.n} prices)</span>`
                    : `<span style="color:var(--warn)">Not enough listings to price this one yet.</span>`}</div>
   </div>`);
+  if (id.name) out.push(realBlock(r, (imgs || [])[0]));
   const ls = r.listings || [];
   const deals = ls.filter(x => x.deal).length;
   out.push(`<div class="lk-cap">${

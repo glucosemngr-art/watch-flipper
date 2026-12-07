@@ -120,7 +120,7 @@ def run(req, data_dir, cfg, s, tok):
               "similar": [{"title": x["title"][:120], "price": round(x["price"]), "url": x["url"], "image": x["image"]}
                           for x in similar[:8]]}
     if m:
-        for k in ("series", "oem", "retail", "retail_note", "factory_img", "factory_page"):
+        for k in ("series", "oem", "retail", "retail_note", "factory_img", "factory_page", "tells", "movement", "refs"):
             result[k] = m.get(k)
     if not query:
         result["listings"], result["market"] = [], None
@@ -151,6 +151,45 @@ def run(req, data_dir, cfg, s, tok):
     result["market"] = market
     result["listings"] = price_listings(found, market["sale"] if market else None, s)[:30]
     return result
+
+
+LOT_MAX = 10
+LOT_KEEP = 0.70  # most to pay for a lot: 70% of what the watches net after eBay fees (room for profit + duds)
+LOT_LUX = 1500   # pricier watches in a Facebook lot are often fakes: listed, but left out of the lot price
+
+
+def run_lot(req, data_dir, cfg, s, tok):
+    """A Facebook lot, one photo per watch: eBay's visual search on each photo -> what it is, what it sells for."""
+    models, exclude = cfg["models"], cfg.get("exclude", [])
+    rows = {r["id"]: r for r in Vault(data_dir, os.environ.get("PASSPHRASE", "")).load("leads.enc", {}).get("models", [])}
+    images = [i for i in (req.get("images") or []) if i][:LOT_MAX]
+    items = []
+    for n, img in enumerate(images, 1):
+        base64.b64decode(img, validate=True)
+        similar = [x for x in sources.ebay_search_by_image(tok, img, 40) if not sources.excluded(x["title"], exclude)]
+        ident = identify([x["title"] for x in similar], "", models)
+        m, sale, basis = ident["model"], None, ""
+        row = rows.get(m["id"]) if m else None
+        if row and row.get("market") and not row.get("need"):
+            sale, basis = row["market"], "tracked model"
+        else:  # asking prices of the look-alikes that share the name we settled on (rough)
+            name = (ident.get("name") or "").lower()
+            words = [w for w in re.findall(r"[a-z0-9]{3,}", name)][:2]
+            same = [x["price"] for x in similar if words and all(w in x["title"].lower() for w in words)]
+            if len(same) >= 4:
+                sale = round(scan.quantile(scan._trimmed(same), 0.5) * s["ask_to_sale"])
+                basis = f"rough: {len(same)} look-alike listings"
+        net = round(scan.net_after_resale(sale, s)) if sale else None
+        items.append({"n": n, "name": ident.get("name"), "how": ident.get("how"), "confidence": ident.get("confidence"),
+                      "model_id": m["id"] if m else None, "vintage": bool(m and m.get("vintage")),
+                      "sale": sale, "net": net, "basis": basis,
+                      "match": [{"title": x["title"][:100], "price": round(x["price"]), "url": x["url"], "image": x["image"]}
+                                for x in similar[:3]]})
+    priced = [i for i in items if i["net"] and i["sale"] <= LOT_LUX]
+    total = sum(i["net"] for i in priced)
+    return {"mode": "lot", "photos": len(images), "items": items, "lot_net": total,
+            "lot_max": round(total * LOT_KEEP / 5) * 5 if priced else None, "lot_keep": LOT_KEEP,
+            "unpriced": sum(1 for i in items if not i["net"]), "lux": sum(1 for i in items if i["net"] and i["sale"] > LOT_LUX)}
 
 
 def gh_api(method, path, body=None):
@@ -201,7 +240,7 @@ def main():
         with open(os.path.join(a.data, "lookup", f"req-{a.id}.json"), encoding="utf-8") as f:
             req = json.load(f)
         tok = sources.ebay_token(os.environ["EBAY_APP_ID"], os.environ["EBAY_CERT_ID"])
-        result.update(run(req, a.data, cfg, s, tok))
+        result.update(run_lot(req, a.data, cfg, s, tok) if req.get("mode") == "lot" else run(req, a.data, cfg, s, tok))
     except FileNotFoundError:
         result["error"] = "The photo didn't reach GitHub. Try again."
     except sources.SourceError as e:

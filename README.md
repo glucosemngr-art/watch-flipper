@@ -116,6 +116,10 @@ The dashboard's **Lookup** tab identifies a watch and prices what's on eBay righ
 The photo is uploaded to the `data` branch as `lookup/req-<id>.json` and deleted as soon as the lookup finishes.
 The last 20 results are kept in `lookup/`. Everything here is free: no paid AI.
 
+**Is it real?** Under each result, open *Is it real? Compare* to see your photo next to the stock photo (or the closest eBay match) and a checklist of what to check: the model's own tells for tracked models, plus dial print, caseback, logos and serial. Not proof: for real money, have a watchmaker open the case.
+
+**Lot (Facebook lots):** tick *Lot*, add one photo per watch (up to 10). eBay's photo search names each watch and prices it. You get what each one nets after eBay fees and shipping and the most to pay for the whole lot (70% of what they net, leaving room for profit and duds). Watches over $1,500 are listed but left out of the lot price, since they're often fakes in a Facebook lot.
+
 ## Demand (popularity)
 
 Every model gets a demand score (0-100) from what the bot sees on eBay: how many sell a week, how many days a sold
