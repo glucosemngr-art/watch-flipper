@@ -8,6 +8,7 @@ and keeps every lead in a dashboard you can use from your phone or computer.
   read your leads, prices and notes. (Optional: add a `PASSPHRASE` secret before the first scan to encrypt it.)
 - **Dashboard**: `docs/index.html`, hosted free on GitHub Pages.
 - **Watch list and profit rules**: `config.yml`. Edit it on GitHub and the next scan uses it.
+- **Goals and what's next**: [ROADMAP.md](ROADMAP.md).
 
 ## Setup (about 20 minutes, all free)
 

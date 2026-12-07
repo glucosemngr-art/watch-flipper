@@ -1,7 +1,7 @@
 __pycache__/
 *.pyc
+.env
+# local test data
 datadir/
 testdata/
-l1.json
-l2.json
-.env
+rotdata/
