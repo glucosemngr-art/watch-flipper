@@ -51,10 +51,15 @@ FAKE_RX = re.compile(
     r"alpaca|tibetan|stainless|tungsten|titanium|brass|copper|bronze|\bwatch(?:es)?\b|\bpens?\b|unmarked|untested|"
     r"un-tested|\bpossibly\b|\bmaybe\b|unknown|\?|"
     r"pearl|jade|turquoise|\bbeads?\b|beaded|onyx|coral|lapis|amber|shell|cameo|enamel|resin|wood|leather|\bcord\b|"
-    r"rubber|glass|crystal|marcasite|ceramic|weighted|hollow handle|knife|knives", re.I)
+    r"rubber|glass|crystal|marcasite|ceramic|weighted|hollow handle|knife|knives|"
+    # e-waste "gold recovery" (pins, boards, connectors), watches and tools
+    r"\bpcb\b|circuit|connector|recovery|e-?waste|\bcpus?\b|\bpins\b|fingers|\bboards?\b|processor|"
+    r"pocket|\bcase\b|movement|jewels|\bdial\b|elgin|waltham|crowbar|\btool\b", re.I)
+# a gold title that also names silver/steel is a two-metal piece (mostly silver, gold accents): skip it
+MIXED_RX = re.compile(r"\bsilver\b|\bsterling\b|\b925\b|\bsteel\b|\btwo[\s-]*tone\b|\bwith gold\b", re.I)
 STONE_RX = re.compile(r"diamond|ruby|sapphire|emerald|\bcz\b|cubic|zirconia|\bgems?\b|gemstone|\bstones?\b|opal|garnet|"
                       r"topaz|amethyst|aquamarine|peridot|tanzanite|citrine|moissanite", re.I)
-PARSER_V = 2  # bump when parse() changes: saved deals get re-read from their titles
+PARSER_V = 3  # bump when parse() changes: saved deals get re-read from their titles
 WEIGHT_RX = re.compile(r"(?<![\d.,])(?:(\d+)\s*/\s*(\d+)|(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+))\s*(kgs?|kilos?|grams?|gms?|grs?|g|dwt|ozt|troy\s*oz|"
                        r"t\.?\s*oz|oz\.?\s*t|ounces?|oz)\b\.?", re.I)
 TOTAL_RX = re.compile(r"(?:total|tw|t\.w\.|lot|weighs?|weight)\W{0,3}\s*$", re.I)
@@ -87,6 +92,8 @@ def parse(text):
     if re.search(r"\bgold\b", t, re.I):
         golds += [GOLD_STAMP[m.group(1)] for m in STAMP_RX.finditer(t)]
     silvers = [p for rx, p in SILVER_RX if rx.search(t)]
+    if golds and MIXED_RX.search(t):
+        return None
     if golds and silvers or not (golds or silvers):
         return None  # mixed metals or no clear purity
     metal = "gold" if golds else "silver"
@@ -104,6 +111,8 @@ def parse(text):
         found, ounces = [], False
         for m in WEIGHT_RX.finditer(t):
             ounces = ounces or "o" in m.group(4).lower()
+            if re.search(r"\bsize\W*$", t[:m.start()], re.I):
+                return None  # "size 63.3 grams" = ring size 6 + 3.3 g run together: can't tell
             num = int(m.group(1)) / int(m.group(2)) if m.group(1) else float(m.group(3).replace(",", ""))
             g = _grams(num, m.group(4), bullion)
             found.append((g, bool(TOTAL_RX.search(t[:m.start()]))))
