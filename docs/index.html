@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>LowBuy</title>
-<meta name="build" content="202612082300">
+<meta name="build" content="202612090000">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -239,6 +239,31 @@ header h1{font:700 34px/1.15 -apple-system,BlinkMacSystemFont,"SF Pro Display","
 .lk-row .m{font-size:12px;color:var(--muted)}
 .lk-row .p{text-align:right;font-size:15px;font-weight:700}
 .lk-row.no{opacity:.6}
+
+/* ---------- depth & motion (off when the phone asks for reduced motion) ---------- */
+.deal{box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 28px -6px rgba(0,0,0,.12);will-change:transform;
+  transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+@media (prefers-color-scheme:dark){.deal{box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 14px 34px -8px rgba(0,0,0,.7)}}
+.deal.lift{transition:transform .08s linear,box-shadow .35s;box-shadow:0 2px 4px rgba(0,0,0,.05),0 24px 48px -12px rgba(0,0,0,.28)}
+.deal:active{transform:scale(.985)}
+#feed.enter .deal{animation:rise .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0) * 45ms)}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.97)}}
+.d-top img,.d-top .noimg{box-shadow:0 8px 18px -6px rgba(0,0,0,.35)}
+.d-nums{box-shadow:inset 0 1px 2px rgba(0,0,0,.06)}
+.btn.primary,#lkGo,.cats button[aria-pressed=true],#unlock #unlockBtn{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 20px -6px rgba(0,0,0,.35)}
+.btn.primary:hover,#lkGo:hover{transform:translateY(-1px)}
+section:not(.hidden){animation:fade .35s ease-out}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+.tabs button{transition:background .3s,color .3s,transform .2s}
+.tabs button:active{transform:scale(.92)}
+.lock-ic{animation:float 5s ease-in-out infinite;transform-style:preserve-3d}
+@keyframes float{50%{transform:translateY(-6px) rotateY(24deg)}}
+#unlock h1{animation:rise .8s .1s cubic-bezier(.2,.8,.2,1) backwards}
+#unlock p{animation:rise .8s .25s cubic-bezier(.2,.8,.2,1) backwards}
+.pins .pin.on{animation:pop .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes pop{50%{transform:scale(1.35)}}
+.mlist,.lk-id{box-shadow:0 1px 2px rgba(0,0,0,.03),0 8px 24px -10px rgba(0,0,0,.12)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* wanted */
 .wn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -612,7 +637,7 @@ function render(){
   const a = document.activeElement;
   if (a && a.closest && a.closest("#feed") && (a.tagName === "TEXTAREA" || a.tagName === "SELECT")) { renderQueued = true; return; }
   renderQueued = false;
-  renderHeader(); renderDeals(); renderMarket(); renderWanted();
+  animateFeed = true; renderHeader(); renderDeals(); renderMarket(); renderWanted();
 }
 let issues = [];
 function renderHeader(){
@@ -768,9 +793,9 @@ function allDeals(){
   return [...(data.wanted || []).map(wantedDeal), ...(data.leads || []).map(watchDeal), ...(data.cards || []).map(cardDeal),
           ...(data.metals || []).map(metalDeal)];
 }
-function dealCard(d){
+function dealCard(d, i = 0){
   const l = d.l, n = notes[l.id] || {}, s = n.status || "new", url = safeUrl(l.url), img = safeUrl(l.image);
-  return `<article class="deal ${s === "passed" || s === "sold" ? "dim" : ""}" data-id="${esc(l.id)}">
+  return `<article class="deal ${s === "passed" || s === "sold" ? "dim" : ""}" data-id="${esc(l.id)}" style="--i:${Math.min(i, 12)}">
     <div class="d-top">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg"></div>`}
       <div><div class="d-cat">${d.label} <span>· ${ago(l.found)}</span></div><h3 title="${esc(l.title)}">${esc(l.title)}</h3><div class="d-sub">${d.sub}</div></div></div>
     <div class="d-nums"><div>${d.priceLabel}<b>${money(d.price)}</b></div><div class="p">${d.profitLabel || "Profit"}<b>${money(l.profit)}</b></div><div>${d.payLabel}<b>${money(d.pay)}</b></div></div>
@@ -795,7 +820,7 @@ function safety(d){
   return Math.round(check + cushion + Math.max(0, sure));
 }
 const CATS = [["", "All"], ["watch", "Watches"], ["card", "Collectibles"], ["wanted", "Wanted"], ["metal", "Metals"]];
-let dealCat = localStorage.getItem("wl.dealCat") || "", showFlagged = false;
+let dealCat = localStorage.getItem("wl.dealCat") || "", showFlagged = false, animateFeed = true;
 function renderDeals(){
   const q = $("qSearch").value.trim().toLowerCase(), st = $("qStatus").value, sort = $("qSort").value;
   let hidden = 0;
@@ -815,6 +840,7 @@ function renderDeals(){
   hn.classList.toggle("hidden", !hidden && !showFlagged);
   hn.innerHTML = showFlagged ? `Showing listings that look too cheap to be real or are the wrong item. <button type="button" data-flag="0">Hide them</button>`
     : `${hidden} listing${hidden === 1 ? "" : "s"} hidden: too cheap to be real or not the right item. <button type="button" data-flag="1">Show</button>`;
+  $("feed").classList.toggle("enter", animateFeed); animateFeed = false;  // cards rise in on load / new category, not while typing
   $("feed").innerHTML = list.length ? list.map(dealCard).join("")
     : `<div class="empty">${q ? "Nothing matches that search." : st !== "open" ? "Nothing with this status." : "No open deals right now. The bot scans every 10 minutes and alerts your phone when one shows up."}</div>`;
   // summary line
@@ -970,7 +996,20 @@ $("feed").addEventListener("input", e => {
 });
 $("feed").addEventListener("focusout", () => setTimeout(() => { if (renderQueued) render(); }, 0));
 $("cats").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (!b) return;
-  dealCat = b.dataset.cat; localStorage.setItem("wl.dealCat", dealCat); renderDeals(); });
+  dealCat = b.dataset.cat; localStorage.setItem("wl.dealCat", dealCat); animateFeed = true; renderDeals(); });
+/* 3D tilt under the mouse (desktop only; phones get the press effect) */
+if (matchMedia("(hover: hover) and (pointer: fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  $("feed").addEventListener("pointermove", e => {
+    const c = e.target.closest(".deal"); if (!c) return;
+    const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+    c.classList.add("lift");
+    c.style.transform = `perspective(1000px) rotateX(${(-y * 6).toFixed(2)}deg) rotateY(${(x * 7).toFixed(2)}deg) translateY(-4px)`;
+  });
+  $("feed").addEventListener("pointerout", e => {
+    const c = e.target.closest(".deal");
+    if (c && !c.contains(e.relatedTarget)) { c.classList.remove("lift"); c.style.transform = ""; }
+  });
+}
 $("hiddenNote").addEventListener("click", e => { const b = e.target.closest("[data-flag]"); if (!b) return; showFlagged = b.dataset.flag === "1"; renderDeals(); });
 for (const id of ["qSearch", "qSort", "qStatus"]) {
   $(id).addEventListener("input", () => { if (id !== "qSearch") localStorage.setItem("wl.d." + id, $(id).value); renderDeals(); });
