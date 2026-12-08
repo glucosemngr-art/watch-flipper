@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
 <script>addEventListener("error", e => { const u = document.getElementById("unlock"), a = document.getElementById("app");
   if (u && a && u.classList.contains("hidden") && a.classList.contains("hidden")) { u.classList.remove("hidden");
     const m = document.getElementById("unlockErr") || u; m.insertAdjacentText("beforeend", " Something broke loading the app: " + (e.message || "error") + ". Reload, or tell Claude."); } });</script>
-<meta name="build" content="202612090600">
+<meta name="build" content="202612090700">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -76,11 +76,12 @@ header h1 span{background:var(--grad);-webkit-background-clip:text;background-cl
 @keyframes pulse{70%{box-shadow:0 0 0 8px rgba(60,207,122,0)}100%{box-shadow:0 0 0 0 rgba(60,207,122,0)}}
 .pins{display:flex;gap:6px;justify-content:center;margin:4px 0}
 /* each box is a 44pt tap target drawn as an iPhone passcode dot: a ring, filled once typed */
-.pins .pin{width:44px;height:44px;padding:0;border:0;border-radius:50%;color:transparent;caret-color:transparent;text-align:center;font-size:1px;
+.pins .pin{width:44px;height:44px;padding:0;border:0;border-radius:50%;color:transparent;caret-color:transparent;text-align:center;font-size:16px;
   background:radial-gradient(circle,transparent 6.5px,rgba(255,255,255,.9) 7px 8.5px,transparent 9px);transition:background .12s}
 .pins .pin:focus{outline:none}
 .pins .pin{-webkit-text-security:disc}
-#unlock{cursor:text}
+#unlock{cursor:text;touch-action:manipulation}
+html{touch-action:manipulation}
 .pins .pin.on{background:radial-gradient(circle,#fff 8.5px,transparent 9px)}
 .pins.shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
