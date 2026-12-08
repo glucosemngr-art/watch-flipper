@@ -66,7 +66,7 @@ Each phase has a goal to hit before moving on. Each goal is what makes the next 
 ## Phase 6: LowBuy, the app
 A flipping app for everyone: the first to know about a deal gets it. If you're not in, you miss out.
 
-**Free:** the page shows 5 leads, nothing more. **Subscription:** the full feed, every alert instantly.
+**Free:** the page shows 5 leads, nothing more. **Pro, $6/month (USD):** the full feed, every alert instantly.
 
 - [ ] More categories through eBay: sneakers, clothing, more collectibles
 - [ ] Accounts and logins (free vs subscriber)
