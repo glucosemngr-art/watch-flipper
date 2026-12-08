@@ -73,7 +73,11 @@ GOOD_RX = re.compile(
     r"\b(?:imei|esn)\s*(?:is\s*)?clean\b|\bpaid\s*off\b|\bfully\s*paid\b", re.I)
 # a used listing that isn't a clean working phone (keeps the working-price median honest)
 NOT_CLEAN_RX = re.compile(r"as[\s-]*is|\bread\b|issue|problem|damage|faulty|defect|not\s*work|parts|repair|broken", re.I)
-SCREEN_GOOD_RX = re.compile(r"oled|amoled|original|genuine|\boem\b|service\s*pack|pulled", re.I)
+# only genuine screens count: cheap "soft / hard OLED" copies make the phone show "unknown part" and sell for less
+SCREEN_GOOD_RX = re.compile(r"original|genuine|\boem\b|service\s*pack|pulled|gh82", re.I)
+SCREEN_COPY_RX = re.compile(r"soft\s*oled|hard\s*oled|aftermarket|compatible|replica|\bcopy\b|high\s*quality|premium|"
+                            r"\bhq\b|\bincell\b|\blcd\b(?!.*(?:original|genuine))", re.I)
+MARKET_V = 2  # bump when refresh_market() changes: every model gets re-priced
 SCREEN_JUNK_RX = re.compile(r"incell|in-cell|\btft\b|protector|tempered|privacy|back\s*glass|housing|camera|battery|"
                             r"\bflex\b|adhesive|\blot\b|\bx\s?\d\b|pack\s*of|lens|case|cover|repair\s*service|mail[\s-]*in", re.I)
 
@@ -140,12 +144,15 @@ def refresh_market(tok, model, m):
     storage = {str(k): {"n": len(v), "median": round(_median(v))} for k, v in by.items() if k}
     every = [x for v in by.values() for x in v]
     screens = []
-    for it in sources.ebay_parts_search(tok, f"{model} screen replacement oled", 15, 600):
+    for it in sources.ebay_parts_search(tok, f"{model} original screen", 25, 600):
         p = parse(it["title"])
-        if p and p["model"] == model and SCREEN_GOOD_RX.search(it["title"]) and not SCREEN_JUNK_RX.search(it["title"]):
+        if p and p["model"] == model and SCREEN_GOOD_RX.search(it["title"]) and not SCREEN_JUNK_RX.search(it["title"]) \
+                and not SCREEN_COPY_RX.search(it["title"]):
             screens.append(it["price"])
+    floor = 0.7 * SCREEN_FALLBACK.get((parse(model) or {}).get("variant", ""), 140)  # copies sold as "original"
     return {"n": len(every), "storage": storage, "all_median": round(_median(every)) if every else None,
-            "screen": round(_median(screens)) if len(screens) >= 3 else None, "screen_n": len(screens)}
+            "screen": round(max(_median(screens), floor)) if len(screens) >= 3 else None, "screen_n": len(screens),
+            "v": MARKET_V}
 
 
 def working_value(mk, storage, m):
@@ -229,7 +236,8 @@ def scan(state, s, now, tok, calls, today, errors, touched):
         order = sorted(set(waiting) | set(m["models"]),
                        key=lambda md: (md not in waiting, markets.get(md, {}).get("t", 0),
                                        m["models"].index(md) if md in m["models"] else 99))
-        due = [md for md in order if now - markets.get(md, {}).get("t", 0) >= m["market_days"] * DAY]
+        due = [md for md in order if now - markets.get(md, {}).get("t", 0) >= m["market_days"] * DAY
+               or markets.get(md, {}).get("v") != MARKET_V]
         n_mk = m["markets_per_scan"] + (2 if waiting else 0)  # catch up faster while finds wait on a price
         for md in due[:n_mk]:
             try:
