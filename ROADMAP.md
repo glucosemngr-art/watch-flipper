@@ -63,7 +63,7 @@ Each phase has a goal to hit before moving on. Each goal is what makes the next 
 **Goal:** sell before listing.
 
 ## Phase 6: LowBuy, the app
-**Slogan: "Everyone deserves a piece of the pie."**
+**Slogan: "Everyone gets a piece of the pie."**
 
 A flipping app for everyone: the first to know about a deal gets it. If you're not in, you miss out.
 

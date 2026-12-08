@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0a0908" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,21 +14,21 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>LowBuy</title>
-<meta name="build" content="202612082200">
+<meta name="build" content="202612082300">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
-  --bg:#f7f5f0; --card:#fff; --text:#15120d; --muted:rgba(60,52,40,.6); --line:rgba(60,52,40,.18); --soft:#f3efe6; --field:rgba(120,104,80,.1);
-  --accent:#9a7330; --accent-soft:rgba(176,138,72,.14); --on-grad:#1b1408;
-  --grad:linear-gradient(135deg,#ecd9a8 0%,#c9a35a 48%,#8f6a2c 100%); --good:#248a3d; --good-bg:rgba(52,199,89,.14);
+  --bg:#f5f5f7; --card:#fff; --text:#111113; --muted:rgba(60,60,67,.6); --line:rgba(60,60,67,.16); --soft:#f0f0f2; --field:rgba(118,118,128,.12);
+  --accent:#1d1d1f; --accent-soft:rgba(0,0,0,.06); --on-grad:#fff;
+  --grad:linear-gradient(135deg,#48484a 0%,#1c1c1e 55%,#000 100%); --good:#248a3d; --good-bg:rgba(52,199,89,.14);
   --warn:#c93400; --warn-bg:rgba(255,149,0,.14); --bad:#d70015; --bad-bg:rgba(255,59,48,.12);
   --radius:18px; --bar:rgba(242,242,247,.8); color-scheme:light;
   --round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#0a0908; --card:#16140f; --text:#f6f1e6; --muted:rgba(240,230,210,.55); --line:rgba(240,220,180,.12); --soft:#211d16; --field:rgba(240,220,180,.09);
-  --accent:#dcb86c; --accent-soft:rgba(220,184,108,.15);
-  --grad:linear-gradient(135deg,#f4e4b8 0%,#d6b065 48%,#9d7533 100%); --good:#30d158; --good-bg:rgba(48,209,88,.16);
+  --bg:#000; --card:#161618; --text:#f5f5f7; --muted:rgba(235,235,245,.6); --line:rgba(255,255,255,.12); --soft:#232326; --field:rgba(255,255,255,.08);
+  --accent:#f5f5f7; --accent-soft:rgba(255,255,255,.1); --on-grad:#000;
+  --grad:linear-gradient(135deg,#ffffff 0%,#dcdce0 50%,#a1a1a6 100%); --good:#30d158; --good-bg:rgba(48,209,88,.16);
   --warn:#ff9f0a; --warn-bg:rgba(255,159,10,.16); --bad:#ff453a; --bad-bg:rgba(255,69,58,.16);
   --bar:rgba(0,0,0,.72); color-scheme:dark;
 }}
@@ -56,16 +56,17 @@ label{display:grid;gap:5px;font-size:13px;color:var(--muted);font-weight:600}
 
 /* connect screen */
 #unlock{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;color:#f4f6fb;color-scheme:dark;position:relative;overflow:hidden;
-  background:radial-gradient(120% 80% at 50% 0%,#2b2215 0%,#0e0c09 55%,#000 100%)}
+  background:radial-gradient(120% 80% at 50% 0%,#26272c 0%,#0c0c0e 55%,#000 100%)}
 #unlock::before,#unlock::after{content:"";position:absolute;border-radius:50%;filter:blur(90px);opacity:.4;pointer-events:none}
-#unlock::before{width:340px;height:340px;background:#c9a35a;top:-120px;left:-80px;animation:drift 14s ease-in-out infinite alternate}
-#unlock::after{width:300px;height:300px;background:#6e5022;bottom:-120px;right:-60px;animation:drift 18s ease-in-out infinite alternate-reverse}
+#unlock::before{width:340px;height:340px;background:#8e8e93;top:-120px;left:-80px;animation:drift 14s ease-in-out infinite alternate}
+#unlock::after{width:300px;height:300px;background:#3a3a3c;bottom:-120px;right:-60px;animation:drift 18s ease-in-out infinite alternate-reverse}
 @keyframes drift{to{transform:translate(60px,40px) scale(1.15)}}
 #unlock form{position:relative;z-index:1;width:100%;max-width:360px;display:grid;gap:16px;text-align:center;justify-items:center}
 .lock-ic{width:44px;height:44px;display:grid;place-items:center;color:#fff}
 .lock-ic svg{width:30px;height:30px}
 #unlock h1{margin:0;font:600 34px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.02em}
-#unlock h1 span,header h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+#unlock h1 span{background:linear-gradient(135deg,#ffffff 0%,#dcdce0 50%,#a1a1a6 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+header h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 #unlock p{margin:-8px 0 14px;color:rgba(235,235,245,.6);font-size:15px;max-width:300px}
 .soon{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#cfe3ff;background:rgba(59,155,255,.14);border:1px solid rgba(59,155,255,.35);margin-bottom:-4px}
 .soon i{width:7px;height:7px;border-radius:50%;background:#3ccf7a;box-shadow:0 0 0 0 rgba(60,207,122,.6);animation:pulse 1.8s infinite}
@@ -78,7 +79,7 @@ label{display:grid;gap:5px;font-size:13px;color:var(--muted);font-weight:600}
 .pins .pin.on{background:radial-gradient(circle,#fff 8.5px,transparent 9px)}
 .pins.shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
-#unlock #unlockBtn{width:100%;padding:15px;border-radius:99px;font-size:17px;background:var(--grad);color:#1b1408}
+#unlock #unlockBtn{width:100%;padding:15px;border-radius:99px;font-size:17px;background:linear-gradient(135deg,#ffffff 0%,#dcdce0 50%,#a1a1a6 100%);color:#000}
 #unlock .err{color:#ff8a8a;min-height:1.3em;margin-top:-6px}
 #moreConn{width:100%;text-align:left;font-size:13px;color:rgba(244,246,251,.55)}
 #moreConn summary{cursor:pointer;text-align:center;list-style:none}
@@ -278,7 +279,7 @@ header h1{font:700 34px/1.15 -apple-system,BlinkMacSystemFont,"SF Pro Display","
   <form id="unlockForm" autocomplete="on">
     <div class="lock-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor"/></svg></div>
     <h1>Low<span>Buy</span></h1>
-    <p id="unlockSub">We're building something big.<br>Everyone deserves a piece of the pie.</p>
+    <p id="unlockSub">We're building something big.<br>Everyone gets a piece of the pie.</p>
     <div class="pins hidden" id="passWrap" role="group" aria-label="PIN">
       <input class="pin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="PIN 1">
       <input class="pin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="PIN 2">
