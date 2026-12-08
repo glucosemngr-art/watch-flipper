@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>LowBuy</title>
-<meta name="build" content="202612080500">
+<meta name="build" content="202612080600">
 <style>
 :root{
   --bg:#f3f4f6; --card:#fff; --text:#111318; --muted:#6b7280; --line:rgba(17,19,24,.09); --soft:#f3f4f6; --field:rgba(118,118,128,.12);
@@ -271,9 +271,8 @@ header h1 span{color:var(--accent)}
 <section id="unlock" class="hidden">
   <form id="unlockForm" autocomplete="on">
     <div class="lock-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor"/></svg></div>
-    <div class="soon"><i></i>Coming soon</div>
     <h1>Low<span>Buy</span></h1>
-    <p id="unlockSub">We're building something big. Everyone deserves a piece of the pie.</p>
+    <p id="unlockSub">We're building something big.<br>Everyone deserves a piece of the pie.</p>
     <div class="pass-row hidden" id="passWrap">
       <input id="fPass" name="password" type="password" autocomplete="current-password" placeholder="Team passcode" aria-label="Passcode">
       <button id="passGo" type="submit" aria-label="Unlock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
@@ -448,7 +447,6 @@ function showUnlock(msg, needPass){ $("app").classList.add("hidden"); $("unlock"
   $("moreConn").open = !$("fRepo").value;
   $("unlockErr").textContent = msg || ""; }
 function passMode(on){ $("passWrap").classList.toggle("hidden", !on); $("unlockBtn").classList.toggle("hidden", on);
-  $("unlockSub").textContent = "We're building something big. Everyone deserves a piece of the pie.";
   if (on) setTimeout(() => $("fPass").focus(), 50); }
 
 $("unlockForm").addEventListener("submit", async ev => {
