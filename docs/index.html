@@ -17,7 +17,7 @@
 <script>addEventListener("error", e => { const u = document.getElementById("unlock"), a = document.getElementById("app");
   if (u && a && u.classList.contains("hidden") && a.classList.contains("hidden")) { u.classList.remove("hidden");
     const m = document.getElementById("unlockErr") || u; m.insertAdjacentText("beforeend", " Something broke loading the app: " + (e.message || "error") + ". Reload, or tell Claude."); } });</script>
-<meta name="build" content="202612090800">
+<meta name="build" content="202612090900">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -432,6 +432,8 @@ const $ = id => document.getElementById(id);
 
 let creds = null;          // {repo, token}
 let key = null;            // CryptoKey (non-extractable)
+const ALWAYS_PIN = true;   // ask for the PIN on every open; set false to let a device remember it
+const LOCK_AFTER = 30e3;   // ...and again after the app has been in the background this long
 let data = null;           // decrypted leads.enc
 let notes = {};            // id -> {status, note, u}
 let notesSha = null;
@@ -605,7 +607,7 @@ $("unlockForm").addEventListener("submit", async ev => {
     creds = c; key = k;
     localStorage.setItem("wl.repo", c.repo);
     if (c.token) localStorage.setItem("wl.token", c.token); else localStorage.removeItem("wl.token");
-    await kv("put", "key", k);
+    if (!ALWAYS_PIN) await kv("put", "key", k);
     clearPins(); $("fToken").value = "";
     start();
     if (c.token) {                           // upload what this device saved before it had a token
@@ -1093,7 +1095,12 @@ document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click
   window.scrollTo(0, 0);
 }));
 $("refreshBtn").addEventListener("click", refresh);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });
+let hiddenAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") { hiddenAt = Date.now(); return; }
+  if (ALWAYS_PIN && key && key !== "plain" && hiddenAt && Date.now() - hiddenAt > LOCK_AFTER) return $("lockNow").click();
+  if (key) refresh();
+});
 
 let timer = null;
 /* ---------- lookup: photo / keywords -> identify -> eBay leads (runs on GitHub, ~1 min) ---------- */
@@ -1284,6 +1291,7 @@ function start(){
   if (!window.crypto || !crypto.subtle) { showUnlock("This page must be opened over https."); return; }
   const repo = guessRepo() || localStorage.getItem("wl.repo"), token = localStorage.getItem("wl.token") || "";
   let k = null; try { k = await kv("get", "key"); } catch {}
+  if (ALWAYS_PIN && k && k !== "plain") { try { await kv("del", "key"); } catch {} k = null; }   // forget keys saved before
   if (repo && k) { creds = {repo, token}; key = k; return start(); }
   if (repo) {                                // no setup needed when the data isn't encrypted
     try { const m = await getFile("meta.json", {repo, token});
