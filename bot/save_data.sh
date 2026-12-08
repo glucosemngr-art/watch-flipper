@@ -16,7 +16,11 @@ for attempt in 1 2 3 4 5; do
   if git fetch -q --depth=1 "$remote" data 2>/dev/null; then
     base="$(git rev-parse FETCH_HEAD)"
     if git cat-file -e FETCH_HEAD:notes.enc 2>/dev/null; then
-      git show FETCH_HEAD:notes.enc > notes.enc
+      # same key on both sides: take the dashboard's newest notes. Different (a passphrase was just
+      # set and this run encrypted everything): keep the encrypted copy made here
+      if [ "$(git show FETCH_HEAD:meta.json 2>/dev/null)" = "$(cat meta.json)" ]; then
+        git show FETCH_HEAD:notes.enc > notes.enc
+      fi
     else
       rm -f notes.enc
     fi

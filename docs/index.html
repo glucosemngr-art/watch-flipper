@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>LowBuy</title>
-<meta name="build" content="202612080300">
+<meta name="build" content="202612080400">
 <style>
 :root{
   --bg:#f3f4f6; --card:#fff; --text:#111318; --muted:#6b7280; --line:rgba(17,19,24,.09); --soft:#f3f4f6; --field:rgba(118,118,128,.12);
@@ -50,11 +50,39 @@ textarea{min-height:56px;resize:vertical;font-size:14px;background:var(--soft)}
 label{display:grid;gap:5px;font-size:13px;color:var(--muted);font-weight:600}
 
 /* connect screen */
-#unlock{min-height:100vh;display:grid;place-items:center;padding:24px}
-#unlock form{width:100%;max-width:420px;background:var(--card);border-radius:20px;padding:28px;display:grid;gap:14px}
-#unlock h1{margin:0;font-size:28px}
-#unlock p{margin:0;color:var(--muted);font-size:14px}
-#unlock input{background:var(--soft)}
+#unlock{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;color:#f4f6fb;color-scheme:dark;position:relative;overflow:hidden;
+  background:radial-gradient(120% 70% at 50% 0%,#1b3a6b 0%,#0d1426 45%,#06080d 100%)}
+#unlock::before,#unlock::after{content:"";position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;pointer-events:none}
+#unlock::before{width:340px;height:340px;background:#0a7cff;top:-120px;left:-80px;animation:drift 14s ease-in-out infinite alternate}
+#unlock::after{width:300px;height:300px;background:#7c3aed;bottom:-120px;right:-60px;animation:drift 18s ease-in-out infinite alternate-reverse}
+@keyframes drift{to{transform:translate(60px,40px) scale(1.15)}}
+#unlock form{position:relative;z-index:1;width:100%;max-width:360px;display:grid;gap:16px;text-align:center;justify-items:center}
+.lock-ic{width:76px;height:76px;border-radius:24px;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(145deg,#3b9bff,#6d4aff);box-shadow:0 12px 40px rgba(59,155,255,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+.lock-ic svg{width:36px;height:36px}
+#unlock h1{margin:4px 0 0;font-size:40px;font-weight:800;letter-spacing:-.03em}
+#unlock h1 span{background:linear-gradient(90deg,#3b9bff,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+#unlock p{margin:-8px 0 8px;color:rgba(244,246,251,.6);font-size:15px}
+.pass-row{width:100%;display:flex;gap:8px;padding:6px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.pass-row:focus-within{border-color:rgba(59,155,255,.8);box-shadow:0 0 0 4px rgba(59,155,255,.18)}
+.pass-row input{flex:1;background:none;border:0;color:#fff;font-size:20px;letter-spacing:.25em;text-align:center;padding:10px 6px;outline:none}
+.pass-row input::placeholder{letter-spacing:.02em;color:rgba(244,246,251,.4);font-size:17px}
+#passGo{flex:none;width:48px;height:48px;border:0;border-radius:15px;cursor:pointer;color:#fff;display:grid;place-items:center;
+  background:linear-gradient(145deg,#3b9bff,#6d4aff)}
+#passGo svg{width:22px;height:22px}
+#passGo:disabled{opacity:.6}
+.pass-row.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+#unlock #unlockBtn{width:100%;padding:14px;border-radius:16px;font-size:17px;background:linear-gradient(145deg,#3b9bff,#6d4aff)}
+#unlock .err{color:#ff8a8a;min-height:1.3em;margin-top:-6px}
+#moreConn{width:100%;text-align:left;font-size:13px;color:rgba(244,246,251,.55)}
+#moreConn summary{cursor:pointer;text-align:center;list-style:none}
+#moreConn summary::-webkit-details-marker{display:none}
+#moreConn[open] summary{margin-bottom:10px}
+#moreConn label{color:rgba(244,246,251,.7);margin-bottom:10px}
+#moreConn label span{font-weight:400}
+#moreConn input{background:rgba(255,255,255,.07);color:#fff;border:1px solid rgba(255,255,255,.1)}
 
 /* header */
 header{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 16px) 0 2px}
@@ -239,19 +267,23 @@ header h1 span{color:var(--accent)}
 
 <section id="unlock" class="hidden">
   <form id="unlockForm" autocomplete="on">
-    <h1>LowBuy</h1>
-    <p>Connect this device once. The GitHub token lets it load your leads and save statuses and notes.</p>
-    <label>GitHub repo
-      <input id="fRepo" name="repo" placeholder="yourname/watch-flipper" required autocapitalize="off" spellcheck="false">
-    </label>
-    <label id="passWrap" class="hidden">Passphrase
-      <input id="fPass" name="password" type="password" autocomplete="current-password">
-    </label>
-    <label>GitHub token <span style="font-weight:400">(optional: shares statuses and notes between your devices)</span>
-      <input id="fToken" name="token" type="password" autocomplete="off" placeholder="github_pat_…" spellcheck="false">
-    </label>
+    <div class="lock-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor"/></svg></div>
+    <h1>Low<span>Buy</span></h1>
+    <p id="unlockSub">Everyone deserves a piece of the pie.</p>
+    <div class="pass-row hidden" id="passWrap">
+      <input id="fPass" name="password" type="password" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode">
+      <button id="passGo" type="submit" aria-label="Unlock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    </div>
     <button class="btn primary" id="unlockBtn" type="submit">Connect</button>
     <div class="err" id="unlockErr" role="alert"></div>
+    <details id="moreConn"><summary>Device sync &amp; settings</summary>
+      <label>GitHub repo
+        <input id="fRepo" name="username" autocomplete="username" placeholder="yourname/repo" required autocapitalize="off" spellcheck="false">
+      </label>
+      <label>GitHub token <span>(optional: shares statuses and notes between your devices)</span>
+        <input id="fToken" name="token" type="password" autocomplete="off" placeholder="github_pat_…" spellcheck="false">
+      </label>
+    </details>
   </form>
 </section>
 
@@ -259,6 +291,7 @@ header h1 span{color:var(--accent)}
   <header>
     <h1>Low<span>Buy</span></h1>
     <button class="icon-btn" id="refreshBtn" title="Refresh now" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+    <button class="icon-btn hidden" id="lockNow" title="Lock this device" aria-label="Lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></button>
     <button class="icon-btn" id="lockBtn"></button>
   </header>
   <p class="summary" id="summary"></p>
@@ -351,7 +384,9 @@ async function deriveKey(pass, meta){
   return crypto.subtle.deriveKey({name:"PBKDF2", salt:b64d(meta.salt), iterations:meta.iter, hash:"SHA-256"},
     base, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
 }
-async function openSealed(k, text){ if (k === "plain") return JSON.parse(text);
+async function openSealed(k, text){ if (k === "plain") { const o = JSON.parse(text);
+    if (o && o.iv && o.ct) throw Object.assign(new Error("Your data is now protected. Enter the passcode."), {name: "NeedPass"});
+    return o; }
   const d = JSON.parse(text);
   const pt = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64d(d.iv)}, k, b64d(d.ct));
   return JSON.parse(new TextDecoder().decode(pt)); }
@@ -403,24 +438,30 @@ function guessRepo(){
     return repo ? `${owner}/${repo}` : `${owner}/${h}`; }
   return "";
 }
-function showUnlock(msg){ $("app").classList.add("hidden"); $("unlock").classList.remove("hidden");
-  $("fRepo").value = (creds && creds.repo) || localStorage.getItem("wl.repo") || guessRepo(); $("unlockErr").textContent = msg || ""; }
+function showUnlock(msg, needPass){ $("app").classList.add("hidden"); $("unlock").classList.remove("hidden");
+  $("fRepo").value = guessRepo() || (creds && creds.repo) || localStorage.getItem("wl.repo") || "";
+  if (needPass) passMode(true);
+  $("moreConn").open = !$("fRepo").value;
+  $("unlockErr").textContent = msg || ""; }
+function passMode(on){ $("passWrap").classList.toggle("hidden", !on); $("unlockBtn").classList.toggle("hidden", on);
+  $("unlockSub").textContent = on ? "Enter your passcode" : "Everyone deserves a piece of the pie.";
+  if (on) setTimeout(() => $("fPass").focus(), 50); }
 
 $("unlockForm").addEventListener("submit", async ev => {
   ev.preventDefault();
   const c = {repo: $("fRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/$/, ""), token: $("fToken").value.trim()};
-  const btn = $("unlockBtn"); btn.disabled = true; btn.textContent = "Connecting…"; $("unlockErr").textContent = "";
+  const btn = $("unlockBtn"), go = $("passGo"); btn.disabled = go.disabled = true; btn.textContent = "Connecting…"; $("unlockErr").textContent = "";
   try {
     const metaFile = await getFile("meta.json", c);
     if (!metaFile) throw new Error("No data yet. The bot hasn't finished its first run: open the repo's Actions tab, run \"scan\", then try again in a minute.");
     const meta = JSON.parse(metaFile.text);
     let k = "plain";
     if (!meta.plain) {
-      if (!$("fPass").value) { $("passWrap").classList.remove("hidden"); $("fPass").focus();
-        throw new Error("This data is encrypted. Enter the passphrase you set as the PASSPHRASE secret."); }
+      if (!$("fPass").value) { passMode(true); throw new Error(""); }
       k = await deriveKey($("fPass").value, meta);
       try { if (await openSealed(k, meta.check) !== "watch-flipper") throw 0; }
-      catch { throw new Error("Wrong passphrase. It must match the PASSPHRASE secret exactly (capitals and spaces count)."); }
+      catch { const r = $("passWrap"); r.classList.remove("shake"); void r.offsetWidth; r.classList.add("shake");
+        $("fPass").select(); throw new Error("Wrong passcode"); }
     }
     creds = c; key = k;
     localStorage.setItem("wl.repo", c.repo);
@@ -438,9 +479,13 @@ $("unlockForm").addEventListener("submit", async ev => {
         : e.status === 404 ? (c.token ? "Repo not found, or the token can't see it. Check the repo name and that the token includes this repo." : "Repo not found. Check the name, and that the repo is public.")
         : e.status === 403 ? "GitHub refused (rate limit or token permissions). Wait a minute and try again." : `GitHub error ${e.status}: ${e.message}`)
       : (e.message || String(e));
-  } finally { btn.disabled = false; btn.textContent = "Connect"; }
+  } finally { btn.disabled = go.disabled = false; btn.textContent = "Connect"; }
 });
 
+$("lockNow").addEventListener("click", async () => {
+  try { await kv("del", "key"); } catch {}
+  key = null; data = null; clearInterval(timer); $("feed").innerHTML = ""; showUnlock("", true);
+});
 $("lockBtn").addEventListener("click", async () => {
   if (!creds.token) return showUnlock("Paste a GitHub token so this device shares statuses and notes with your other devices. You only do this once per device.");
   if (!confirm("Remove the token from this device? Statuses and notes will then save on this device only.")) return;
@@ -474,6 +519,7 @@ async function refresh(){
     render();
   } catch (e) {
     if (e.status === 401) return showUnlock("Your GitHub token stopped working (expired or revoked). Enter a new one.");
+    if (e.name === "NeedPass") { key = null; try { await kv("del", "key"); } catch {} return showUnlock("", true); }
     if (e.name === "OperationError") return showUnlock("This device's key no longer matches the data (was the passphrase changed?). Unlock again.");
     setSync("Couldn't refresh: " + (e.message || e.status || e), "err");
   }
@@ -1031,19 +1077,21 @@ try { const last = localStorage.getItem("wl.lastLookup"); if (last) renderLookup
 
 function start(){
   $("unlock").classList.add("hidden"); $("app").classList.remove("hidden");
+  $("lockNow").classList.toggle("hidden", key === "plain");
   $("lockBtn").textContent = creds.token ? "Devices synced" : "Sync devices";
   $("lockBtn").title = creds.token ? "Statuses and notes are shared between your devices. Click to remove the token." : "Add a GitHub token so statuses and notes show on all your devices";
   refresh(); clearInterval(timer); timer = setInterval(refresh, 120000);
 }
 (async function boot(){
   if (!window.crypto || !crypto.subtle) { showUnlock("This page must be opened over https."); return; }
-  const repo = localStorage.getItem("wl.repo") || guessRepo(), token = localStorage.getItem("wl.token") || "";
+  const repo = guessRepo() || localStorage.getItem("wl.repo"), token = localStorage.getItem("wl.token") || "";
   let k = null; try { k = await kv("get", "key"); } catch {}
   if (repo && k) { creds = {repo, token}; key = k; return start(); }
   if (repo) {                                // no setup needed when the data isn't encrypted
     try { const m = await getFile("meta.json", {repo, token});
       if (m && JSON.parse(m.text).plain) { creds = {repo, token}; key = "plain"; localStorage.setItem("wl.repo", repo);
         try { await kv("put", "key", "plain"); } catch {} return start(); }
+      if (m) return showUnlock("", true);
     } catch {}
   }
   showUnlock();

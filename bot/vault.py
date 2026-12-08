@@ -68,12 +68,27 @@ class Vault:
                 self.created = True
             self.key = None
             return
+        meta = None
         if os.path.exists(meta_path):
             with open(meta_path, encoding="utf-8") as f:
                 meta = json.load(f)
-            if meta.get("plain"):
-                raise SystemExit("Saved data has no passphrase. To start using one, delete the 'data' branch "
-                                 "on GitHub (price history starts over), then run the scan again.")
+        if meta and meta.get("plain"):
+            # a passphrase was just set: encrypt the saved files in place, so price history and notes are kept
+            salt = os.urandom(16)
+            self.key = derive_key(passphrase, salt)
+            for name in sorted(os.listdir(folder)):
+                path = os.path.join(folder, name)
+                if name.endswith(".enc") and os.path.isfile(path):
+                    with open(path, encoding="utf-8") as f:
+                        obj = json.load(f)
+                    with open(path, "w", encoding="utf-8") as f:
+                        f.write(seal(self.key, obj))
+            with open(meta_path, "w", encoding="utf-8") as f:
+                json.dump({"v": 1, "kdf": "pbkdf2-sha256", "iter": ITERATIONS, "salt": _b64(salt),
+                           "check": seal(self.key, CHECK_TEXT)}, f)
+            self.created = False
+            return
+        if meta:
             self.key = derive_key(passphrase, _unb64(meta["salt"]), meta["iter"])
             if open_sealed(self.key, meta["check"]) != CHECK_TEXT:
                 raise WrongPassphrase("passphrase check failed")
@@ -93,7 +108,12 @@ class Vault:
             return default
         with open(path, encoding="utf-8") as f:
             text = f.read()
-        return json.loads(text) if self.key is None else open_sealed(self.key, text)
+        if self.key is None:
+            return json.loads(text)
+        obj = json.loads(text)
+        if not (isinstance(obj, dict) and "ct" in obj and "iv" in obj):
+            return obj  # a plain copy from before the passphrase was set (a device saving notes late)
+        return open_sealed(self.key, text)
 
     def save(self, name: str, obj) -> None:
         path = os.path.join(self.folder, name)
