@@ -15,7 +15,6 @@ import urllib.request
 import yaml
 
 import metals
-import phones
 import cards
 import oem
 import sources
@@ -393,9 +392,6 @@ def main():
     mset = {**metals.DEFAULTS, **(s.get("metals") or {})}
     if mset["enabled"]:  # leave room for the gold & silver search and its listing checks
         n_search -= mset["searches_per_scan"] + mset["checks_per_scan"]
-    pset = {**phones.DEFAULTS, **(s.get("phones") or {})}
-    if pset["enabled"]:  # and for broken phones: a search, working + screen prices, listing checks
-        n_search -= pset["searches_per_scan"] + 2 * (pset["markets_per_scan"] + 2) + pset["checks_per_scan"]
     cset = {**cards.DEFAULTS, **(s.get("cards") or {})}
     if cset["enabled"]:  # and for Pokemon slabs & sealed: item searches and listing checks
         n_search -= cset["searches_per_scan"] + cset["checks_per_scan"]
@@ -662,14 +658,7 @@ def main():
     except Exception as e:
         card_out = sorted((state.get("cards") or {}).get("leads", {}).values(), key=lambda l: -l["profit"])
         errors.append(f"Cards: {str(e)[:160]}")
-    # ---- phones with a broken screen: fix and resell
-    phone_alerts, phone_info = [], {}
-    try:
-        phone_out, phone_alerts, phone_info = phones.scan(state, s, now, ebay_tok, state.setdefault("calls", {}), today,
-                                                          errors, {k for k, n in my_notes.items() if n.get("status")})
-    except Exception as e:
-        phone_out = sorted((state.get("phones") or {}).get("leads", {}).values(), key=lambda l: -l["profit"])
-        errors.append(f"Phones: {str(e)[:160]}")
+    state.pop("phones", None)  # the cracked-phones category was retired on 2026-12-08
 
     sent = 0
     try:
@@ -687,14 +676,6 @@ def main():
                     f"\neBay: {l['title'][:90]}{chr(10) + 'Dashboard: ' + dash if dash else ''}")
             notify(topic, f"+{money(l['profit'])}: {l['item']}", body, click=l["url"], dashboard=dash or None,
                    priority="high" if l["profit"] >= 150 else "default", tags="flower_playing_cards,moneybag")
-            sent += 1
-        for l in phone_alerts:
-            body = (f"{money(l['price'])} cracked {l['name']}{' ' + str(l['storage']) + 'GB' if l.get('storage') else ''}"
-                    f" - fixed it sells ~{money(l['value'])}, screen ~{money(l['screen'])}\n"
-                    f"Est. profit {money(l['profit'])} (pay up to {money(l['max_pay'])})\neBay: {l['title'][:90]}"
-                    f"{chr(10) + 'Dashboard: ' + dash if dash else ''}")
-            notify(topic, f"+{money(l['profit'])}: cracked {l['name']}", body, click=l["url"], dashboard=dash or None,
-                   priority="high" if l["profit"] >= 150 else "default", tags="iphone,moneybag")
             sent += 1
         for l in alerts[: s["max_alerts_per_run"]]:
             if l.get("auction"):
@@ -773,7 +754,7 @@ def main():
         "generated": now, "runs": state["runs"], "leads": kept, "models": model_rows,
         "health": health, "errors": errors[:20], "listings_checked": len(listings), "alerts_sent": sent,
         "ebay_calls_today": state.get("calls", {}).get(today, 0), "models_per_scan": n_search,
-        "metals": metal_out, "spot": spot, "phones": phone_out, "phone_info": phone_info,
+        "metals": metal_out, "spot": spot, 
         "cards": card_out, "card_info": card_info,
         "japan": {**s["japan"], "fx": rate, "import_rate": s["import_rate"], "import_fixed": s["import_fixed"]},
         "settings": {k: s[k] for k in ("budget", "min_profit", "resale_shipping", "buy_tax_rate", "min_samples", "ask_to_sale",

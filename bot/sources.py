@@ -181,36 +181,6 @@ def ebay_search_any(token, query, min_price, max_price, limit=200):
     return _parse_summaries(d)
 
 
-EBAY_PHONE_CATEGORY = "9355"  # Cell Phones & Smartphones (whole phones, not parts)
-COND_USED, COND_PARTS = "3000", "7000"
-
-
-def ebay_phone_search(token, query, conditions, min_price, max_price, limit=200):
-    """Newest Buy It Now phones in the given eBay condition ids, sold from the US."""
-    q = urllib.parse.urlencode({
-        "q": query, "category_ids": EBAY_PHONE_CATEGORY,
-        "filter": f"buyingOptions:{{FIXED_PRICE}},price:[{int(min_price)}..{int(max_price)}],priceCurrency:USD,"
-                  f"itemLocationCountry:US,conditionIds:{{{'|'.join(conditions)}}}",
-        "sort": "newlyListed", "limit": str(limit),
-    })
-    d = _request(f"https://api.ebay.com/buy/browse/v1/item_summary/search?{q}",
-                 {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US"})
-    return _parse_summaries(d, keep_parts=True)
-
-
-def ebay_parts_search(token, query, min_price, max_price, limit=100):
-    """Replacement screens (any category, best match), shipped from the US."""
-    q = urllib.parse.urlencode({
-        "q": query,
-        "filter": f"buyingOptions:{{FIXED_PRICE}},price:[{int(min_price)}..{int(max_price)}],priceCurrency:USD,"
-                  "itemLocationCountry:US",
-        "limit": str(limit),
-    })
-    d = _request(f"https://api.ebay.com/buy/browse/v1/item_summary/search?{q}",
-                 {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US"})
-    return _parse_summaries(d, keep_parts=True)
-
-
 def _strip_html(html):
     html = re.sub(r"(?is)<(script|style).*?</\1>", " ", html or "")
     text = re.sub(r"(?s)<[^>]+>", " ", html)
@@ -325,7 +295,7 @@ def ebay_auctions(token, keywords, ends_before_epoch, max_bid, limit=200):
     return out
 
 
-# ---------- shared by the cards, metals and phones passes ----------
+# ---------- shared by the cards and metals passes ----------
 DAY = 86400
 
 

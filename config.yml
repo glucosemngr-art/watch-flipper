@@ -32,12 +32,6 @@ settings:
     enabled: true
     min_profit: 40
     max_price: 1500
-  phones:                # cracked-screen iPhones & Galaxys to fix and resell (Phones tab)
-    enabled: true
-    min_profit: 50
-    max_price: 900
-    ship_out: 12         # shipping the fixed phone to your buyer ($)
-    supplies: 10         # adhesive, tools ($)
   metals:                # gold & silver listed for less than the metal is worth by weight (Metals tab)
     enabled: true
     gold_payout: 0.85    # share of melt value a gold buyer / refiner pays you

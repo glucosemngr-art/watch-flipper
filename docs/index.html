@@ -14,14 +14,14 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>LowBuy</title>
-<meta name="build" content="202612081800">
+<meta name="build" content="202612082000">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
   --bg:#f2f2f7; --card:#fff; --text:#000; --muted:rgba(60,60,67,.6); --line:rgba(60,60,67,.29); --soft:#f2f2f7; --field:rgba(118,118,128,.12);
   --accent:#007aff; --accent-soft:rgba(0,122,255,.12); --good:#248a3d; --good-bg:rgba(52,199,89,.14);
   --warn:#c93400; --warn-bg:rgba(255,149,0,.14); --bad:#d70015; --bad-bg:rgba(255,59,48,.12);
-  --c-watch:#007aff; --c-phone:#af52de; --c-card:#ff3b30; --c-metal:#ff9500;
+  --c-watch:#007aff; --c-card:#ff3b30; --c-metal:#ff9500;
   --radius:18px; --bar:rgba(242,242,247,.8); color-scheme:light;
   --round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 }
@@ -29,7 +29,7 @@
   --bg:#000; --card:#1c1c1e; --text:#fff; --muted:rgba(235,235,245,.6); --line:rgba(84,84,88,.6); --soft:#2c2c2e; --field:rgba(118,118,128,.24);
   --accent:#0a84ff; --accent-soft:rgba(10,132,255,.18); --good:#30d158; --good-bg:rgba(48,209,88,.16);
   --warn:#ff9f0a; --warn-bg:rgba(255,159,10,.16); --bad:#ff453a; --bad-bg:rgba(255,69,58,.16);
-  --c-watch:#0a84ff; --c-phone:#bf5ae2; --c-card:#ff453a; --c-metal:#ff9f0a;
+  --c-watch:#0a84ff; --c-card:#ff453a; --c-metal:#ff9f0a;
   --bar:rgba(0,0,0,.72); color-scheme:dark;
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -109,12 +109,13 @@ header h1 span{color:var(--accent)}
 @media (prefers-color-scheme:dark){.tabs button[aria-selected=true]{background:#636366}}
 .tabs svg{width:24px;height:24px;display:none}
 @media (max-width:720px){
-  .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;width:100%;margin:0;border-radius:0;justify-content:space-around;
-    padding:6px 0 calc(6px + env(safe-area-inset-bottom));background:var(--bar);
-    -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line)}
-  .tabs button{flex:1;flex-direction:column;gap:2px;padding:4px 0;font-size:10.5px;font-weight:500;color:#8e8e93;background:none!important;box-shadow:none!important}
-  .tabs button[aria-selected=true]{color:var(--accent)}
+  .wrap{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+  .tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;
+    width:min(340px,calc(100% - 40px));margin:0;border-radius:99px;justify-content:space-around;padding:6px;
+    background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
+    border:.5px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.08)}
+  .tabs button{flex:1;flex-direction:column;gap:1px;padding:6px 0;border-radius:99px!important;font-size:10.5px;font-weight:500;color:#8e8e93;background:none!important;box-shadow:none!important}
+  .tabs button[aria-selected=true]{color:var(--accent);background:var(--field)!important}
   .tabs svg{display:block}
 }
 
@@ -139,8 +140,8 @@ header h1 span{color:var(--accent)}
 @media (max-width:420px){#feed{grid-template-columns:1fr}}
 .deal{background:var(--card);border-radius:var(--radius);padding:16px;display:grid;gap:14px;position:relative;overflow:hidden}
 .deal.dim{opacity:.55}
-.cat-watch{--cat:var(--c-watch)} .cat-phone{--cat:var(--c-phone)} .cat-card{--cat:var(--c-card)} .cat-metal{--cat:var(--c-metal)}
-.cats .cat-watch i,.cats .cat-phone i,.cats .cat-card i,.cats .cat-metal i{background:var(--cat)}
+.cat-watch{--cat:var(--c-watch)} .cat-card{--cat:var(--c-card)} .cat-metal{--cat:var(--c-metal)}
+.cats .cat-watch i,.cats .cat-card i,.cats .cat-metal i{background:var(--cat)}
 .d-top{display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:start}
 .d-top img,.d-top .noimg{width:76px;height:76px;border-radius:14px;object-fit:cover;background:var(--soft);display:block}
 .d-cat{font-size:12px;font-weight:600;color:var(--cat);text-transform:uppercase;letter-spacing:.02em}
@@ -325,7 +326,7 @@ header h1 span{color:var(--accent)}
   <section id="marketTab" class="hidden">
     <div class="tools">
       <input id="mkSearch" type="search" placeholder="Search prices" aria-label="Search prices">
-      <select id="mkCat" aria-label="Category"><option value="">Everything</option><option value="watch">Watches</option><option value="phone">Phones</option><option value="card">Cards</option><option value="metal">Gold &amp; silver</option></select>
+      <select id="mkCat" aria-label="Category"><option value="">Everything</option><option value="watch">Watches</option><option value="card">Collectibles</option><option value="metal">Gold &amp; silver</option></select>
     </div>
     <div id="marketList"></div>
     <div class="health" id="health"></div>
@@ -727,21 +728,6 @@ function metalDeal(l){
                       l.seller ? ["Seller", sellerLine(l)] : null])}
       <div class="tip">Weigh and test it when it arrives; eBay's Money Back Guarantee covers "not as described".</div>`};
 }
-function phoneDeal(l){
-  const pi = data.phone_info || {};
-  const risk = l.suspicious ? ["bad", "Too cheap: likely locked or not as described"]
-    : l.check === "warn" ? ["warn", l.check_note]
-    : l.lock ? ["warn", l.lock + ": ask for a photo with no iCloud lock + the IMEI"]
-    : ["", (l.check === "ok" ? "No other problems listed. " : "") + "Ask for a photo with no iCloud lock + the IMEI"];
-  return {cat: "phone", label: "Phone", l, risk,
-    sub: `${esc(l.name)}${l.storage ? " · " + gb(l.storage) : ""}${l.condition ? " · " + esc(l.condition) : ""}`,
-    price: l.price, priceLabel: "Price", pay: l.max_pay, payLabel: "Pay up to",
-    details: `${facts([["Fixed, sells for", `${money(l.value)} <span class="tip">${esc(l.basis || "")}</span>`],
-                      ["Screen", `~${money(l.screen)}${l.screen_est ? ' <span class="tip">(typical price)</span>' : ""}`],
-                      ["Fees + shipping", `~${money(l.fees)} · supplies ${money(pi.supplies)}`],
-                      l.seller ? ["Seller", sellerLine(l)] : null])}
-      <a class="btn" href="https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(l.name + " original screen")}" target="_blank" rel="noopener noreferrer">Find a screen ↗</a>`};
-}
 function cardDeal(l){
   const group = l.type === "slab" ? l.group : l.group === "sealed" ? "Sealed" : "Sealed · " + l.group;
   const certUrl = l.cert && String(l.group).startsWith("PSA") ? `https://www.psacard.com/cert/${encodeURIComponent(l.cert)}` : "";
@@ -759,8 +745,7 @@ function cardDeal(l){
       ${certUrl ? `<a class="btn" href="${certUrl}" target="_blank" rel="noopener noreferrer">Look up cert ${esc(l.cert)} ↗</a>` : ""}`};
 }
 function allDeals(){
-  return [...(data.leads || []).map(watchDeal), ...(data.phones || []).map(phoneDeal),
-          ...(data.cards || []).map(cardDeal), ...(data.metals || []).map(metalDeal)];
+  return [...(data.leads || []).map(watchDeal), ...(data.cards || []).map(cardDeal), ...(data.metals || []).map(metalDeal)];
 }
 function dealCard(d){
   const l = d.l, n = notes[l.id] || {}, s = n.status || "new", url = safeUrl(l.url), img = safeUrl(l.image);
@@ -785,12 +770,10 @@ function safety(d){
   let sure;
   if (d.cat === "watch") sure = ((l.speed || {}).score ?? 40) / 5;            // demand: how many sell a week, how fast
   else if (d.cat === "metal") sure = 20;                                      // a gold buyer always pays melt
-  else if (d.cat === "card") sure = Math.min(20, (l.n || 0) / 2);             // how many of that card + grade are listed
-  else { const mk = ((data.phone_info || {}).markets || []).find(r => r.model === l.model);
-         sure = Math.min(20, ((mk || {}).n || 0) / 10) - (l.screen_est ? 4 : 0); }  // working ones listed; screen price a guess
+  else sure = Math.min(20, (l.n || 0) / 2);                                   // collectibles: how many of that item + grade are listed
   return Math.round(check + cushion + Math.max(0, sure));
 }
-const CATS = [["", "All"], ["watch", "Watches"], ["phone", "Phones"], ["card", "Cards"], ["metal", "Metals"]];
+const CATS = [["", "All"], ["watch", "Watches"], ["card", "Collectibles"], ["metal", "Metals"]];
 let dealCat = localStorage.getItem("wl.dealCat") || "", showFlagged = false;
 function renderDeals(){
   const q = $("qSearch").value.trim().toLowerCase(), st = $("qStatus").value, sort = $("qSort").value;
@@ -828,7 +811,7 @@ function payUpTo(sale, feeRate, ship, extra, minProfit){
   return Math.max(0, net / (1 + (st.buy_tax_rate || 0)));
 }
 function marketSections(){
-  const pi = data.phone_info || {}, ci = data.card_info || {}, sp = data.spot || {}, out = [];
+  const ci = data.card_info || {}, sp = data.spot || {}, out = [];
   const order = {hot: 0, steady: 1, learning: 2, slow: 3};
   const watches = [...(data.models || [])].sort((a, b) => !!a.need - !!b.need
     || (order[(a.speed || {}).tier] ?? 2) - (order[(b.speed || {}).tier] ?? 2) || ((b.speed || {}).score || 0) - ((a.speed || {}).score || 0));
@@ -837,10 +820,7 @@ function marketSections(){
     left: `<div class="chips">${m.vintage ? `<span class="chip vint">Vintage</span>` : ""}${m.need ? `<span class="chip warn">needs ${m.need} more prices</span>`
       : m.speed && m.speed.tier !== "learning" ? `<span class="chip ${m.speed.tier === "hot" ? "good" : m.speed.tier === "slow" ? "warn" : ""}">${SPEED_NAME[m.speed.tier]}</span>` : ""}<button class="jp-btn" type="button" data-jp="${esc(m.id)}">🇯🇵${m.max_jpy ? " under " + yen(m.max_jpy) : " Japan"}</button></div>`,
     sale: m.market, pay: m.max_buy}))});
-  if (pi.markets) out.push({cat: "phone", title: "Cracked phones", note: "fixed price · pay up to = cracked", rows: pi.markets.filter(r => r.value).map(r => ({
-    name: r.name, left: `<div class="s">Screen ~${money(r.screen)}${r.screen_est ? " (typical)" : ""} · ${esc(String(r.basis || "").replace(/ \(.*/, ""))}</div>`,
-    sale: r.value, pay: payUpTo(r.value, pi.fee_rate, pi.ship_out, r.screen + pi.supplies, pi.min_profit)}))});
-  if (ci.items) out.push({cat: "card", title: "Pokémon cards", note: "graded + sealed", rows: ci.items.map(r => {
+  if (ci.items) out.push({cat: "card", title: "Collectibles", note: "Pokémon · graded + sealed", rows: ci.items.map(r => {
     const g = (r.groups || []).filter(g => !(parseFloat((g.group.match(/(\d+(?:\.\d)?)$/) || [])[1]) < 8));
     if (!g.length) return null;
     const main = g.find(x => x.group === "PSA 10") || g[0], others = g.filter(x => x !== main);

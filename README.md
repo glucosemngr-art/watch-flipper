@@ -157,7 +157,7 @@ Vintage models (Seiko 6309 Turtle, 6105 Willard, 6139 Pogue, 6138 Bullhead, vint
 
 ## Dashboard
 
-Three tabs. **Deals**: every find (watches, phones, cards, gold & silver) in one feed, best profit first, with category chips at the top. Each card shows price, profit and the most to pay, plus the one thing to check before buying; everything else is under Details. Set a status (Contacted, Bought, Sold, Passed) and filter by it. **Market**: what everything sells for and the most to pay. **Lookup**: identify a watch from photos. Light and dark mode follow your phone.
+Three tabs. **Deals**: every find (watches, collectibles, gold & silver) in one feed, best profit first, with category chips at the top. Each card shows price, profit and the most to pay, plus the one thing to check before buying; everything else is under Details. Set a status (Contacted, Bought, Sold, Passed) and filter by it. **Market**: what everything sells for and the most to pay. **Lookup**: identify a watch from photos. Light and dark mode follow your phone.
 
 ## Gold & silver (Deals → Metals)
 
@@ -165,17 +165,7 @@ Every scan the bot runs one eBay search from a rotating list (14k / 10k / 18k go
 
 Skipped: plated, filled, "gold tone", vermeil, stainless, pearls, beads, watches, "untested", and titles with two different weights. Stones count 20% less metal. Anything under 35% of melt is shown as "too cheap" but never alerted (almost always plated or a wrong weight). The best new deals get their full listing read: if the item specifics say plated/brass the deal is dropped, a lower karat reprices it. Settings: `metals:` in config.yml.
 
-## Cracked phones (Deals → Phones)
-
-Each scan runs one eBay search for new cracked-screen / for-parts iPhones (13-17) and Galaxy S (S22-S26) and keeps
-listings where the screen is the only problem named: iCloud / account locked, blacklisted, won't power on, water,
-board, Face ID, camera and back-glass damage, lots and part-only listings are skipped. Profit = what a working one
-with the same storage sells for (85% of the asking median) minus eBay's 13.25% phone fee, shipping, the price + tax,
-a good OLED / original screen (median eBay price for that model) and supplies. Working and screen prices are looked up
-per model, the best sellers first. The best new finds get their full listing read; anything that mentions another
-problem is marked "read it before buying" and never alerts. Settings: `settings.phones` in config.yml.
-
-## Pokemon cards (Deals → Cards)
+## Collectibles: Pokemon cards (Deals → Collectibles)
 
 Graded slabs and sealed product only. A list of in-demand cards (Moonbreon, the big Charizards, Prismatic Umbreon,
 151 and Prismatic sealed...) lives in `bot/cards.py`; two are searched each scan, the longest-waiting first. Each

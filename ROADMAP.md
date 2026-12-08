@@ -20,8 +20,7 @@ Each phase has a goal to hit before moving on. Each goal is what makes the next 
 - Vintage category (5 models) with originality checklists and a 1.5× profit bar.
 - Japan sourcing: Buyee / ZenMarket / Yahoo / Mercari links, Yahoo sold prices, a yen calculator and "buy under ¥".
 - Gold & silver: eBay listings priced under melt value, with spot price, profit and max pay.
-- Cracked phones: iPhones and Galaxys to fix and resell, with the cost of an original screen counted.
-- Pokémon cards: graded slabs (grade 8+) and sealed product under market.
+- Collectibles: Pokémon cards, graded slabs (grade 8+) and sealed product under market.
 - Lookup: identify a watch from up to 4 photos or keywords and find it cheaper; compare it to the stock photo with a checklist; price a Facebook lot watch by watch (one photo each). All free.
 - Dashboard (LowBuy): 3 tabs. Deals is one feed for every category; Market shows what everything sells for and the most to pay; Lookup identifies a watch. Dark mode, works as a phone app, statuses and notes sync between devices, updates itself.
 
@@ -29,7 +28,7 @@ Each phase has a goal to hit before moving on. Each goal is what makes the next 
 - [ ] First 3 real flips, including one Japan buy
 - [ ] Record each flip's real profit (paid, fees, shipping, sold for). The Flips tab was removed on 2026-12-08, so keep these somewhere: the screenshots are LowBuy's marketing later
 - [x] Gold & silver under melt value: quick small flips to a refiner or local buyer
-- [x] Cracked phones and Pokémon cards added
+- [x] Pokémon cards added (under Collectibles); cracked phones tried and retired 2026-12-08
 
 **Goal:** 10 flips done, real average profit per flip known.
 
