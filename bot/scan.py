@@ -180,6 +180,29 @@ def brand_of(m):
     return m.get("brand") or next((b for b in TWO_WORD_BRANDS if n.startswith(b)), n.split()[0])
 
 
+def model_kw(m):
+    return m.get("kw") or m["match"][0].split()[0]
+
+
+def search_groups(models, sizes, limit, per=6):
+    """Models packed into shared eBay searches, brand by brand: "(spb143,spb147,sbdc101)" finds all three at once.
+    Busy keywords get fewer partners so a search rarely hits eBay's result limit (sizes = listings last seen)."""
+    by_kw = {}
+    for m in sorted(models, key=lambda m: (brand_of(m), m["id"])):
+        by_kw.setdefault(model_kw(m), []).append(m)
+    groups, cur, load = [], [], 0
+    for kw in by_kw:
+        n = sizes.get(kw, 30)
+        if cur and (len(cur) >= per or load + n > limit * 0.75):
+            groups.append(cur)
+            cur, load = [], 0
+        cur.append(kw)
+        load += n
+    if cur:
+        groups.append(cur)
+    return [(g, [m for kw in g for m in by_kw[kw]]) for g in groups]
+
+
 def round_down(x, step=25):
     return int(math.floor(x / step) * step)
 
@@ -361,7 +384,7 @@ def main():
     runs_left = (DAY - pac % DAY) // 600  # scans still to come today, one every 10 minutes
     searched = {}  # model id -> (ids eBay returned, whether the result list was cut off at the limit)
     diag = state.setdefault("diag", {})  # model id -> what its last search returned and what got filtered
-    n_kw = len({m.get("kw") or m["match"][0].split()[0] for m in models})
+    n_kw = len({model_kw(m) for m in models})
     auction_calls = math.ceil(n_kw / 6) if s["auctions"] else 0
     # Spread the free daily eBay calls over the scans left today (keeping a little for detail checks):
     # with more models than that allows, each scan searches the ones that waited longest.
@@ -388,31 +411,43 @@ def main():
                 tok = ebay_tok = sources.ebay_token(env("EBAY_APP_ID"), env("EBAY_CERT_ID"))
                 failed = 0
                 searched_at = state.setdefault("searched_at", {})
-                for m in sorted(models, key=lambda m: searched_at.get(m["id"], 0))[:n_search]:
-                    d = diag.setdefault(m["id"], {})
+                sizes = state.setdefault("kw_size", {})
+                groups = search_groups(models, sizes, s["ebay_results_per_model"])
+                for kws, gms in sorted(groups, key=lambda g: min(searched_at.get(m["id"], 0) for m in g[1]))[:n_search]:
+                    calls[today] = calls.get(today, 0) + 1
                     try:
-                        found = sources.ebay_search(tok, m, s["ebay_results_per_model"], s["international"])
-                        searched_at[m["id"]] = now
-                        d.update(t=now, hits=len(found), junk=0, other=0, kept=0, abroad=0)
-                        searched[m["id"]] = ({it["id"] for it in found}, len(found) >= s["ebay_results_per_model"],
-                                             {(it["title"], it["price"]) for it in found})
-                        for it in found:
-                            if sources.excluded(it["title"], exclude):
-                                d["junk"] += 1
-                                continue
-                            if not sources.is_model(it["title"], m):
-                                d["other"] += 1
-                                continue
-                            it["model"] = m["id"]
-                            d["kept"] += 1
-                            d["abroad"] += it.get("country") not in (None, "", "US")
-                            listings.append(it)
+                        q = {"query": "(" + ",".join(kws) + ")", "min_price": min(m.get("min_price", 500) for m in gms)}
+                        found = sources.ebay_search(tok, q, s["ebay_results_per_model"], s["international"])
                     except sources.SourceError as e:
                         failed += 1
-                        errors.append(f"eBay {m['id']}: {e}")
-                    calls[today] = calls.get(today, 0) + 1
+                        errors.append(f"eBay {'/'.join(kws)}: {e}")
+                        continue
+                    cut = len(found) >= s["ebay_results_per_model"]  # only the newest came back: no "sold" guesses
+                    mine = {m["id"]: (set(), set()) for m in gms}
+                    for m in gms:
+                        searched_at[m["id"]] = now
+                        diag[m["id"]] = {"t": now, "hits": 0, "junk": 0, "other": 0, "kept": 0, "abroad": 0}
+                    for it in found:
+                        m = next((m for m in gms if sources.is_model(it["title"], m)), None)
+                        if not m or it["price"] < m.get("min_price", 500):
+                            continue
+                        d = diag[m["id"]]
+                        d["hits"] += 1
+                        mine[m["id"]][0].add(it["id"])
+                        mine[m["id"]][1].add((it["title"], it["price"]))
+                        if sources.excluded(it["title"], exclude):
+                            d["junk"] += 1
+                            continue
+                        d["kept"] += 1
+                        d["abroad"] += it.get("country") not in (None, "", "US")
+                        listings.append({**it, "model": m["id"]})
+                    for m in gms:
+                        searched[m["id"]] = (mine[m["id"]][0], cut, mine[m["id"]][1])
+                    for kw in kws:  # how busy each keyword is decides how many share a search next time
+                        n = sum(diag[m["id"]]["hits"] for m in gms if model_kw(m) == kw)
+                        sizes[kw] = n * (2 if cut else 1) + 5
                 if s["auctions"]:
-                    kws = list(dict.fromkeys(m.get("kw") or m["match"][0].split()[0] for m in models))
+                    kws = list(dict.fromkeys(model_kw(m) for m in models))
                     ends_before = now + s["auction_window_min"] * 60
                     for i in range(0, len(kws), 6):  # a few models per search keeps eBay usage low
                         try:
