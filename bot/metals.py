@@ -29,7 +29,9 @@ DEFAULTS = {
     "keep_days": 10,
     "queries": ["14k gold grams", "10k gold grams", "18k gold grams", "gold scrap lot", "14k gold scrap",
                 "22k gold", "sterling silver grams", "sterling silver scrap lot", "925 silver lot grams",
-                "90% silver coins face value", "sterling silver flatware", "999 fine silver"],
+                "90% silver coins face value", "sterling silver flatware", "999 fine silver",
+                "1 oz gold bar", "american gold eagle 1 oz", "gold maple leaf 1 oz", "10 oz silver bar",
+                "100 oz silver bar"],
 }
 
 KARAT = {"24": .999, "22": .9167, "21": .875, "18": .75, "14": .585, "10": .417, "9": .375}
@@ -65,7 +67,10 @@ FAKE_RX = re.compile(
 MIXED_RX = re.compile(r"\bsilver\b|\bsterling\b|\b925\b|\bsteel\b|\btwo[\s-]*tone\b|\bwith gold\b", re.I)
 STONE_RX = re.compile(r"diamond|ruby|sapphire|emerald|\bcz\b|cubic|zirconia|\bgems?\b|gemstone|\bstones?\b|opal|garnet|"
                       r"topaz|amethyst|aquamarine|peridot|tanzanite|citrine|moissanite", re.I)
-PARSER_V = 4  # bump when parse() changes: saved deals get re-read from their titles
+# gold bars and government coins name their fineness, not a karat
+GOLD_BULLION_RX = re.compile(r"\.?9999|\bfine gold\b|\bgold (?:bar|round|ingot|bullion)\b|"
+                             r"\b(?:eagle|maple ?leaf|krugerrand|buffalo|philharmonic|britannia|kangaroo)\b", re.I)
+PARSER_V = 5  # bump when parse() changes: saved deals get re-read from their titles
 WEIGHT_RX = re.compile(r"(?<![\d.,])(?:(\d+)\s*/\s*(\d+)|(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+))\s*(kgs?|kilos?|grams?|gms?|grs?|g|dwt|ozt|troy\s*oz|"
                        r"t\.?\s*oz|oz\.?\s*t|ounces?|oz)\b\.?", re.I)
 TOTAL_RX = re.compile(r"(?:total|tw|t\.w\.|lot|weighs?|weight)\W{0,3}\s*$", re.I)
@@ -97,6 +102,8 @@ def parse(text):
     golds = [KARAT[m.group(1)] for m in KARAT_RX.finditer(t)]
     if re.search(r"\bgold\b", t, re.I):
         golds += [GOLD_STAMP[m.group(1)] for m in STAMP_RX.finditer(t)]
+        if not golds and GOLD_BULLION_RX.search(t):
+            golds = [.999]
     silvers = [p for rx, p in SILVER_RX if rx.search(t)]
     if golds and MIXED_RX.search(t):
         return None
@@ -106,7 +113,7 @@ def parse(text):
     purity = min(golds or silvers)  # several karats in one lot: count it all at the lowest
     label = (f"{round(purity * 24)}k gold" if metal == "gold" and purity < .99 else "24k gold" if metal == "gold"
              else "sterling" if purity == .925 else "fine silver" if purity == .999 else f"{round(purity * 100)}% silver")
-    bullion = bool(BULLION_RX.search(t))
+    bullion = bool(BULLION_RX.search(t) or FINE_COIN_RX.search(t))
 
     pure_g = None
     face = FACE_RX.search(t)

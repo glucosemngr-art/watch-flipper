@@ -49,7 +49,8 @@ and the dashboard's Sync devices screen (step 8).
   95% of those instead. Probable sales include some listings the seller ended, so they aren't true sold prices.
 - Profit = sells for − eBay's watch fees (15% up to $1,000, 6.5% above, + $0.40, charged on the total incl. the
   buyer's ~7% sales tax) − $30 shipping − asking price − 6% Michigan sales tax on your buy. Only watches under
-  your $1,400 budget with at least $100 profit are kept. Change any of this in `config.yml`.
+  watches up to $150,000 with at least $100 and 8% profit are kept; your phone only buzzes for deals under $5,000
+  (alert_budget). Luxury models (Rolex, Omega, AP, Patek, Cartier...) are at the end of the list. Change any of this in `config.yml`.
 - eBay allows 5,000 calls a day (reset at midnight Pacific). Detail lookups for the OEM check only use calls
   that today's remaining scans won't need.
 - **Timing**: GitHub skips many scheduled runs, so each run scans every 10 minutes for ~5.5 hours and then starts the next run itself. An hourly schedule restarts the chain if it ever breaks. Starting the workflow by hand replaces the running loop.

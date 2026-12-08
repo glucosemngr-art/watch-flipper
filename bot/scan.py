@@ -231,6 +231,7 @@ def evaluate(listing, model, market, s):
     bar = s["min_profit"] * (s["slow_profit_x"] if sp.get("tier") == "slow" else 1)
     if model.get("vintage"):  # vintage: condition and originality vary a lot, so ask for more room
         bar *= s["vintage_profit_x"]
+    bar = max(bar, price * s["min_margin"])  # big-ticket watches need a margin, not just a dollar amount
     if profit < bar or price < sale * floor:
         return None
     max_buy = min((net - s["min_profit"] - fixed) / (1 + tax), s["budget"])
@@ -330,7 +331,7 @@ def money(x):
 
 DEFAULTS = {
     "speed_min_sales": 4, "hot_score": 80, "steady_score": 55, "slow_profit_x": 2, "alert_speeds": ["hot", "steady", "learning"],
-    "budget": 1400, "buy_tax_rate": 0.06, "auctions": True, "auction_window_min": 30, "min_profit": 100, "resale_shipping": 30,
+    "budget": 150000, "alert_budget": 5000, "min_margin": 0.08, "buy_tax_rate": 0.06, "auctions": True, "auction_window_min": 30, "min_profit": 100, "resale_shipping": 30,
     "fee_tiers": [[1000, 0.15], [7500, 0.065], [None, 0.03]], "per_order_fee": 0.40, "resale_tax_rate": 0.07,
     "min_sold": 5, "sold_to_sale": 0.95, "daily_call_limit": 5000, "min_samples": 8, "lookback_days": 60,
     "ask_to_sale": 0.85, "too_good_floor": 0.45, "opening_ratio": 0.88, "max_alerts_per_run": 8,
@@ -555,7 +556,8 @@ def main():
             continue
         lead["found"] = now
         lead["quiet"] = (m["id"] not in seeded  # found while a model was still warming up: no push
-                         or (lead.get("speed") or {}).get("tier", "learning") not in s["alert_speeds"])
+                         or (lead.get("speed") or {}).get("tier", "learning") not in s["alert_speeds"]
+                         or lead["price"] > s["alert_budget"])  # over what you can spend today: dashboard only
         leads[lead["id"]] = lead
         if not lead["quiet"]:
             alerts.append(lead)

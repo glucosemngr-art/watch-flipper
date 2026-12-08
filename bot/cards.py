@@ -58,6 +58,14 @@ DEFAULTS = {
         ["Brilliant Stars booster box", "brilliant stars booster box sealed", ["brilliant stars", "booster box"], "sealed"],
         ["Crown Zenith ETB", "crown zenith elite trainer box sealed", ["crown zenith", "elite trainer|etb"], "sealed"],
         ["Hidden Fates ETB", "hidden fates elite trainer box sealed", ["hidden fates", "elite trainer|etb"], "sealed"],
+        # grails: vintage and gold stars, four and five figures graded
+        ["Lugia 1st Edition 9/111 (Neo Genesis)", "lugia 1st edition neo genesis 9/111 psa", ["lugia", "9/111", "1st"], "slab"],
+        ["Shining Charizard 107/105 (Neo Destiny)", "shining charizard 107/105 psa", ["shining charizard", "107"], "slab"],
+        ["Charizard Gold Star 100/100 (Dragon Frontiers)", "charizard gold star dragon frontiers psa", ["charizard", "gold star|star"], "slab"],
+        ["Umbreon Gold Star 17/17 (POP Series 5)", "umbreon gold star pop 5 psa", ["umbreon", "gold star|star", "17"], "slab"],
+        ["Rayquaza Gold Star 107/107 (Deoxys)", "rayquaza gold star deoxys psa", ["rayquaza", "gold star|star", "107"], "slab"],
+        ["Blastoise holo 2/102 (Base Set)", "blastoise base set 2/102 psa", ["blastoise", "2/102"], "slab"],
+        ["Venusaur holo 15/102 (Base Set)", "venusaur base set 15/102 psa", ["venusaur", "15/102"], "slab"],
     ],
 }
 
