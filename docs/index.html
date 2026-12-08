@@ -7,13 +7,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Watch Leads">
+<meta name="apple-mobile-web-app-title" content="LowBuy">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>Watch Leads</title>
-<meta name="build" content="202612072300">
+<title>LowBuy</title>
+<meta name="build" content="202612080100">
 <style>
 :root{
   --bg:#f6f4ef; --card:#fff; --text:#1c1d21; --muted:#6b6f78; --line:#e7e3da; --soft:#f1eee7;
@@ -231,8 +231,9 @@ th,td{border-bottom:.5px solid var(--line)}
 .mt-spot b{font-size:17px;color:var(--text);font-variant-numeric:tabular-nums;margin-right:2px}
 .mt-spot .au{color:#a07a00} .mt-spot .ag{color:#6b7280}
 .mt-f{grid-template-columns:repeat(3,auto);justify-content:start}
-#metalList,#phoneList{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
-@media (max-width:640px){#metalList,#phoneList{grid-template-columns:1fr}}
+#metalList,#phoneList,#cardList{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+@media (max-width:640px){#metalList,#phoneList,#cardList{grid-template-columns:1fr}}
+.chip.slab{background:#fde8e8;color:#b42318} .chip.sealed{background:#e7f6ec;color:#11683a}
 .chip.iphone{background:#e8f0fe;color:#1a56c4} .chip.galaxy{background:#ede9fe;color:#5b21b6}
 .ph-models{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
 .ph-models td{padding:4px 6px;border-top:1px solid var(--line,#e5e7eb);font-variant-numeric:tabular-nums}
@@ -290,7 +291,7 @@ th,td{border-bottom:.5px solid var(--line)}
 
 <section id="unlock" class="hidden">
   <form id="unlockForm" autocomplete="on">
-    <h1>Watch Leads</h1>
+    <h1>LowBuy</h1>
     <p>Connect this device once. The GitHub token lets it load your leads and save statuses and notes.</p>
     <label>GitHub repo
       <input id="fRepo" name="repo" placeholder="yourname/watch-flipper" required autocapitalize="off" spellcheck="false">
@@ -308,7 +309,7 @@ th,td{border-bottom:.5px solid var(--line)}
 
 <div id="app" class="wrap hidden">
   <header>
-    <h1>Watch <span>Leads</span></h1>
+    <h1>Low<span>Buy</span></h1>
     <span class="sub" id="lastScan"></span>
     <span class="sync" id="sync"></span>
     <button class="btn" id="refreshBtn" title="Refresh now">Refresh</button>
@@ -319,6 +320,7 @@ th,td{border-bottom:.5px solid var(--line)}
     <button role="tab" aria-selected="true" data-tab="leadsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 9v3l2 1.5M9.5 3h5M9.5 21h5"/></svg><span>Leads</span></button>
     <button role="tab" aria-selected="false" data-tab="metalsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg><span>Metals</span></button>
     <button role="tab" aria-selected="false" data-tab="phonesTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2M9 7l3 3-2 2 4 3"/></svg><span>Phones</span></button>
+    <button role="tab" aria-selected="false" data-tab="cardsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M8.5 12h7"/></svg><span>Cards</span></button>
     <button role="tab" aria-selected="false" data-tab="flipsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Flips</span></button>
     <button role="tab" aria-selected="false" data-tab="marketTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><span>Market</span></button>
     <button role="tab" aria-selected="false" data-tab="lookupTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/></svg><span>Lookup</span></button>
@@ -373,6 +375,16 @@ th,td{border-bottom:.5px solid var(--line)}
     </div>
     <div id="phoneList"></div>
     <div class="health" id="phHow"></div>
+  </section>
+
+  <section id="cardsTab" class="hidden">
+    <div class="filters mt-f">
+      <select id="cdType" aria-label="Type"><option value="">Slabs + sealed</option><option value="slab">Graded slabs</option><option value="sealed">Sealed</option></select>
+      <select id="cdSort" aria-label="Sort"><option value="profit">Highest profit</option><option value="pct">Lowest % of market</option><option value="new">Newest first</option></select>
+      <select id="cdStatus" aria-label="Status"><option value="open">Open</option><option value="all">All</option></select>
+    </div>
+    <div id="cardList"></div>
+    <div class="health" id="cdHow"></div>
   </section>
 
   <section id="marketTab" class="hidden">
@@ -623,9 +635,9 @@ function render(){
   if (!data) return;
   // don't redraw under someone's fingers; draw when they leave the field
   const a = document.activeElement;
-  if (a && a.closest && ((a.closest("#leads") || a.closest("#metalList") || a.closest("#phoneList")) && (a.tagName === "TEXTAREA" || a.tagName === "SELECT") || a.closest("#flipList") && a.tagName === "INPUT")) { renderQueued = true; return; }
+  if (a && a.closest && ((a.closest("#leads") || a.closest("#metalList") || a.closest("#phoneList") || a.closest("#cardList")) && (a.tagName === "TEXTAREA" || a.tagName === "SELECT") || a.closest("#flipList") && a.tagName === "INPUT")) { renderQueued = true; return; }
   renderQueued = false;
-  renderHeader(); renderStats(); renderLeads(); renderMetals(); renderPhones(); renderMarket(); renderFlips();
+  renderHeader(); renderStats(); renderLeads(); renderMetals(); renderPhones(); renderCards(); renderMarket(); renderFlips();
 }
 function renderHeader(){
   $("lastScan").textContent = data.generated ? `Last scan ${ago(data.generated)}` : "Waiting for first scan";
@@ -883,6 +895,43 @@ function renderPhones(){
     ${rows ? `<details><summary><span class="k">Models tracked (fixed price, screen, working ones listed)</span></summary><table class="ph-models"><tr><td></td><td>Fixed</td><td>Screen</td><td>Listed</td></tr>${rows}</table><div class="x">* no good screens found on eBay yet: a typical price is used.</div></details>` : ""}` : "";
 }
 
+/* ---------- Cards: Pokemon graded slabs and sealed product under market ---------- */
+function cardCard(l){
+  const n = notes[l.id] || {}, s = n.status || "new", url = safeUrl(l.url), img = safeUrl(l.image);
+  const chk = l.check === "ok" ? `<span class="chip good">Listing checks out</span>` : l.check === "warn" ? `<span class="chip warn">${esc(l.check_note)}</span>` : "";
+  return `<article class="lead ${s === "passed" ? "passed" : ""}" data-id="${esc(l.id)}">
+    <div class="top">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg"></div>`}
+      <div><h3>${esc(l.title)}</h3>
+      <div class="meta">${esc(l.item)} · found ${ago(l.found)}</div></div></div>
+    <div class="nums">
+      <div>Price<b>${money(l.price)}</b></div>
+      <div>Sells for<b>${money(l.market)}</b></div>
+      <div class="profit">Profit<b>${money(l.profit)}</b></div>
+      <div>Max pay<b>${money(l.max_pay)}</b></div></div>
+    <div class="chips"><span class="chip ${l.type}">${esc(l.type === "slab" ? l.group : l.group === "sealed" ? "Sealed" : "Sealed · " + l.group)}</span>
+      <span class="chip">${pct(l.pct_of_market)} of market</span>
+      ${l.suspicious ? `<span class="chip bad">Too cheap: likely fake or a typo</span>` : ""}${chk}
+      ${l.cert ? (l.group.startsWith("PSA") ? `<a class="chip" href="https://www.psacard.com/cert/${encodeURIComponent(l.cert)}" target="_blank" rel="noopener noreferrer">Cert ${esc(l.cert)}</a>` : `<span class="chip">Cert ${esc(l.cert)}</span>`) : ""}</div>
+    ${FLIP.has(s) ? `<div class="meta" style="color:var(--good)">Tracked in Flips.</div>` : ""}
+    <div class="row">${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open on eBay</a>` : ""}
+      <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}</select></div>
+    <div class="meta">Market from ${l.n} listed (median ${money(l.ask_median)}) · eBay fees + shipping ~${money(l.fees)}${l.seller ? " · seller " + esc(l.seller) : ""}${l.seller_score != null ? ` (${esc(l.seller_score)})` : ""}</div>
+  </article>`;
+}
+function renderCards(){
+  const ci = data.card_info || {}, all = data.cards || [];
+  const type = $("cdType").value, st = $("cdStatus").value, sort = $("cdSort").value;
+  let list = all.filter(l => (!type || l.type === type) && (st === "all" || OPEN.has(statusOf(l))));
+  const by = sort === "pct" ? (a, b) => a.pct_of_market - b.pct_of_market : sort === "new" ? (a, b) => b.found - a.found : (a, b) => b.profit - a.profit;
+  list.sort((a, b) => !!a.suspicious - !!b.suspicious || by(a, b));
+  $("cardList").innerHTML = list.length ? list.map(cardCard).join("")
+    : `<div class="empty">${all.length ? "Nothing matches." : ci.enabled === false ? "Cards is off in config.yml." : `No slabs or sealed product under market yet. The bot checks ${ci.tracked || "the"} tracked cards and boxes in turn and alerts you when one lists low.`}</div>`;
+  const rows = (ci.items || []).map(r => `<tr><td>${esc(r.item)}</td><td>${r.groups.map(g => `${esc(g.group === "sealed" ? "" : g.group + " ")}${money(g.market)} <span style="color:var(--muted)">(${g.n})</span>`).join("<br>") || "–"}</td></tr>`).join("");
+  $("cdHow").innerHTML = ci.items ? `<div>Each card is priced against listings of the same card in the same grade (PSA 10 vs PSA 10, CGC Pristine separate); sealed against the same sealed product. Sells for = ${pct(ci.ask_to_sale)} of the median asking price. Profit = that minus eBay's ${pct(ci.fee_rate)} fee, shipping (${money(ci.ship_slab)} slab, ${money(ci.ship_sealed)} sealed), the price and ${pct((data.settings || {}).buy_tax_rate)} tax. Deals need ${money(ci.min_profit)}+. Skipped: proxies, customs, fakes, non-English, lots, raw cards, opened, resealed or empty boxes.</div>
+    <div>Before paying: check the cert number on PSA / CGC / BGS's site matches the card and grade in the photos, and for sealed, that the shrink wrap is factory (Pokémon logo seams on ETBs and booster boxes).</div>
+    ${rows ? `<details><summary><span class="k">Tracked (sells for, listings)</span></summary><table class="ph-models">${rows}</table></details>` : ""}` : "";
+}
+
 /* ---------- Flips: what you bought, what it sold for, real profit ---------- */
 function ebayFee(sale){
   const st = data.settings || {};
@@ -901,8 +950,9 @@ function flipNums(n){
   const st = data.settings || {}, sold = n.status === "sold" && n.sold_for > 0;
   const metal = n.kind === "metal";  // gold/silver go to a refiner or local buyer: no eBay fees, insured shipping
   const phone = n.kind === "phone", pi = data.phone_info || {};  // phones: eBay's cell phone fee and phone shipping
-  const fees = n.fees ?? (sold ? (metal ? 0 : phone ? n.sold_for * (1 + (st.resale_tax_rate || 0)) * (pi.fee_rate ?? 0.1325) + 0.4 : ebayFee(n.sold_for)) : null);
-  const ship = n.ship ?? (metal ? ((data.spot || {}).sell_cost ?? 15) : phone ? (pi.ship_out ?? 12) : (st.resale_shipping || 0));
+  const card = n.kind === "card", ci = data.card_info || {};     // cards: eBay's trading card fee, mailer or box
+  const fees = n.fees ?? (sold ? (metal ? 0 : phone || card ? n.sold_for * (1 + (st.resale_tax_rate || 0)) * ((phone ? pi.fee_rate : ci.fee_rate) ?? 0.1325) + 0.4 : ebayFee(n.sold_for)) : null);
+  const ship = n.ship ?? (metal ? ((data.spot || {}).sell_cost ?? 15) : phone ? (pi.ship_out ?? 12) : card ? ((n.card_type === "sealed" ? ci.ship_sealed : ci.ship_slab) ?? 6) : (st.resale_shipping || 0));
   const profit = sold ? n.sold_for - fees - ship - (n.other || 0) - (n.paid || 0) : null;
   const days = sold && n.bought_at ? Math.max(0, Math.round(((n.sold_at || n.bought_at) - n.bought_at) / 86400)) : null;
   return {sold, fees, ship, profit, days};
@@ -911,6 +961,8 @@ function snapshot(l){   // what we keep about a lead once you buy it (the lead i
   const st = data.settings || {};
   if (l.kind === "metal") return {kind: "metal", bought_at: Math.floor(Date.now() / 1000), paid: Math.round(l.price * (1 + (st.buy_tax_rate || 0))),
     title: l.title, model_name: `${l.label} · ${l.grams} g`, url: l.url, image: l.image, est_profit: Math.round(l.profit), est_sale: Math.round(l.you_get)};
+  if (l.kind === "card") return {kind: "card", card_type: l.type, bought_at: Math.floor(Date.now() / 1000), paid: Math.round(l.price * (1 + (st.buy_tax_rate || 0))),
+    title: l.title, model_name: l.item + (l.type === "slab" ? " · " + l.group : ""), url: l.url, image: l.image, est_profit: Math.round(l.profit), est_sale: Math.round(l.market)};
   if (l.kind === "phone") return {kind: "phone", bought_at: Math.floor(Date.now() / 1000), paid: Math.round(l.price * (1 + (st.buy_tax_rate || 0))),
     other: Math.round((l.screen || 0) + ((data.phone_info || {}).supplies || 0)),  // the screen + supplies (edit in Flips)
     title: l.title, model_name: l.name + (l.storage ? ` ${l.storage}GB` : ""), url: l.url, image: l.image, est_profit: Math.round(l.profit), est_sale: Math.round(l.value)};
@@ -920,7 +972,7 @@ function snapshot(l){   // what we keep about a lead once you buy it (the lead i
 }
 function renderFlips(){
   const items = Object.entries(notes).filter(([, n]) => FLIP.has(n.status))
-    .map(([id, n]) => ({id, n, l: (data.leads || []).find(x => x.id === id) || (data.metals || []).find(x => x.id === id) || (data.phones || []).find(x => x.id === id) || {}}))
+    .map(([id, n]) => ({id, n, l: (data.leads || []).find(x => x.id === id) || (data.metals || []).find(x => x.id === id) || (data.phones || []).find(x => x.id === id) || (data.cards || []).find(x => x.id === id) || {}}))
     .sort((a, b) => (a.n.status === "sold") - (b.n.status === "sold") || (b.n.bought_at || 0) - (a.n.bought_at || 0));
   const sold = items.filter(x => x.n.status === "sold" && x.n.sold_for > 0).map(x => ({...x, f: flipNums(x.n)}));
   const holding = items.filter(x => x.n.status === "bought");
@@ -1079,17 +1131,17 @@ $("leads").addEventListener("input", e => {
   const card = e.target.closest(".lead");
   if (card && e.target.dataset.act === "note") edit(card.dataset.id, {note: e.target.value});
 });
-for (const list of ["metalList", "phoneList"]) $(list).addEventListener("change", e => {
+for (const list of ["metalList", "phoneList", "cardList"]) $(list).addEventListener("change", e => {
   const card = e.target.closest(".lead"); if (!card || e.target.dataset.act !== "status") return;
-  const id = card.dataset.id, v = e.target.value, n = notes[id] || {}, l = [...(data.metals || []), ...(data.phones || [])].find(x => x.id === id);
+  const id = card.dataset.id, v = e.target.value, n = notes[id] || {}, l = [...(data.metals || []), ...(data.phones || []), ...(data.cards || [])].find(x => x.id === id);
   const patch = {status: v};
   if (FLIP.has(v) && !n.bought_at && l) Object.assign(patch, snapshot(l));
   if (v === "sold" && !n.sold_at) patch.sold_at = Math.floor(Date.now() / 1000);
   edit(id, patch); e.target.blur(); render();
 });
-for (const list of ["metalList", "phoneList"]) $(list).addEventListener("focusout", () => setTimeout(() => { if (renderQueued) render(); }, 0));
-for (const id of ["phBrand", "phSort", "phStatus"]) {
-  $(id).addEventListener("input", () => { localStorage.setItem("wl." + id, $(id).value); renderPhones(); });
+for (const list of ["metalList", "phoneList", "cardList"]) $(list).addEventListener("focusout", () => setTimeout(() => { if (renderQueued) render(); }, 0));
+for (const id of ["phBrand", "phSort", "phStatus", "cdType", "cdSort", "cdStatus"]) {
+  $(id).addEventListener("input", () => { localStorage.setItem("wl." + id, $(id).value); renderPhones(); renderCards(); });
   if (localStorage.getItem("wl." + id)) $(id).value = localStorage.getItem("wl." + id);
 }
 for (const id of ["mtMetal", "mtSort", "mtStatus"]) {

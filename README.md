@@ -1,4 +1,4 @@
-# Watch Flipper
+# LowBuy
 
 Finds watches listed under market price on eBay (Buy It Now, plus auctions in their last 30 minutes), alerts your phone,
 and keeps every lead in a dashboard you can use from your phone or computer.
@@ -174,3 +174,13 @@ with the same storage sells for (85% of the asking median) minus eBay's 13.25% p
 a good OLED / original screen (median eBay price for that model) and supplies. Working and screen prices are looked up
 per model, the best sellers first. The best new finds get their full listing read; anything that mentions another
 problem is marked "read it before buying" and never alerts. Settings: `settings.phones` in config.yml.
+
+## Pokemon cards (Cards tab)
+
+Graded slabs and sealed product only. A list of in-demand cards (Moonbreon, the big Charizards, Prismatic Umbreon,
+151 and Prismatic sealed...) lives in `bot/cards.py`; two are searched each scan, the longest-waiting first. Each
+listing is grouped by exactly what it is (PSA 10, BGS 9.5, CGC Pristine 10, sealed, Pokemon Center sealed) and priced
+against the median asking price of its own group (x 0.85), minus eBay's 13.25% trading-card fee, shipping, the price
+and tax. Proxies, customs, fakes, non-English, lots, raw cards and opened / resealed / empty boxes are skipped; under
+40% of market is shown but never alerted. The best new finds get their listing read (grade in item specifics, cert
+number, "resealed" in the description). Settings: `settings.cards` in config.yml.

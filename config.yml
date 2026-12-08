@@ -28,6 +28,10 @@ settings:
     domestic_ship_jpy: 1200  # seller -> proxy warehouse in Japan
     intl_ship_usd: 60    # EMS / FedEx / DHL to you
   vintage_profit_x: 1.5  # vintage models need 1.5x min_profit (condition and originality vary a lot)
+  cards:                 # Pokemon graded slabs + sealed product under market (Cards tab; the card list is in bot/cards.py)
+    enabled: true
+    min_profit: 40
+    max_price: 1500
   phones:                # cracked-screen iPhones & Galaxys to fix and resell (Phones tab)
     enabled: true
     min_profit: 50

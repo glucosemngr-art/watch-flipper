@@ -16,6 +16,7 @@ import yaml
 
 import metals
 import phones
+import cards
 import oem
 import sources
 from vault import Vault
@@ -345,7 +346,7 @@ def main():
 
     if a.test_alert:
         try:
-            notify(topic, "Watch Flipper is connected",
+            notify(topic, "LowBuy is connected",
                    "Test alert: your phone will get deals here." + (f"\nDashboard: {dash}" if dash else ""),
                    click=dash or None, dashboard=dash or None, tags="white_check_mark")
             health["ntfy"] = "ok"
@@ -372,6 +373,9 @@ def main():
     pset = {**phones.DEFAULTS, **(s.get("phones") or {})}
     if pset["enabled"]:  # and for broken phones: a search, working + screen prices, listing checks
         n_search -= pset["searches_per_scan"] + 2 * (pset["markets_per_scan"] + 2) + pset["checks_per_scan"]
+    cset = {**cards.DEFAULTS, **(s.get("cards") or {})}
+    if cset["enabled"]:  # and for Pokemon slabs & sealed: item searches and listing checks
+        n_search -= cset["searches_per_scan"] + cset["checks_per_scan"]
     n_search = max(1, min(len(models), n_search))
     if a.mock:
         with open(a.mock, encoding="utf-8") as f:
@@ -615,6 +619,14 @@ def main():
     except Exception as e:
         metal_out = sorted((state.get("metals") or {}).get("leads", {}).values(), key=lambda l: -l["profit"])
         errors.append(f"Gold/silver: {str(e)[:160]}")
+    # ---- Pokemon cards: graded slabs and sealed product under market
+    card_alerts, card_info = [], {}
+    try:
+        card_out, card_alerts, card_info = cards.scan(state, s, now, ebay_tok, state.setdefault("calls", {}), today,
+                                                      errors, {k for k, n in my_notes.items() if n.get("status")})
+    except Exception as e:
+        card_out = sorted((state.get("cards") or {}).get("leads", {}).values(), key=lambda l: -l["profit"])
+        errors.append(f"Cards: {str(e)[:160]}")
     # ---- phones with a broken screen: fix and resell
     phone_alerts, phone_info = [], {}
     try:
@@ -633,6 +645,13 @@ def main():
                     f"{chr(10) + 'Dashboard: ' + dash if dash else ''}")
             notify(topic, f"+{money(l['profit'])}: {l['label']} under melt", body, click=l["url"], dashboard=dash or None,
                    priority="high" if l["profit"] >= 150 else "default", tags="coin,moneybag")
+            sent += 1
+        for l in card_alerts:
+            body = (f"{money(l['price'])} for {l['item']} ({l['group'] if l['type'] == 'slab' else 'sealed'})"
+                    f" - sells ~{money(l['market'])}\nEst. profit {money(l['profit'])} (pay up to {money(l['max_pay'])})"
+                    f"\neBay: {l['title'][:90]}{chr(10) + 'Dashboard: ' + dash if dash else ''}")
+            notify(topic, f"+{money(l['profit'])}: {l['item']}", body, click=l["url"], dashboard=dash or None,
+                   priority="high" if l["profit"] >= 150 else "default", tags="flower_playing_cards,moneybag")
             sent += 1
         for l in phone_alerts:
             body = (f"{money(l['price'])} cracked {l['name']}{' ' + str(l['storage']) + 'GB' if l.get('storage') else ''}"
@@ -720,6 +739,7 @@ def main():
         "health": health, "errors": errors[:20], "listings_checked": len(listings), "alerts_sent": sent,
         "ebay_calls_today": state.get("calls", {}).get(today, 0), "models_per_scan": n_search,
         "metals": metal_out, "spot": spot, "phones": phone_out, "phone_info": phone_info,
+        "cards": card_out, "card_info": card_info,
         "japan": {**s["japan"], "fx": rate, "import_rate": s["import_rate"], "import_fixed": s["import_fixed"]},
         "settings": {k: s[k] for k in ("budget", "min_profit", "resale_shipping", "buy_tax_rate", "min_samples", "ask_to_sale",
                                        "min_sold", "sold_to_sale", "resale_tax_rate", "import_rate", "slow_profit_x",

@@ -1,6 +1,6 @@
 {
-  "name": "Watch Leads",
-  "short_name": "Watch Leads",
+  "name": "LowBuy",
+  "short_name": "LowBuy",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
