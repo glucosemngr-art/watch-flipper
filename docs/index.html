@@ -14,11 +14,11 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>LowBuy</title>
-<meta name="build" content="202612090000">
+<meta name="build" content="202612090100">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
-  --bg:#f5f5f7; --card:#fff; --text:#111113; --muted:rgba(60,60,67,.6); --line:rgba(60,60,67,.16); --soft:#f0f0f2; --field:rgba(118,118,128,.12);
+  --bg:#f5f5f7; --bg2:#c9c9d0; --card:#fff; --text:#111113; --muted:rgba(60,60,67,.6); --line:rgba(60,60,67,.16); --soft:#f0f0f2; --field:rgba(118,118,128,.12);
   --accent:#1d1d1f; --accent-soft:rgba(0,0,0,.06); --on-grad:#fff;
   --grad:linear-gradient(135deg,#48484a 0%,#1c1c1e 55%,#000 100%); --good:#248a3d; --good-bg:rgba(52,199,89,.14);
   --warn:#c93400; --warn-bg:rgba(255,149,0,.14); --bad:#d70015; --bad-bg:rgba(255,59,48,.12);
@@ -26,7 +26,7 @@
   --round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#000; --card:#161618; --text:#f5f5f7; --muted:rgba(235,235,245,.6); --line:rgba(255,255,255,.12); --soft:#232326; --field:rgba(255,255,255,.08);
+  --bg:#000; --bg2:#050506; --card:#161618; --text:#f5f5f7; --muted:rgba(235,235,245,.6); --line:rgba(255,255,255,.12); --soft:#232326; --field:rgba(255,255,255,.08);
   --accent:#f5f5f7; --accent-soft:rgba(255,255,255,.1); --on-grad:#000;
   --grad:linear-gradient(135deg,#ffffff 0%,#dcdce0 50%,#a1a1a6 100%); --good:#30d158; --good-bg:rgba(48,209,88,.16);
   --warn:#ff9f0a; --warn-bg:rgba(255,159,10,.16); --bad:#ff453a; --bad-bg:rgba(255,69,58,.16);
@@ -240,6 +240,27 @@ header h1{font:700 34px/1.15 -apple-system,BlinkMacSystemFont,"SF Pro Display","
 .lk-row .p{text-align:right;font-size:15px;font-weight:700}
 .lk-row.no{opacity:.6}
 
+/* ---------- living background: soft monochrome light drifting behind the app ---------- */
+#app::before,#app::after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(80px)}
+#app::before{width:75vmax;height:75vmax;left:-25vmax;top:-30vmax;border-radius:42% 58% 63% 37% / 41% 44% 56% 59%;
+  background:radial-gradient(circle at 40% 40%,rgba(28,28,34,.42),transparent 62%);animation:drift1 24s ease-in-out infinite alternate}
+#app::after{width:65vmax;height:65vmax;right:-25vmax;bottom:-25vmax;border-radius:61% 39% 33% 67% / 55% 61% 39% 45%;
+  background:radial-gradient(circle at 60% 60%,rgba(70,70,85,.38),transparent 62%);animation:drift2 28s ease-in-out infinite alternate}
+html::before{content:"";position:fixed;inset:-30%;z-index:-2;pointer-events:none;filter:blur(90px);opacity:.55;
+  background:conic-gradient(from 0deg at 50% 50%,#2c2c33,#8a8a94,#1b1b20,#5d5d68,#2c2c33);animation:spin 60s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-color-scheme:dark){
+  html::before{opacity:.35;background:conic-gradient(from 0deg at 50% 50%,#000,#3a3a44,#08080a,#26262e,#000)}
+  #app::before{background:radial-gradient(circle at 40% 40%,rgba(255,255,255,.09),transparent 62%)}
+  #app::after{background:radial-gradient(circle at 60% 60%,rgba(150,155,175,.10),transparent 62%)}}
+@keyframes drift1{to{transform:translate(18vmax,22vmax) scale(1.15) rotate(40deg)}}
+@keyframes drift2{to{transform:translate(-20vmax,-16vmax) scale(1.2) rotate(-35deg)}}
+html{background:var(--bg2)}
+body{background:transparent}
+
+/* currency picker: a quiet pill in the header */
+.cur{height:34px;padding:0 28px 0 12px;border-radius:99px;font-size:14px;font-weight:600;color:var(--text);background-position:right 10px center}
+
 /* ---------- depth & motion (off when the phone asks for reduced motion) ---------- */
 .deal{box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 28px -6px rgba(0,0,0,.12);will-change:transform;
   transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
@@ -329,6 +350,7 @@ section:not(.hidden){animation:fade .35s ease-out}
 <div id="app" class="wrap hidden">
   <header>
     <h1>Low<span>Buy</span></h1>
+    <select class="cur" id="curSel" aria-label="Currency" title="Show prices in"></select>
     <button class="icon-btn" id="refreshBtn" title="Refresh now" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
     <button class="icon-btn hidden" id="lockNow" title="Lock this device" aria-label="Lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></button>
   </header>
@@ -375,7 +397,7 @@ section:not(.hidden){animation:fade .35s ease-out}
     <div class="mk-h" id="wanted">Wanted <span id="wnCount"></span></div>
     <form id="wnForm" class="lk-form">
       <input id="wnQ" type="text" placeholder="What's wanted? e.g. arcteryx beta ar jacket" autocomplete="off" aria-label="What's wanted">
-      <div class="wn-row"><input id="wnMax" type="number" inputmode="decimal" min="1" placeholder="Top price $" aria-label="Top price">
+      <div class="wn-row"><input id="wnMax" type="number" inputmode="decimal" min="1" placeholder="Top price (USD)" aria-label="Top price">
         <input id="wnWho" type="text" placeholder="For (optional)" aria-label="Who it's for" autocomplete="off"></div>
       <input id="wnMust" type="text" placeholder="Must have (optional): size L, box &amp; papers…" aria-label="Must have" autocomplete="off">
       <div class="wn-row"><div class="lk-photo wn-photo"><input type="file" id="wnFile" accept="image/*" aria-label="Add a photo"><span id="wnPhotoText">＋ Photo</span></div>
@@ -408,7 +430,35 @@ let saveTimer = null, saving = false, renderQueued = false;
 /* ---------- helpers ---------- */
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : "";
-const money = n => n == null ? "–" : "$" + Math.round(n).toLocaleString("en-US");
+/* every price is stored in US dollars; the header picker shows them in another currency at today's rate */
+const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "JPY", "CHF", "MXN"];
+let cur = localStorage.getItem("wl.cur") || "USD", fx = {USD: 1};
+try { Object.assign(fx, (JSON.parse(localStorage.getItem("wl.fx") || "{}").rates) || {}); } catch {}
+const curNow = () => fx[cur] ? cur : "USD";
+const fmtCache = {};
+const fmtCur = (c, digits) => fmtCache[c + digits] ||= new Intl.NumberFormat("en-US", {style: "currency", currency: c, minimumFractionDigits: digits, maximumFractionDigits: digits});
+const money = n => n == null ? "–" : fmtCur(curNow(), 0).format(Math.round(n * fx[curNow()]));
+async function loadRates(){
+  try {
+    const c = JSON.parse(localStorage.getItem("wl.fx") || "null");
+    if (c && Date.now() - c.t < 12 * 3600e3) return;
+    const r = await fetch("https://open.er-api.com/v6/latest/USD");
+    const j = await r.json();
+    if (j.result !== "success" || !j.rates) return;
+    const rates = Object.fromEntries(CURRENCIES.filter(k => j.rates[k]).map(k => [k, j.rates[k]]));
+    localStorage.setItem("wl.fx", JSON.stringify({t: Date.now(), rates}));
+    Object.assign(fx, rates);
+    if (typeof data !== "undefined" && data) render();
+  } catch {}
+}
+function setupCurrency(){
+  const el = $("curSel");
+  el.innerHTML = CURRENCIES.map(c => `<option value="${c}" ${c === cur ? "selected" : ""}>${c}</option>`).join("");
+  el.addEventListener("change", () => { cur = el.value; localStorage.setItem("wl.cur", cur); $("wnMax").placeholder = `Top price (${cur})`;
+    if (!fx[cur]) loadRates(); if (data) render(); });
+  $("wnMax").placeholder = `Top price (${cur})`;
+  loadRates();
+}
 const pct = x => x == null ? "–" : Math.round(x * 100) + "%";
 function ago(ts){ if(!ts) return ""; const s = Date.now()/1000 - ts;
   if (s < 90) return "just now"; if (s < 3600) return Math.round(s/60) + " min ago";
@@ -850,7 +900,7 @@ function renderDeals(){
 }
 
 /* ---------- Market: what everything the bot tracks sells for, and the most to pay ---------- */
-const oz = v => v ? "$" + Number(v).toLocaleString(undefined, {minimumFractionDigits: v < 100 ? 2 : 0, maximumFractionDigits: v < 100 ? 2 : 0}) : "–";
+const oz = v => v ? fmtCur(curNow(), v * fx[curNow()] < 100 ? 2 : 0).format(v * fx[curNow()]) : "–";
 let mkOpen = "";   // the section showing all its rows when "Everything" is picked
 function payUpTo(sale, feeRate, ship, extra, minProfit){
   const st = data.settings || {};
@@ -1156,10 +1206,10 @@ $("wnFile").addEventListener("change", async () => {
 });
 $("wnForm").addEventListener("submit", ev => {
   ev.preventDefault();
-  const q = $("wnQ").value.trim().replace(/\s+/g, " "), max = parseFloat($("wnMax").value);
+  const q = $("wnQ").value.trim().replace(/\s+/g, " "), max = parseFloat($("wnMax").value) / fx[curNow()];
   if (q.split(" ").length < 2) { $("wnStatus").textContent = "Name it in at least two words (brand + item) so the search stays on target."; return; }
   const id = "want:" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-  edit(id, {want: {q: q.slice(0, 80), max: max > 0 ? max : null, who: $("wnWho").value.trim().slice(0, 40),
+  edit(id, {want: {q: q.slice(0, 80), max: max > 0 ? Math.round(max) : null, who: $("wnWho").value.trim().slice(0, 40),
                    must: $("wnMust").value.trim().slice(0, 80), img: wnImg}, paused: false});
   for (const f of ["wnQ", "wnMax", "wnWho", "wnMust"]) $(f).value = "";
   wnImg = ""; const box = $("wnFile").parentElement; box.classList.remove("has"); box.style.backgroundImage = ""; $("wnPhotoText").textContent = "＋ Photo";
@@ -1207,6 +1257,7 @@ try { const last = localStorage.getItem("wl.lastLookup"); if (last) renderLookup
 
 function start(){
   $("unlock").classList.add("hidden"); $("app").classList.remove("hidden");
+  if (!$("curSel").options.length) setupCurrency();
   $("lockNow").classList.toggle("hidden", key === "plain");
   refresh(); clearInterval(timer); timer = setInterval(refresh, 120000);
 }
