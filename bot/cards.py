@@ -85,6 +85,15 @@ JUNK_RX = re.compile(
 SEALED_KINDS = [r"booster\s*box", r"elite\s*trainer|\betb\b", r"booster\s*bundle", r"ultra\s*premium|\bupc\b",
                 r"booster\s*pack|\bblister\b", r"\btins?\b", r"collection\s*box|(?<!ultra )premium\s*collection", r"build\s*(?:&|and)\s*battle"]
 
+# sealed: things sold *with* a product name that aren't the product (the promo card from an ETB, its sleeves,
+# dice or dividers, an empty box, a half box, a single pack)
+SEALED_JUNK_RX = re.compile(
+    r"promo|black\s*star|\bsvp\s*\d|accessor(?:y|ies)|\bhalf\b|deck\s*box|card\s*box|dividers?|\bdice\b|\bpins?\b|"
+    r"\b\d{2}\s*-?\s*card\b|art\s*card|\bsingles?\b|pack\s*only|\bloose\b|\bwrappers?\b|replacement|\bportfolio\b|binder|"
+    r"\bcode\b|\bmini\s*tin\b|\bdisplay\b", re.I)
+# slabs: reprints of the same card number (Celebrations "Classic Collection" Charizard 4/102, McDonald's...)
+SLAB_JUNK_RX = re.compile(r"celebrations|classic\s*collection|25th|mcdonald|world\s*champ|\bwcd\b|\bstamped\b|\bpre-?release\b", re.I)
+
 # what in a description is worth a warning (descriptions talk about sleeves, cases and mailers: those are fine)
 DESC_RX = re.compile(r"prox(?:y|ies)|custom|orica|replica|\bfake\b|reprint|not\s*authentic|unofficial|resealed|re-?sealed|"
                      r"repack|opened|unsealed|no\s*shrink|\bempty\b|damaged|crushed|dented|japanese|korean|chinese|"
@@ -101,9 +110,11 @@ def group_of(title, kind):
     if JUNK_RX.search(title):
         return None
     if kind == "sealed":
-        if GRADE_RX.search(title) or sum(bool(re.search(k, title, re.I)) for k in SEALED_KINDS) > 1:
+        if GRADE_RX.search(title) or SEALED_JUNK_RX.search(title) or sum(bool(re.search(k, title, re.I)) for k in SEALED_KINDS) > 1:
             return None
         return "Pokemon Center" if re.search(r"pok[eé]mon\s*center|\bpc\s*(?:etb|exclusive)", title, re.I) else "sealed"
+    if SLAB_JUNK_RX.search(title):
+        return None
     grades = {(g.upper().replace("BECKETT", "BGS"), n) for g, n in GRADE_RX.findall(title)}
     if len(grades) != 1:
         return None  # not graded, or two grades named ("PSA 9 or BGS 9.5", "PSA 9 cracked to BGS 10")
@@ -172,7 +183,13 @@ def scan(state, s, now, tok, calls, today, errors, touched):
             by = {}
             for it, g in rows:
                 by.setdefault(g, []).append(it["price"])
-            mk = {g: {"n": len(v), "median": _median(v), "low": min(v)} for g, v in by.items() if len(v) >= c["min_samples"]}
+            mk = {}
+            for g, v in by.items():
+                # drop the odd ones out first: the $25 "ETB" that is a promo card, the $5000 "lot of 12"
+                m = _median(v)
+                v = [p for p in v if m * 0.4 <= p <= m * 2.5]
+                if len(v) >= c["min_samples"]:
+                    mk[g] = {"n": len(v), "median": _median(v), "low": min(v)}
             markets[name] = {"t": now, "groups": mk, "seen": len(rows)}
             for it, g in rows:
                 if it["id"] in seen:

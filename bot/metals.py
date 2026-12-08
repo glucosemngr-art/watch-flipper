@@ -54,12 +54,17 @@ FAKE_RX = re.compile(
     r"rubber|glass|crystal|marcasite|ceramic|weighted|hollow handle|knife|knives|"
     # e-waste "gold recovery" (pins, boards, connectors), watches and tools
     r"\bpcb\b|circuit|connector|recovery|e-?waste|\bcpus?\b|\bpins\b|fingers|\bboards?\b|processor|"
-    r"pocket|\bcase\b|movement|jewels|\bdial\b|elgin|waltham|crowbar|\btool\b", re.I)
+    r"pocket|\bcase\b|movement|jewels|\bdial\b|elgin|waltham|crowbar|\btool\b|"
+    # things whose weight is mostly NOT the metal: boxes (wood or velvet lined), glass jars with silver lids, mounted
+    # pieces, mirrors and brushes, frames, book covers ("box chain" is a chain style: that's fine)
+    r"\bbox(?:es)?\b(?![\s-]*(?:chain|link|clasp|style))|\bcasket|\blined\b|mounted|overlay|\blids?\b|\btops?\b|"
+    r"vanity|dresser|mirror|brush|\bcomb\b|frame|cut\s*glass|\bjars?\b|inkwell|\bholders?\b|compact|purse|"
+    r"\bmesh\b|snuff|trinket|humidor|cigar|music|\bclocks?\b|\bbooks?\b|\bbibles?\b", re.I)
 # a gold title that also names silver/steel is a two-metal piece (mostly silver, gold accents): skip it
 MIXED_RX = re.compile(r"\bsilver\b|\bsterling\b|\b925\b|\bsteel\b|\btwo[\s-]*tone\b|\bwith gold\b", re.I)
 STONE_RX = re.compile(r"diamond|ruby|sapphire|emerald|\bcz\b|cubic|zirconia|\bgems?\b|gemstone|\bstones?\b|opal|garnet|"
                       r"topaz|amethyst|aquamarine|peridot|tanzanite|citrine|moissanite", re.I)
-PARSER_V = 3  # bump when parse() changes: saved deals get re-read from their titles
+PARSER_V = 4  # bump when parse() changes: saved deals get re-read from their titles
 WEIGHT_RX = re.compile(r"(?<![\d.,])(?:(\d+)\s*/\s*(\d+)|(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+))\s*(kgs?|kilos?|grams?|gms?|grs?|g|dwt|ozt|troy\s*oz|"
                        r"t\.?\s*oz|oz\.?\s*t|ounces?|oz)\b\.?", re.I)
 TOTAL_RX = re.compile(r"(?:total|tw|t\.w\.|lot|weighs?|weight)\W{0,3}\s*$", re.I)
