@@ -63,7 +63,8 @@ DEFAULTS = {
 
 GRADE_RX = re.compile(r"\b(PSA|BGS|CGC|SGC|TAG|Beckett)\s*(?:gem\s*mint|gem\s*mt|mint|pristine|gm|mt|nm-?mt|nm)?\s*"
                       r"(10|9\.5|[1-9](?:\.5)?)\b", re.I)
-PRISTINE_RX = re.compile(r"pristine", re.I)
+MIN_GRADE = 8
+PRISTINE_RX =re.compile(r"pristine", re.I)
 BLACK_RX = re.compile(r"black\s*label", re.I)
 # not the real thing, not one item, not English, or not graded
 JUNK_RX = re.compile(
@@ -73,7 +74,9 @@ JUNK_RX = re.compile(
     r"\blot\b|bundle\s*of|\bx\s?[2-9]\b|\b[2-9]\s?x\b|\bset\s*of\b|\bcase\b|\bmixed\b|you\s*pick|choose|random|mystery|"
     r"japan(?:ese)?|\bjpn?\b|korean|chinese|\bthai\b|german|french|italian|spanish|portuguese|indonesian|"
     r"\bempty\b|no\s*packs|opened|unsealed|resealed|no\s*shrink|without\s*shrink|box\s*only|damaged|crushed|dented|"
-    r"\braw\b|ungraded|not\s*graded|psa\s*ready|ready\s*to\s*grade|candidate|potential|"
+    r"\braw\b|ungraded|not\s*graded|psa\s*ready|ready\s*to\s*grade|candidate|potential|contender|gradable|"
+    r"should\s*grade|could\s*grade|\bpossible\b|\bnm\b(?!-?mt)|near\s*mint|"
+    r"\bs(?:v)?\d{1,2}[a-z]\b|"  # Japanese set codes (sv2a, s6a, sv8a)
     r"\bslab\s*only\b|empty\s*slab|label\s*only|sealed\s*case|read\s*desc", re.I)
 
 
@@ -100,6 +103,8 @@ def group_of(title, kind):
     if len(grades) != 1:
         return None  # not graded, or two grades named ("PSA 9 or BGS 9.5", "PSA 9 cracked to BGS 10")
     grader, n = grades.pop()
+    if float(n) < MIN_GRADE:
+        return None  # low grades sell slowly and their prices are all over the place
     extra = " Pristine" if grader == "CGC" and PRISTINE_RX.search(title) else \
         " Black Label" if grader == "BGS" and BLACK_RX.search(title) else ""
     return f"{grader}{extra} {n}"
@@ -205,7 +210,8 @@ def scan(state, s, now, tok, calls, today, errors, touched):
         if lid in touched:
             continue
         item = items.get(l["item"])
-        again = evaluate(l, item, l["group"], markets.get(l["item"], {}).get("groups"), s, c) if item else None
+        still = item and group_of(l["title"], item[3]) == l["group"]  # the rules may have changed since it was saved
+        again = evaluate(l, item, l["group"], markets.get(l["item"], {}).get("groups"), s, c) if still else None
         if not again or l.get("check") == "gone" or now - l["found"] > c["keep_days"] * DAY:
             del leads[lid]
             continue
