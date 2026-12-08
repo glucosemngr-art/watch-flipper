@@ -66,13 +66,13 @@ Each phase has a goal to hit before moving on. Each goal is what makes the next 
 ## Phase 6: LowBuy, the app
 A flipping app for everyone: the first to know about a deal gets it. If you're not in, you miss out.
 
-**Free:** 5 leads a day. **Subscription:** full access, every alert instantly.
+**Free:** the page shows 5 leads, nothing more. **Subscription:** the full feed, every alert instantly.
 
 - [ ] More categories through eBay: sneakers, clothing, more collectibles
-- [ ] Accounts and logins (counts each person's 5 free leads)
-- [ ] Locked feed for free users: every deal shows its category, photo and profit; "Unlock (3 of 5 left today)" reveals the price and link
+- [ ] Accounts and logins (free vs subscriber)
+- [ ] Free page: 5 leads only; subscribe to see the rest
 - [ ] Payments (Stripe on the web; Apple / Google take 15–30% inside their stores)
-- [ ] A real server instead of free GitHub: hides links until unlocked, more eBay searches, private data
+- [ ] A real server instead of free GitHub: only sends free users their 5 leads, more eBay searches, private data
 - [ ] eBay developer approval for a commercial app and higher search limits
 - [ ] Personal filters (budget, categories) so members aren't all chasing the same deal
 - [ ] eBay Partner Network links on "Open on eBay" (commission on purchases; can start any time)
