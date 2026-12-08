@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a0908" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,22 +14,22 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>LowBuy</title>
-<meta name="build" content="202612082000">
+<meta name="build" content="202612082200">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
-  --bg:#f2f2f7; --card:#fff; --text:#000; --muted:rgba(60,60,67,.6); --line:rgba(60,60,67,.29); --soft:#f2f2f7; --field:rgba(118,118,128,.12);
-  --accent:#007aff; --accent-soft:rgba(0,122,255,.12); --good:#248a3d; --good-bg:rgba(52,199,89,.14);
+  --bg:#f7f5f0; --card:#fff; --text:#15120d; --muted:rgba(60,52,40,.6); --line:rgba(60,52,40,.18); --soft:#f3efe6; --field:rgba(120,104,80,.1);
+  --accent:#9a7330; --accent-soft:rgba(176,138,72,.14); --on-grad:#1b1408;
+  --grad:linear-gradient(135deg,#ecd9a8 0%,#c9a35a 48%,#8f6a2c 100%); --good:#248a3d; --good-bg:rgba(52,199,89,.14);
   --warn:#c93400; --warn-bg:rgba(255,149,0,.14); --bad:#d70015; --bad-bg:rgba(255,59,48,.12);
-  --c-watch:#007aff; --c-card:#ff3b30; --c-metal:#ff9500;
   --radius:18px; --bar:rgba(242,242,247,.8); color-scheme:light;
   --round:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 }
 @media (prefers-color-scheme:dark){:root{
-  --bg:#000; --card:#1c1c1e; --text:#fff; --muted:rgba(235,235,245,.6); --line:rgba(84,84,88,.6); --soft:#2c2c2e; --field:rgba(118,118,128,.24);
-  --accent:#0a84ff; --accent-soft:rgba(10,132,255,.18); --good:#30d158; --good-bg:rgba(48,209,88,.16);
+  --bg:#0a0908; --card:#16140f; --text:#f6f1e6; --muted:rgba(240,230,210,.55); --line:rgba(240,220,180,.12); --soft:#211d16; --field:rgba(240,220,180,.09);
+  --accent:#dcb86c; --accent-soft:rgba(220,184,108,.15);
+  --grad:linear-gradient(135deg,#f4e4b8 0%,#d6b065 48%,#9d7533 100%); --good:#30d158; --good-bg:rgba(48,209,88,.16);
   --warn:#ff9f0a; --warn-bg:rgba(255,159,10,.16); --bad:#ff453a; --bad-bg:rgba(255,69,58,.16);
-  --c-watch:#0a84ff; --c-card:#ff453a; --c-metal:#ff9f0a;
   --bar:rgba(0,0,0,.72); color-scheme:dark;
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -49,23 +49,23 @@ select{-webkit-appearance:none;appearance:none;width:auto;padding-right:30px;col
   background-repeat:no-repeat;background-position:right 12px center}
 textarea{min-height:56px;resize:vertical;font-size:14px;background:var(--soft)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:var(--accent-soft);border-radius:99px;padding:11px 18px;cursor:pointer;text-decoration:none;color:var(--accent);font-weight:600;white-space:nowrap;font-size:15px}
-.btn.primary{background:var(--accent);color:#fff}
+.btn.primary{background:var(--grad);color:var(--on-grad)}
 .btn:disabled{opacity:.6;cursor:default}
 .err{color:var(--bad);font-size:14px;min-height:1em}
 label{display:grid;gap:5px;font-size:13px;color:var(--muted);font-weight:600}
 
 /* connect screen */
 #unlock{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;color:#f4f6fb;color-scheme:dark;position:relative;overflow:hidden;
-  background:radial-gradient(120% 80% at 50% 0%,#1c2a44 0%,#0b0f18 55%,#000 100%)}
+  background:radial-gradient(120% 80% at 50% 0%,#2b2215 0%,#0e0c09 55%,#000 100%)}
 #unlock::before,#unlock::after{content:"";position:absolute;border-radius:50%;filter:blur(90px);opacity:.4;pointer-events:none}
-#unlock::before{width:340px;height:340px;background:#0a7cff;top:-120px;left:-80px;animation:drift 14s ease-in-out infinite alternate}
-#unlock::after{width:300px;height:300px;background:#7c3aed;bottom:-120px;right:-60px;animation:drift 18s ease-in-out infinite alternate-reverse}
+#unlock::before{width:340px;height:340px;background:#c9a35a;top:-120px;left:-80px;animation:drift 14s ease-in-out infinite alternate}
+#unlock::after{width:300px;height:300px;background:#6e5022;bottom:-120px;right:-60px;animation:drift 18s ease-in-out infinite alternate-reverse}
 @keyframes drift{to{transform:translate(60px,40px) scale(1.15)}}
 #unlock form{position:relative;z-index:1;width:100%;max-width:360px;display:grid;gap:16px;text-align:center;justify-items:center}
 .lock-ic{width:44px;height:44px;display:grid;place-items:center;color:#fff}
 .lock-ic svg{width:30px;height:30px}
 #unlock h1{margin:0;font:600 34px/1.1 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.02em}
-#unlock h1 span{color:#0a84ff}
+#unlock h1 span,header h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 #unlock p{margin:-8px 0 14px;color:rgba(235,235,245,.6);font-size:15px;max-width:300px}
 .soon{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#cfe3ff;background:rgba(59,155,255,.14);border:1px solid rgba(59,155,255,.35);margin-bottom:-4px}
 .soon i{width:7px;height:7px;border-radius:50%;background:#3ccf7a;box-shadow:0 0 0 0 rgba(60,207,122,.6);animation:pulse 1.8s infinite}
@@ -78,7 +78,7 @@ label{display:grid;gap:5px;font-size:13px;color:var(--muted);font-weight:600}
 .pins .pin.on{background:radial-gradient(circle,#fff 8.5px,transparent 9px)}
 .pins.shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
-#unlock #unlockBtn{width:100%;padding:15px;border-radius:99px;font-size:17px;background:#fff;color:#000}
+#unlock #unlockBtn{width:100%;padding:15px;border-radius:99px;font-size:17px;background:var(--grad);color:#1b1408}
 #unlock .err{color:#ff8a8a;min-height:1.3em;margin-top:-6px}
 #moreConn{width:100%;text-align:left;font-size:13px;color:rgba(244,246,251,.55)}
 #moreConn summary{cursor:pointer;text-align:center;list-style:none}
@@ -92,15 +92,12 @@ label{display:grid;gap:5px;font-size:13px;color:var(--muted);font-weight:600}
 header{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 14px) 16px 8px;margin:0 -16px;
   position:sticky;top:0;z-index:20;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
 header h1{font:700 34px/1.15 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",sans-serif;margin:0;flex:1;letter-spacing:-.025em}
-header h1 span{color:var(--accent)}
 .icon-btn{border:0;background:var(--field);color:var(--accent);border-radius:99px;height:34px;width:34px;padding:0;justify-content:center;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
 .icon-btn svg{width:16px;height:16px}
 .summary{color:var(--muted);font-size:15px;margin:2px 0 16px}
 .summary b{color:var(--text);font-weight:600}
 .summary .g{color:var(--good)}
 .sync{font-size:12px;color:var(--muted)} .sync.saving{color:var(--warn)} .sync.err{color:var(--bad)}
-.banner{border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px;background:var(--warn-bg);color:var(--warn)}
-.banner.bad{background:var(--bad-bg);color:var(--bad)}
 
 /* tabs: segmented on desktop, tab bar on phones */
 .tabs{display:flex;background:var(--field);border-radius:9px;padding:2px;width:max-content;margin-bottom:18px}
@@ -123,10 +120,8 @@ header h1 span{color:var(--accent)}
 .cats{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 10px;padding:0 16px 2px;scrollbar-width:none}
 .cats::-webkit-scrollbar{display:none}
 .cats button{flex:none;border:0;background:var(--field);color:var(--text);border-radius:99px;padding:7px 14px;font-size:15px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px}
-.cats button i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
 .cats button span{color:var(--muted);font-weight:500}
-.cats button[aria-pressed=true]{background:var(--accent);color:#fff}
-.cats button[aria-pressed=true] i{background:#fff!important}
+.cats button[aria-pressed=true]{background:var(--grad);color:var(--on-grad)}
 .cats button[aria-pressed=true] span{color:inherit;opacity:.7}
 .tools{display:grid;grid-template-columns:1fr auto auto;gap:8px;margin-bottom:12px}
 .tools select{min-width:0}
@@ -140,12 +135,10 @@ header h1 span{color:var(--accent)}
 @media (max-width:420px){#feed{grid-template-columns:1fr}}
 .deal{background:var(--card);border-radius:var(--radius);padding:16px;display:grid;gap:14px;position:relative;overflow:hidden}
 .deal.dim{opacity:.55}
-.cat-watch{--cat:var(--c-watch)} .cat-card{--cat:var(--c-card)} .cat-metal{--cat:var(--c-metal)}
-.cats .cat-watch i,.cats .cat-card i,.cats .cat-metal i{background:var(--cat)}
 .d-top{display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:start}
 .d-top img,.d-top .noimg{width:76px;height:76px;border-radius:14px;object-fit:cover;background:var(--soft);display:block}
-.d-cat{font-size:12px;font-weight:600;color:var(--cat);text-transform:uppercase;letter-spacing:.02em}
-.d-cat span{color:var(--muted);font-weight:500;text-transform:none;letter-spacing:0}
+.d-cat{font-size:13px;font-weight:500;color:var(--muted)}
+.d-cat span{color:var(--muted)}
 .deal h3{margin:2px 0 0;font-size:17px;line-height:1.25;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .d-sub{font-size:15px;color:var(--muted);margin-top:3px}
 .d-nums{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:14px;padding:12px 14px}
@@ -224,7 +217,7 @@ header h1 span{color:var(--accent)}
 .lk-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .lk-thumbs button{position:absolute;top:3px;right:3px;width:24px;height:24px;padding:0;border-radius:99px;border:0;background:#000a;color:#fff;font-size:14px;line-height:24px}
 #lkKeywords{background:var(--card)}
-#lkGo{background:var(--accent);color:#fff;border:0;border-radius:99px;padding:15px;font-weight:600;font-size:17px;cursor:pointer}
+#lkGo{background:var(--grad);color:var(--on-grad);border:0;border-radius:99px;padding:15px;font-weight:600;font-size:17px;cursor:pointer}
 #lkGo:disabled{opacity:.6}
 .lk-status{font-size:13px;color:var(--muted);min-height:1.2em}
 .lk-id{background:var(--card);border-radius:var(--radius);padding:16px;display:grid;gap:8px;margin-bottom:14px}
@@ -245,6 +238,15 @@ header h1 span{color:var(--accent)}
 .lk-row .m{font-size:12px;color:var(--muted)}
 .lk-row .p{text-align:right;font-size:15px;font-weight:700}
 .lk-row.no{opacity:.6}
+
+/* wanted */
+.wn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wn-photo{min-height:46px;padding:8px;font-size:15px}
+.wn-photo.has{background-size:cover;background-position:center;color:#fff;text-shadow:0 1px 3px #000a}
+.wn-img{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none}
+#wnList .mrow .l{display:flex;gap:12px;align-items:center}
+#wnList .r{display:flex;gap:6px}
+#wnForm input{background:var(--card)}
 
 /* Japan sheet */
 .sheet-bg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
@@ -305,7 +307,6 @@ header h1 span{color:var(--accent)}
     <button class="icon-btn hidden" id="lockNow" title="Lock this device" aria-label="Lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg></button>
   </header>
   <p class="summary" id="summary"></p>
-  <div id="banners"></div>
   <div class="tabs" role="tablist">
     <button role="tab" aria-selected="true" data-tab="dealsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Deals</span></button>
     <button role="tab" aria-selected="false" data-tab="marketTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><span>Market</span></button>
@@ -345,6 +346,17 @@ header h1 span{color:var(--accent)}
       <div class="lk-status" id="lkStatus"></div>
     </form>
     <div id="lkResult"></div>
+    <div class="mk-h" id="wanted">Wanted <span id="wnCount"></span></div>
+    <form id="wnForm" class="lk-form">
+      <input id="wnQ" type="text" placeholder="What's wanted? e.g. arcteryx beta ar jacket" autocomplete="off" aria-label="What's wanted">
+      <div class="wn-row"><input id="wnMax" type="number" inputmode="decimal" min="1" placeholder="Top price $" aria-label="Top price">
+        <input id="wnWho" type="text" placeholder="For (optional)" aria-label="Who it's for" autocomplete="off"></div>
+      <input id="wnMust" type="text" placeholder="Must have (optional): size L, box &amp; papers…" aria-label="Must have" autocomplete="off">
+      <div class="wn-row"><div class="lk-photo wn-photo"><input type="file" id="wnFile" accept="image/*" aria-label="Add a photo"><span id="wnPhotoText">＋ Photo</span></div>
+        <button type="submit" class="btn primary" id="wnGo">Watch for it</button></div>
+      <div class="lk-status" id="wnStatus"></div>
+    </form>
+    <div class="mlist" id="wnList"></div>
   </section>
   <div class="sync" id="sync" style="text-align:center;margin-top:18px"></div>
 </div>
@@ -599,19 +611,19 @@ function render(){
   const a = document.activeElement;
   if (a && a.closest && a.closest("#feed") && (a.tagName === "TEXTAREA" || a.tagName === "SELECT")) { renderQueued = true; return; }
   renderQueued = false;
-  renderHeader(); renderDeals(); renderMarket();
+  renderHeader(); renderDeals(); renderMarket(); renderWanted();
 }
+let issues = [];
 function renderHeader(){
+  // problems are listed quietly under Market → Status, never across the deals page
   const b = [];
-  const stale = data.generated && Date.now()/1000 - data.generated > 3600;
-  if (stale) b.push(`<div class="banner bad">No scan in over an hour. Check the repo's Actions tab: the "scan" workflow may be failing or paused.</div>`);
+  if (data.generated && Date.now()/1000 - data.generated > 3600) b.push(`No scan in over an hour: the "scan" workflow in the repo's Actions tab may be failing or paused.`);
   const h = data.health || {};
   for (const [src, label] of [["ebay","eBay"],["ntfy","Phone alerts"]]) {
     const v = h[src] || "";
-    if (/^error/.test(v)) b.push(`<div class="banner bad">${label}: ${esc(v)}</div>`);
-    else if (/no keys|no topic|failed/.test(v)) b.push(`<div class="banner">${label}: ${esc(v)}</div>`);
+    if (/^error|no keys|no topic|failed/.test(v)) b.push(`${label}: ${v}`);
   }
-  $("banners").innerHTML = b.join("");
+  issues = b;
 }
 function isFlagged(l){
   const v = (l.oem_check || {}).verdict;
@@ -736,7 +748,7 @@ function cardDeal(l){
     : l.cert ? ["good", `Cert ${l.cert}: check it matches the card and grade`]
     : l.type === "sealed" ? ["", "Check the shrink wrap is factory sealed"]
     : ["", "Ask for the cert number and look it up"];
-  return {cat: "card", label: l.type === "slab" ? "Card" : "Sealed", l, risk, sub: `${esc(l.item)} · ${esc(group)}`,
+  return {cat: "card", label: l.type === "slab" ? "Pokémon · graded" : "Pokémon · sealed", l, risk, sub: `${esc(l.item)} · ${esc(group)}`,
     price: l.price, priceLabel: "Price", pay: l.max_pay, payLabel: "Pay up to",
     details: `${facts([["Sells for", `${money(l.market)} <span class="tip">(${pct(l.pct_of_market)} of it asked)</span>`],
                       ["Priced from", `${l.n} listed · median ${money(l.ask_median)}`],
@@ -744,15 +756,23 @@ function cardDeal(l){
                       l.seller ? ["Seller", sellerLine(l)] : null])}
       ${certUrl ? `<a class="btn" href="${certUrl}" target="_blank" rel="noopener noreferrer">Look up cert ${esc(l.cert)} ↗</a>` : ""}`};
 }
+function wantedDeal(l){
+  return {cat: "wanted", label: "Wanted" + (l.who ? " · for " + esc(l.who) : ""), l,
+    risk: l.must ? ["warn", "Check it has: " + l.must] : ["", "Matches the request: check the size, condition and photos"],
+    sub: esc(l.q), price: l.price, priceLabel: "Price", pay: l.max, payLabel: "Top price", profitLabel: "Under top",
+    details: facts([["Looking for", esc(l.q)], l.max ? ["Top price", money(l.max)] : null, l.must ? ["Must have", esc(l.must)] : null,
+                    l.condition ? ["Condition", esc(l.condition)] : null, l.seller ? ["Seller", sellerLine(l)] : null])};
+}
 function allDeals(){
-  return [...(data.leads || []).map(watchDeal), ...(data.cards || []).map(cardDeal), ...(data.metals || []).map(metalDeal)];
+  return [...(data.wanted || []).map(wantedDeal), ...(data.leads || []).map(watchDeal), ...(data.cards || []).map(cardDeal),
+          ...(data.metals || []).map(metalDeal)];
 }
 function dealCard(d){
   const l = d.l, n = notes[l.id] || {}, s = n.status || "new", url = safeUrl(l.url), img = safeUrl(l.image);
-  return `<article class="deal cat-${d.cat} ${s === "passed" || s === "sold" ? "dim" : ""}" data-id="${esc(l.id)}">
+  return `<article class="deal ${s === "passed" || s === "sold" ? "dim" : ""}" data-id="${esc(l.id)}">
     <div class="d-top">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg"></div>`}
       <div><div class="d-cat">${d.label} <span>· ${ago(l.found)}</span></div><h3 title="${esc(l.title)}">${esc(l.title)}</h3><div class="d-sub">${d.sub}</div></div></div>
-    <div class="d-nums"><div>${d.priceLabel}<b>${money(d.price)}</b></div><div class="p">Profit<b>${money(l.profit)}</b></div><div>${d.payLabel}<b>${money(d.pay)}</b></div></div>
+    <div class="d-nums"><div>${d.priceLabel}<b>${money(d.price)}</b></div><div class="p">${d.profitLabel || "Profit"}<b>${money(l.profit)}</b></div><div>${d.payLabel}<b>${money(d.pay)}</b></div></div>
     <div class="risk ${d.risk[0]}" title="${esc(d.risk[1])}">${esc(String(d.risk[1]).length > 110 ? String(d.risk[1]).slice(0, 105) + "…" : d.risk[1])}</div>
     <div class="d-act">${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open on eBay</a>` : ""}
       <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}</select></div>
@@ -773,7 +793,7 @@ function safety(d){
   else sure = Math.min(20, (l.n || 0) / 2);                                   // collectibles: how many of that item + grade are listed
   return Math.round(check + cushion + Math.max(0, sure));
 }
-const CATS = [["", "All"], ["watch", "Watches"], ["card", "Collectibles"], ["metal", "Metals"]];
+const CATS = [["", "All"], ["watch", "Watches"], ["card", "Collectibles"], ["wanted", "Wanted"], ["metal", "Metals"]];
 let dealCat = localStorage.getItem("wl.dealCat") || "", showFlagged = false;
 function renderDeals(){
   const q = $("qSearch").value.trim().toLowerCase(), st = $("qStatus").value, sort = $("qSort").value;
@@ -786,7 +806,7 @@ function renderDeals(){
     return true;
   });
   const count = c => base.filter(d => !c || d.cat === c).length;
-  $("cats").innerHTML = CATS.map(([c, name]) => `<button type="button" class="${c ? "cat-" + c : ""}" data-cat="${c}" aria-pressed="${c === dealCat}">${c ? "<i></i>" : ""}${name} <span>${count(c)}</span></button>`).join("");
+  $("cats").innerHTML = CATS.map(([c, name]) => `<button type="button" data-cat="${c}" aria-pressed="${c === dealCat}">${name} <span>${count(c)}</span></button>`).join("");
   const key = {profit: d => -d.l.profit, new: d => -d.l.found, price: d => d.price,
                safe: d => -safety(d)}[sort];
   const list = base.filter(d => !dealCat || d.cat === dealCat).sort((a, b) => !!a.l.suspicious - !!b.l.suspicious || key(a) - key(b));
@@ -797,7 +817,7 @@ function renderDeals(){
   $("feed").innerHTML = list.length ? list.map(dealCard).join("")
     : `<div class="empty">${q ? "Nothing matches that search." : st !== "open" ? "Nothing with this status." : "No open deals right now. The bot scans every 10 minutes and alerts your phone when one shows up."}</div>`;
   // summary line
-  const open = allDeals().filter(d => OPEN.has(statusOf(d.l)) && !d.l.suspicious && !(d.cat === "watch" && isFlagged(d.l)));
+  const open = allDeals().filter(d => d.cat !== "wanted" && OPEN.has(statusOf(d.l)) && !d.l.suspicious && !(d.cat === "watch" && isFlagged(d.l)));
   const tot = open.reduce((s, d) => s + (d.l.profit || 0), 0);
   $("summary").innerHTML = `<b>${open.length}</b> open deal${open.length === 1 ? "" : "s"} · <b class="g">${money(tot)}</b> profit waiting · ${data.generated ? "scanned " + ago(data.generated) : "waiting for first scan"}`;
 }
@@ -846,8 +866,9 @@ function renderMarket(){
   }).join("");
   $("marketList").innerHTML = html || `<div class="empty">${q ? "Nothing matches." : "No prices yet: the bot fills these in as it scans."}</div>`;
   const h = data.health || {}, st = data.settings || {};
-  $("health").innerHTML = `<div>${esc(data.runs || 0)} scans · ${esc(data.ebay_calls_today || 0)} of 5,000 eBay searches today · eBay ${esc(h.ebay || "–")} · alerts ${esc(h.ntfy || "–")}</div>
-    <details><summary>How these prices work</summary><div>"Sells for" is about what it sells for on eBay: ${pct(st.sold_to_sale)} of recent sale prices when there are ${st.min_sold}+, otherwise ${pct(st.ask_to_sale)} of what similar ones are listed at (never over 90% of retail for watches). "Pay up to" is the most you can pay and still clear your minimum profit after eBay fees, shipping and sales tax (watches: ${money(st.min_profit)}; phones also take off the screen and supplies). Change these in config.yml.</div></details>`;
+  $("health").innerHTML = (issues.length ? `<details><summary>Status: ${issues.length} thing${issues.length === 1 ? "" : "s"} to check</summary>${issues.map(x => `<div>${esc(x)}</div>`).join("")}</details>` : "")
+    + `<div>${esc(data.runs || 0)} scans · ${esc(data.ebay_calls_today || 0)} of 5,000 eBay searches today · eBay ${esc(h.ebay || "–")} · alerts ${esc(h.ntfy || "–")}</div>
+    <details><summary>How these prices work</summary><div>"Sells for" is about what it sells for on eBay: ${pct(st.sold_to_sale)} of recent sale prices when there are ${st.min_sold}+, otherwise ${pct(st.ask_to_sale)} of what similar ones are listed at (never over 90% of retail for watches). "Pay up to" is the most you can pay and still clear your minimum profit after eBay fees, shipping and sales tax (watches: ${money(st.min_profit)}). Change these in config.yml.</div></details>`;
 }
 
 
@@ -1072,6 +1093,48 @@ function renderLot(r, imgs){
     ${rows}
     <div style="font-size:12px;color:var(--muted)">eBay's photo search, one photo per watch. Run the best ones through Lookup on their own for real prices.</div></div>`;
 }
+/* ---------- Wanted: things someone is hunting for; the bot searches each one every few scans ---------- */
+let wnImg = "";
+const wants = () => Object.entries(notes || {}).filter(([k, n]) => k.startsWith("want:") && n.want && !n.del);
+function renderWanted(){
+  const list = wants().sort((a, b) => b[1].u - a[1].u), info = (data && data.wanted_info) || {};
+  $("wnCount").textContent = list.length ? `${list.length} request${list.length === 1 ? "" : "s"}` : "";
+  $("wnList").innerHTML = list.length ? list.map(([k, n]) => { const w = n.want, i = info[k] || {};
+    const img = String(w.img || "").startsWith("data:image/") ? `<img class="wn-img" src="${esc(w.img)}" alt="">` : "";
+    const meta = [w.max ? "up to " + money(w.max) : "", w.who ? "for " + esc(w.who) : "", w.must ? esc(w.must) : "",
+      n.paused ? "paused" : i.found ? `${i.found} found` : i.searched ? "searched " + ago(i.searched) : "searching from the next scan"].filter(Boolean).join(" · ");
+    return `<div class="mrow"><div class="l">${img}<div><b>${esc(w.q)}</b><div class="s">${meta}</div></div></div>
+      <div class="r"><button class="jp-btn" type="button" data-wpause="${esc(k)}">${n.paused ? "Resume" : "Pause"}</button><button class="jp-btn" type="button" data-wdel="${esc(k)}">Remove</button></div></div>`;
+  }).join("") : `<div class="mrow"><div class="s">Add something a buyer wants. The bot searches every category for it and alerts you when one turns up under the top price.</div></div>`;
+}
+$("wnFile").addEventListener("change", async () => {
+  const f = $("wnFile").files[0]; $("wnFile").value = "";
+  if (!f) return;
+  try { wnImg = await shrinkImage(f, 200); const box = $("wnFile").parentElement;
+        box.classList.add("has"); box.style.backgroundImage = `url("${wnImg}")`; $("wnPhotoText").textContent = "Photo added"; }
+  catch (e) { $("wnStatus").textContent = e.message; }
+});
+$("wnForm").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const q = $("wnQ").value.trim().replace(/\s+/g, " "), max = parseFloat($("wnMax").value);
+  if (q.split(" ").length < 2) { $("wnStatus").textContent = "Name it in at least two words (brand + item) so the search stays on target."; return; }
+  const id = "want:" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  edit(id, {want: {q: q.slice(0, 80), max: max > 0 ? max : null, who: $("wnWho").value.trim().slice(0, 40),
+                   must: $("wnMust").value.trim().slice(0, 80), img: wnImg}, paused: false});
+  for (const f of ["wnQ", "wnMax", "wnWho", "wnMust"]) $(f).value = "";
+  wnImg = ""; const box = $("wnFile").parentElement; box.classList.remove("has"); box.style.backgroundImage = ""; $("wnPhotoText").textContent = "＋ Photo";
+  $("wnStatus").textContent = creds.token ? "Added. The bot starts searching on its next scan." : "Saved on this device only. Add your GitHub token (lock screen → Device sync) so the bot can search for it.";
+  renderWanted();
+});
+$("wnList").addEventListener("click", e => {
+  const p = e.target.closest("[data-wpause]"), d = e.target.closest("[data-wdel]");
+  if (p) { edit(p.dataset.wpause, {paused: !(notes[p.dataset.wpause] || {}).paused}); renderWanted(); }
+  if (d && confirm("Remove this request?")) { edit(d.dataset.wdel, {del: true}); renderWanted(); }
+});
+$("lkResult").addEventListener("click", e => {
+  const b = e.target.closest("[data-want]"); if (!b) return;
+  $("wnQ").value = b.dataset.want; $("wanted").scrollIntoView({behavior: "smooth"}); $("wnMax").focus({preventScroll: true});
+});
 function renderLookup(r, imgs){
   const out = [];
   if (r.error) { $("lkResult").innerHTML = `<div class="lk-id"><b>Lookup failed</b><div>${esc(r.error)}</div></div>`; return; }
@@ -1079,6 +1142,7 @@ function renderLookup(r, imgs){
   const id = r.identified || {};
   out.push(`<div class="lk-id"><span class="lk-cap">Looks like</span>
     <h3>${esc(id.name || "Not sure")}</h3>
+    ${id.name ? `<button type="button" class="btn" data-want="${esc(id.name)}" style="justify-self:start">Watch for this</button>` : ""}
     <div style="font-size:12px;color:var(--muted)">${esc(id.how || "")}${r.model_id ? " · tracked model" : ""}</div>
     ${r.series ? `<div><span class="k">Series</span> ${esc(r.series)}</div>` : ""}
     ${r.oem ? `<div><span class="k">Factory</span> ${esc(r.oem)}</div>` : ""}

@@ -165,6 +165,14 @@ Every scan the bot runs one eBay search from a rotating list (14k / 10k / 18k go
 
 Skipped: plated, filled, "gold tone", vermeil, stainless, pearls, beads, watches, "untested", and titles with two different weights. Stones count 20% less metal. Anything under 35% of melt is shown as "too cheap" but never alerted (almost always plated or a wrong weight). The best new deals get their full listing read: if the item specifics say plated/brass the deal is dropped, a lower karat reprices it. Settings: `metals:` in config.yml.
 
+## Wanted (Lookup → Wanted)
+
+Add something a buyer is hunting for: what it is (brand + item), a top price, who it's for, must-haves and a photo.
+Requests are saved in the encrypted notes. Each scan the bot searches the ones that waited longest (4 per scan) in
+every eBay category, newest first, and keeps Buy It Now listings under the top price whose title names every word of
+the request (box-only, parts, replicas and "inspired" items are skipped). Each find shows in Deals → Wanted and sends
+a phone alert. A Lookup result has a "Watch for this" button that fills the request in. Settings: `wanted:` in config.yml.
+
 ## Collectibles: Pokemon cards (Deals → Collectibles)
 
 Graded slabs and sealed product only. A list of in-demand cards (Moonbreon, the big Charizards, Prismatic Umbreon,

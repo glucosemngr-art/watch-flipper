@@ -15,6 +15,7 @@ import urllib.request
 import yaml
 
 import metals
+import wanted
 import cards
 import oem
 import sources
@@ -395,6 +396,9 @@ def main():
     cset = {**cards.DEFAULTS, **(s.get("cards") or {})}
     if cset["enabled"]:  # and for Pokemon slabs & sealed: item searches and listing checks
         n_search -= cset["searches_per_scan"] + cset["checks_per_scan"]
+    wset = {**wanted.DEFAULTS, **(s.get("wanted") or {})}
+    if wset["enabled"]:  # and for Wanted requests (one search each, the ones that waited longest)
+        n_search -= wset["searches_per_scan"]
     n_search = max(1, min(len(models), n_search))
     if a.mock:
         with open(a.mock, encoding="utf-8") as f:
@@ -659,6 +663,14 @@ def main():
         card_out = sorted((state.get("cards") or {}).get("leads", {}).values(), key=lambda l: -l["profit"])
         errors.append(f"Cards: {str(e)[:160]}")
     state.pop("phones", None)  # the cracked-phones category was retired on 2026-12-08
+    # ---- Wanted: items someone is hunting for, in any category
+    want_alerts, want_info = [], {}
+    try:
+        want_out, want_alerts, want_info = wanted.scan(state, s, now, ebay_tok, state.setdefault("calls", {}), today,
+                                                       errors, my_notes)
+    except Exception as e:
+        want_out = sorted((state.get("wanted") or {}).get("leads", {}).values(), key=lambda l: -l["found"])
+        errors.append(f"Wanted: {str(e)[:160]}")
 
     sent = 0
     try:
@@ -669,6 +681,13 @@ def main():
                     f"{chr(10) + 'Dashboard: ' + dash if dash else ''}")
             notify(topic, f"+{money(l['profit'])}: {l['label']} under melt", body, click=l["url"], dashboard=dash or None,
                    priority="high" if l["profit"] >= 150 else "default", tags="coin,moneybag")
+            sent += 1
+        for l in want_alerts:
+            body = (f"{money(l['price'])}" + (f" (your max {money(l['max'])})" if l.get("max") else "")
+                    + chr(10) + l["title"][:100] + (chr(10) + "Must have: " + l["must"] if l.get("must") else "")
+                    + f"{chr(10) + 'Dashboard: ' + dash if dash else ''}")
+            notify(topic, f"Found it{' for ' + l['who'] if l.get('who') else ''}: {l['q'][:50]}", body, click=l["url"],
+                   dashboard=dash or None, priority="high", tags="dart")
             sent += 1
         for l in card_alerts:
             body = (f"{money(l['price'])} for {l['item']} ({l['group'] if l['type'] == 'slab' else 'sealed'})"
@@ -755,7 +774,7 @@ def main():
         "health": health, "errors": errors[:20], "listings_checked": len(listings), "alerts_sent": sent,
         "ebay_calls_today": state.get("calls", {}).get(today, 0), "models_per_scan": n_search,
         "metals": metal_out, "spot": spot, 
-        "cards": card_out, "card_info": card_info,
+        "cards": card_out, "card_info": card_info, "wanted": want_out, "wanted_info": want_info,
         "japan": {**s["japan"], "fx": rate, "import_rate": s["import_rate"], "import_fixed": s["import_fixed"]},
         "settings": {k: s[k] for k in ("budget", "min_profit", "resale_shipping", "buy_tax_rate", "min_samples", "ask_to_sale",
                                        "min_sold", "sold_to_sale", "resale_tax_rate", "import_rate", "slow_profit_x",
