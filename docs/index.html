@@ -17,7 +17,7 @@
 <script>addEventListener("error", e => { const u = document.getElementById("unlock"), a = document.getElementById("app");
   if (u && a && u.classList.contains("hidden") && a.classList.contains("hidden")) { u.classList.remove("hidden");
     const m = document.getElementById("unlockErr") || u; m.insertAdjacentText("beforeend", " Something broke loading the app: " + (e.message || "error") + ". Reload, or tell Claude."); } });</script>
-<meta name="build" content="202612090500">
+<meta name="build" content="202612090600">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -79,6 +79,8 @@ header h1 span{background:var(--grad);-webkit-background-clip:text;background-cl
 .pins .pin{width:44px;height:44px;padding:0;border:0;border-radius:50%;color:transparent;caret-color:transparent;text-align:center;font-size:1px;
   background:radial-gradient(circle,transparent 6.5px,rgba(255,255,255,.9) 7px 8.5px,transparent 9px);transition:background .12s}
 .pins .pin:focus{outline:none}
+.pins .pin{-webkit-text-security:disc}
+#unlock{cursor:text}
 .pins .pin.on{background:radial-gradient(circle,#fff 8.5px,transparent 9px)}
 .pins.shake{animation:shake .4s}
 @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
@@ -334,10 +336,10 @@ section:not(.hidden){animation:fade .35s ease-out}
     <h1>Low<span>Buy</span></h1>
     <p id="unlockSub">We're building something big.<br>Everyone gets a piece of the pie.</p>
     <div class="pins hidden" id="passWrap" role="group" aria-label="PIN">
-      <input class="pin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="PIN 1">
-      <input class="pin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="PIN 2">
-      <input class="pin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="PIN 3">
-      <input class="pin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="PIN 4">
+      <input class="pin" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="PIN 1">
+      <input class="pin" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="PIN 2">
+      <input class="pin" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="PIN 3">
+      <input class="pin" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="PIN 4">
       <input id="fPass" type="hidden">
       <button id="passGo" type="submit" class="hidden" aria-label="Unlock"></button>
     </div>
@@ -551,6 +553,9 @@ function showUnlock(msg, needPass){ $("app").classList.add("hidden"); $("unlock"
 function passMode(on){ $("passWrap").classList.toggle("hidden", !on); $("unlockBtn").classList.toggle("hidden", on);
   if (on) { if ($("fRepo").value) $("moreConn").open = false; clearPins(); setTimeout(() => pins()[0].focus(), 50); } }
 const pins = () => [...document.querySelectorAll("#passWrap .pin")];
+$("unlock").addEventListener("click", e => {
+  if ($("passWrap").classList.contains("hidden") || e.target.closest("input,button,select,textarea,a,summary,details")) return;
+  const all = pins(); (all.find(i => !i.value) || all[all.length - 1]).focus(); });
 function clearPins(){ pins().forEach(i => { i.value = ""; i.classList.remove("on"); }); $("fPass").value = ""; }
 function pinChanged(){
   const v = pins().map(i => i.value).join("");
