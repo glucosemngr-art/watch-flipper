@@ -13,7 +13,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>LowBuy</title>
-<meta name="build" content="202612080100">
+<meta name="build" content="202612080200">
 <style>
 :root{
   --bg:#f6f4ef; --card:#fff; --text:#1c1d21; --muted:#6b6f78; --line:#e7e3da; --soft:#f1eee7;
@@ -116,14 +116,9 @@ textarea{min-height:56px;resize:vertical;font-size:14px}
 .cmp-f.none{aspect-ratio:1;border:1px dashed var(--line);border-radius:12px;place-items:center;padding:8px}
 
 /* market */
-.tablewrap{overflow-x:auto;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
-th{font-size:12px;color:var(--muted);font-weight:600}
-td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-td .s{font-size:11.5px;color:var(--muted);margin-top:3px}
-tr:last-child td{border-bottom:0}
-.health{margin-top:14px;font-size:13px;color:var(--muted);display:grid;gap:4px}
+.health{margin-top:14px;font-size:13px;color:var(--muted);display:grid;gap:6px}
+.health summary{cursor:pointer;color:var(--accent)}
+.health details div{margin-top:4px}
 
 /* lookup */
 .lk-form{display:grid;gap:10px;margin-bottom:18px}
@@ -178,7 +173,7 @@ input[type=search]{background:rgba(118,118,128,.12)}
 select{-webkit-appearance:none;appearance:none;padding-right:30px;color:var(--accent);font-weight:500;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23007aff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right 12px center}
-.stat,.lead,.tablewrap,.lk-id,.lk-row,.empty,#unlock form{box-shadow:none;border-radius:var(--radius)}
+.stat,.lead,.lk-id,.lk-row,.empty,#unlock form{box-shadow:none;border-radius:var(--radius)}
 .stat span{font-size:13px}
 .stat.money b{color:var(--good)}
 .nums{background:var(--bg);border-radius:12px}
@@ -186,7 +181,6 @@ select{-webkit-appearance:none;appearance:none;padding-right:30px;color:var(--ac
 .chip{font-weight:500;font-size:13px}
 .script{background:var(--accent-soft)}
 .lead details.more-info{border-top:.5px solid var(--line)}
-th,td{border-bottom:.5px solid var(--line)}
 .lk-photo{border:0;background:var(--card);color:var(--accent);font-weight:500;min-height:64px}
 #lkGo{border-radius:14px;font-weight:600;font-size:17px;padding:14px}
 .lk-cap{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.02em;margin:4px 0 6px}
@@ -230,14 +224,12 @@ th,td{border-bottom:.5px solid var(--line)}
 .mt-spot{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;margin-bottom:10px;font-size:13px;color:var(--muted)}
 .mt-spot b{font-size:17px;color:var(--text);font-variant-numeric:tabular-nums;margin-right:2px}
 .mt-spot .au{color:#a07a00} .mt-spot .ag{color:#6b7280}
-.mt-f{grid-template-columns:repeat(3,auto);justify-content:start}
+.mt-f{display:flex;flex-wrap:wrap;gap:8px}
+.mt-f .search{flex:1 1 100%}
 #metalList,#phoneList,#cardList{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
 @media (max-width:640px){#metalList,#phoneList,#cardList{grid-template-columns:1fr}}
 .chip.slab{background:#fde8e8;color:#b42318} .chip.sealed{background:#e7f6ec;color:#11683a}
 .chip.iphone{background:#e8f0fe;color:#1a56c4} .chip.galaxy{background:#ede9fe;color:#5b21b6}
-.ph-models{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
-.ph-models td{padding:4px 6px;border-top:1px solid var(--line,#e5e7eb);font-variant-numeric:tabular-nums}
-.ph-models td:not(:first-child){text-align:right}
 .chip.gold{background:#fff4d6;color:#8a6500} .chip.silver{background:#eceff3;color:#4b5563}
 .fl-goal i{display:block;height:6px;border-radius:3px;background:var(--soft);margin-top:5px;overflow:hidden}
 .fl-goal i span{display:block;height:100%;background:var(--good)}
@@ -276,15 +268,21 @@ th,td{border-bottom:.5px solid var(--line)}
 .stat b{font-size:22px}
 .stat span{font-size:12px}
 @media (max-width:640px){.stats{grid-template-columns:repeat(4,1fr)}.stat b{font-size:19px}.stat span{font-size:11px}}
-.mlist{display:none;background:var(--card);border-radius:var(--radius);overflow:hidden}
-.mrow{display:flex;justify-content:space-between;gap:12px;padding:12px 16px}
+.mk-h{display:flex;justify-content:space-between;align-items:baseline;margin:18px 4px 6px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.02em}
+.mk-h:first-child{margin-top:4px}
+.mk-h span{text-transform:none;font-weight:400;letter-spacing:0}
+.mlist{background:var(--card);border-radius:var(--radius);overflow:hidden}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 16px}
 .mrow+.mrow{border-top:.5px solid var(--line)}
-.mrow .l b{font-weight:600;font-size:15.5px}
-.mrow .l .chips{margin-top:6px}
+.mrow .l{min-width:0}
+.mrow .l b{font-weight:600;font-size:15px}
+.mrow .l .chips{margin-top:5px}
 .mrow .r{text-align:right;white-space:nowrap}
 .mrow .r b{font-size:17px;font-variant-numeric:tabular-nums}
-.mrow .s{font-size:12px;color:var(--muted)}
-@media (max-width:720px){.mlist{display:block}#marketTab .tablewrap{display:none}}
+.mrow .s{font-size:12px;color:var(--muted);margin-top:2px}
+.mrow .r .s b{font-size:12px;color:var(--good);font-weight:600}
+.mrow .jp-btn{font-size:12px;padding:3px 9px;margin-left:6px}
+.mk-more{display:block;width:100%;border:0;border-top:.5px solid var(--line);background:none;color:var(--accent);font-size:14px;padding:11px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -317,7 +315,7 @@ th,td{border-bottom:.5px solid var(--line)}
   </header>
   <div id="banners"></div>
   <div class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-tab="leadsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 9v3l2 1.5M9.5 3h5M9.5 21h5"/></svg><span>Leads</span></button>
+    <button role="tab" aria-selected="true" data-tab="leadsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 9v3l2 1.5M9.5 3h5M9.5 21h5"/></svg><span>Watches</span></button>
     <button role="tab" aria-selected="false" data-tab="metalsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg><span>Metals</span></button>
     <button role="tab" aria-selected="false" data-tab="phonesTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2M9 7l3 3-2 2 4 3"/></svg><span>Phones</span></button>
     <button role="tab" aria-selected="false" data-tab="cardsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M8.5 12h7"/></svg><span>Cards</span></button>
@@ -388,11 +386,11 @@ th,td{border-bottom:.5px solid var(--line)}
   </section>
 
   <section id="marketTab" class="hidden">
-    <div class="mlist" id="marketList"></div>
-    <div class="tablewrap"><table>
-      <thead><tr><th>Model</th><th class="num">Sells for</th><th class="num">Typical ask</th><th class="num">Ask range</th><th class="num">Your max buy</th><th class="num">Retail</th><th>Demand</th><th>Data</th></tr></thead>
-      <tbody id="marketRows"></tbody>
-    </table></div>
+    <div class="filters mt-f">
+      <input class="search" id="mkSearch" type="search" placeholder="Search prices" aria-label="Search prices">
+      <select id="mkCat" aria-label="Category"><option value="">Everything</option><option value="watch">Watches</option><option value="phone">Phones</option><option value="card">Cards</option><option value="metal">Gold &amp; silver</option></select>
+    </div>
+    <div id="marketList"></div>
     <div class="health" id="health"></div>
   </section>
 
@@ -800,25 +798,55 @@ function renderLeads(){
   $("leads").innerHTML = list.length ? list.map(leadCard).join("")
     : `<div class="empty">${(data.leads || []).length ? "No leads match these filters." : "No leads yet. The bot is collecting prices; each model needs " + ((data.settings || {}).min_samples || 8) + " data points before it can flag deals. Check the Market prices tab."}</div>`;
 }
-function renderMarket(){
-  $("marketRows").innerHTML = (data.models || []).map(m => `<tr>
-    <td>${esc(m.name)}${m.vintage ? ` <span class="chip vint">Vintage</span>` : ""}<div style="margin-top:4px"><button class="jp-btn" type="button" data-jp="${esc(m.id)}">Japan 🇯🇵${m.max_jpy ? " · under " + yen(m.max_jpy) : ""}</button></div></td><td class="num">${money(m.market)}<div class="s">${String(m.basis || "").startsWith("sales") ? `from ${m.sold_n} sales` : m.sold_n ? `asks · ${m.sold_n} sales so far` : "from asks"}${String(m.basis || "").includes("capped") ? " · capped at 90% of retail" : ""}</div></td><td class="num">${money(m.ask_median)}</td>
-    <td class="num">${m.p25 ? money(m.p25) + " – " + money(m.p75) : "–"}</td><td class="num">${money(m.max_buy)}</td>
-    <td class="num">${money(m.retail)}</td>
-    <td>${speedChip(m.speed)}${m.speed && m.speed.score != null ? `<div class="s">score ${m.speed.score}/100 · ${Math.round((m.speed.sell_through || 0) * 100)}% of listings sell a week</div>` : ""}</td>
-    <td>${m.need ? `<span class="chip warn">needs ${m.need} more</span>` : `<span class="chip good">ready · ${m.n}</span>`}${m.search ? `<div class="s">last search: ${m.search.hits} on eBay · ${m.search.kept} kept${m.search.abroad ? ` (${m.search.abroad} abroad)` : ""}</div>` : ""}</td></tr>`).join("");
-  const order = {hot: 0, steady: 1, learning: 2, slow: 3};
-  $("marketList").innerHTML = [...(data.models || [])].sort((a, b) =>
-      (order[(a.speed || {}).tier] ?? 2) - (order[(b.speed || {}).tier] ?? 2) || ((b.speed || {}).score || 0) - ((a.speed || {}).score || 0))
-    .map(m => `<div class="mrow"><div class="l"><b>${esc(m.name)}</b><div class="chips">${m.vintage ? `<span class="chip vint">Vintage</span>` : ""}${speedChip(m.speed)}${m.need ? `<span class="chip warn">needs ${m.need} more prices</span>` : ""}</div></div>
-      <div class="r"><b>${money(m.market)}</b><div class="s">sells for</div><div class="s">max pay ${money(m.max_buy)}</div>
-        <button class="jp-btn" type="button" data-jp="${esc(m.id)}" style="margin-top:6px">Japan 🇯🇵</button>${m.max_jpy ? `<div class="jp-line">under ${yen(m.max_jpy)}</div>` : ""}</div></div>`).join("");
-  const h = data.health || {}, st = data.settings || {};
-  $("health").innerHTML = `<div>Scans so far: ${esc(data.runs || 0)} · last one checked ${esc(data.listings_checked || 0)} listings · eBay searches today: ${esc(data.ebay_calls_today || 0)} of 5,000${data.models_per_scan ? ` · ${esc(data.models_per_scan)} of ${(data.models || []).length} models per scan, longest-waiting first` : ""}</div>
-    <div>eBay: ${esc(h.ebay || "–")} · Phone alerts: ${esc(h.ntfy || "–")}</div>
-    <div>Budget ${money(st.budget)} per watch. Leads need at least ${money(st.min_profit)} profit after eBay's watch fees (15% up to $1,000, 6.5% above, +$0.40, on the total incl. ${pct(st.resale_tax_rate)} buyer sales tax), ${money(st.resale_shipping)} shipping and ${pct(st.buy_tax_rate)} sales tax on eBay buys. "Sells for" is ${pct(st.sold_to_sale)} of probable sale prices once a model has ${st.min_sold}+ of them, otherwise ${pct(st.ask_to_sale)} of the typical asking price, from US listings when there are enough, and never more than 90% of a current retail price. Change these in config.yml.</div>`;
+/* ---------- Market: what everything the bot tracks sells for, and the most to pay ---------- */
+let mkOpen = "";   // the section showing all its rows when "Everything" is picked
+function payUpTo(sale, feeRate, ship, extra, minProfit){
+  const st = data.settings || {};
+  const net = sale - (sale * (1 + (st.resale_tax_rate || 0)) * feeRate + 0.40) - ship - extra - minProfit;
+  return Math.max(0, net / (1 + (st.buy_tax_rate || 0)));
 }
-
+function marketSections(){
+  const pi = data.phone_info || {}, ci = data.card_info || {}, sp = data.spot || {}, out = [];
+  const order = {hot: 0, steady: 1, learning: 2, slow: 3};
+  const watches = [...(data.models || [])].sort((a, b) => !!a.need - !!b.need
+    || (order[(a.speed || {}).tier] ?? 2) - (order[(b.speed || {}).tier] ?? 2) || ((b.speed || {}).score || 0) - ((a.speed || {}).score || 0));
+  out.push({cat: "watch", title: "Watches", note: `${watches.filter(m => !m.need).length} of ${watches.length} priced`, rows: watches.map(m => ({
+    name: m.name,
+    left: `<div class="chips">${m.vintage ? `<span class="chip vint">Vintage</span>` : ""}${m.need ? `<span class="chip warn">needs ${m.need} more prices</span>`
+      : m.speed && m.speed.tier !== "learning" ? `<span class="chip ${m.speed.tier === "hot" ? "good" : m.speed.tier === "slow" ? "warn" : ""}">${SPEED_NAME[m.speed.tier]}</span>` : ""}<button class="jp-btn" type="button" data-jp="${esc(m.id)}">🇯🇵${m.max_jpy ? " under " + yen(m.max_jpy) : " Japan"}</button></div>`,
+    sale: m.market, pay: m.max_buy}))});
+  if (pi.markets) out.push({cat: "phone", title: "Cracked phones", note: "fixed price · pay up to = cracked", rows: pi.markets.filter(r => r.value).map(r => ({
+    name: r.name, left: `<div class="s">Screen ~${money(r.screen)}${r.screen_est ? " (typical)" : ""} · ${esc(String(r.basis || "").replace(/ \(.*/, ""))}</div>`,
+    sale: r.value, pay: payUpTo(r.value, pi.fee_rate, pi.ship_out, r.screen + pi.supplies, pi.min_profit)}))});
+  if (ci.items) out.push({cat: "card", title: "Pokémon cards", note: "graded + sealed", rows: ci.items.map(r => {
+    const g = (r.groups || []).filter(g => !(parseFloat((g.group.match(/(\d+(?:\.\d)?)$/) || [])[1]) < 8));
+    if (!g.length) return null;
+    const main = g.find(x => x.group === "PSA 10") || g[0], others = g.filter(x => x !== main);
+    const label = x => esc(x.group === "sealed" ? "Sealed" : x.group);
+    return {name: r.item, left: `<div class="s">${label(main)}${others.length ? " · also " + others.map(x => `${label(x)} ${money(x.market)}`).join(" · ") : ""}</div>`,
+      sale: main.market, pay: payUpTo(main.market, ci.fee_rate, r.type === "sealed" ? ci.ship_sealed : ci.ship_slab, 0, ci.min_profit)};
+  }).filter(Boolean)});
+  if (sp.gold) out.push({cat: "metal", title: "Gold & silver", note: `spot ${ago(sp.t)}`, rows: [["Gold", sp.gold, (sp.payout || {}).gold], ["Silver", sp.silver, (sp.payout || {}).silver]].map(([n, v, p]) => ({
+    name: n, left: `<div class="s">Buyers pay ~${pct(p)} of melt</div>`, sale: v, unit: "/oz", pay: null}))});
+  return out;
+}
+function renderMarket(){
+  const cat = $("mkCat").value, q = $("mkSearch").value.trim().toLowerCase();
+  const html = marketSections().filter(s => !cat || s.cat === cat).map(s => {
+    let rows = s.rows.filter(r => !q || q.split(/\s+/).every(w => r.name.toLowerCase().includes(w)));
+    if (!rows.length) return "";
+    const cut = !cat && !q && mkOpen !== s.cat && rows.length > 6 ? rows.length : 0;
+    if (cut) rows = rows.slice(0, 6);
+    return `<div class="mk-h">${s.title}<span>${esc(s.note)}</span></div><div class="mlist">${rows.map(r => `<div class="mrow">
+      <div class="l"><b>${esc(r.name)}</b>${r.left}</div>
+      <div class="r"><b>${r.unit ? oz(r.sale) : money(r.sale)}</b>${r.unit ? `<div class="s">per oz</div>` : `<div class="s">pay up to <b>${money(r.pay)}</b></div>`}</div></div>`).join("")}
+      ${cut ? `<button class="mk-more" type="button" data-mk="${s.cat}">Show all ${cut}</button>` : ""}</div>`;
+  }).join("");
+  $("marketList").innerHTML = html || `<div class="empty">${q ? "Nothing matches." : "No prices yet: the bot fills these in as it scans."}</div>`;
+  const h = data.health || {}, st = data.settings || {};
+  $("health").innerHTML = `<div>${esc(data.runs || 0)} scans · ${esc(data.ebay_calls_today || 0)} of 5,000 eBay searches today · eBay ${esc(h.ebay || "–")} · alerts ${esc(h.ntfy || "–")}</div>
+    <details><summary>How these prices work</summary><div>"Sells for" is about what it sells for on eBay: ${pct(st.sold_to_sale)} of recent sale prices when there are ${st.min_sold}+, otherwise ${pct(st.ask_to_sale)} of what similar ones are listed at (never over 90% of retail for watches). "Pay up to" is the most you can pay and still clear your minimum profit after eBay fees, shipping and sales tax (watches: ${money(st.min_profit)}; phones also take off the screen and supplies). Change these in config.yml.</div></details>`;
+}
 
 
 /* ---------- Metals: gold & silver listed under what the metal is worth ---------- */
@@ -854,8 +882,8 @@ function renderMetals(){
   $("metalList").innerHTML = list.length ? list.map(metalCard).join("")
     : `<div class="empty">${all.length ? "Nothing matches." : sp.enabled === false ? "Gold & silver is off in config.yml." : "No gold or silver under melt yet. The bot checks one search every scan (14k by the gram, sterling lots, 90% coins…) and alerts you when something lists below what the metal is worth."}</div>`;
   const tax = (data.settings || {}).buy_tax_rate;
-  $("mtHow").innerHTML = sp.gold ? `<div>Melt = pure metal weight × today's spot price. Profit = what a refiner or local gold buyer pays (${pct((sp.payout || {}).gold)} of melt for gold, ${pct((sp.payout || {}).silver)} for silver) minus the price, ${pct(tax)} sales tax and ${money(sp.sell_cost)} to ship or sell it. Deals need ${money(sp.min_profit)}+ profit. Plated, filled, "gold tone", pearls, beads and unclear weights are skipped; the best new ones get their full listing read.</div>
-    <div>Before paying: make sure the weight is in the listing or photos (on a scale), the stamp is shown, and the seller has good feedback. Weigh and test it when it arrives; eBay's Money Back Guarantee covers "not as described".</div>` : "";
+  $("mtHow").innerHTML = sp.gold ? `<div>Before paying: weight on a scale in the photos, stamp shown, good seller feedback. Weigh and test it when it arrives.</div>
+    <details><summary>How profit is worked out</summary><div>Melt = pure metal weight × spot. Profit = what a gold buyer pays (${pct((sp.payout || {}).gold)} of melt for gold, ${pct((sp.payout || {}).silver)} silver) − price − ${pct(tax)} tax − ${money(sp.sell_cost)} to sell. Deals need ${money(sp.min_profit)}+. Plated, filled, "gold tone", pearls and unclear weights are skipped.</div></details>` : "";
 }
 
 /* ---------- Phones: cracked screens to fix and resell ---------- */
@@ -889,10 +917,8 @@ function renderPhones(){
   list.sort((a, b) => !!a.suspicious - !!b.suspicious || by(a, b));
   $("phoneList").innerHTML = list.length ? list.map(phoneCard).join("")
     : `<div class="empty">${all.length ? "Nothing matches." : pi.enabled === false ? "Phones is off in config.yml." : "No cracked phones that pay yet. Every scan checks one search of new cracked / for-parts iPhones and Galaxys and alerts you when one is worth fixing." + (pi.waiting ? ` ${pi.waiting} found, waiting on prices.` : "")}</div>`;
-  const rows = (pi.markets || []).map(r => `<tr><td>${esc(r.name)}</td><td>${r.value ? money(r.value) : "–"}</td><td>${money(r.screen)}${r.screen_est ? "*" : ""}</td><td>${r.n}</td></tr>`).join("");
-  $("phHow").innerHTML = pi.markets ? `<div>Profit = what it sells for fixed (${pct(pi.ask_to_sale)} of what working ones with the same storage are listed at) minus eBay's ${pct(pi.fee_rate)} fee, ${money(pi.ship_out)} shipping, the price + ${pct((data.settings || {}).buy_tax_rate)} tax, a good OLED / original screen and ${money(pi.supplies)} supplies. Deals need ${money(pi.min_profit)}+. Skipped: iCloud / account locked, blacklisted, won't power on, water, board, Face ID, camera or back-glass damage, lots and part-only listings.</div>
-    <div>Before paying: ask for a photo of the phone on with the lock screen showing no iCloud, and its IMEI (check it's clean). Test everything else works when it arrives.</div>
-    ${rows ? `<details><summary><span class="k">Models tracked (fixed price, screen, working ones listed)</span></summary><table class="ph-models"><tr><td></td><td>Fixed</td><td>Screen</td><td>Listed</td></tr>${rows}</table><div class="x">* no good screens found on eBay yet: a typical price is used.</div></details>` : ""}` : "";
+  $("phHow").innerHTML = pi.markets ? `<div>Before paying: ask for a photo of it powered on with no iCloud lock, and the IMEI (check it's clean). Prices per model are in the Market tab.</div>
+    <details><summary>How profit is worked out</summary><div>Fixed price = ${pct(pi.ask_to_sale)} of working ones with the same storage. Profit = that − eBay's ${pct(pi.fee_rate)} fee − ${money(pi.ship_out)} shipping − price − ${pct((data.settings || {}).buy_tax_rate)} tax − an original screen − ${money(pi.supplies)} supplies. Deals need ${money(pi.min_profit)}+. Skipped: locked, blacklisted, no power, water, board, Face ID, camera or back-glass damage, lots.</div></details>` : "";
 }
 
 /* ---------- Cards: Pokemon graded slabs and sealed product under market ---------- */
@@ -926,10 +952,8 @@ function renderCards(){
   list.sort((a, b) => !!a.suspicious - !!b.suspicious || by(a, b));
   $("cardList").innerHTML = list.length ? list.map(cardCard).join("")
     : `<div class="empty">${all.length ? "Nothing matches." : ci.enabled === false ? "Cards is off in config.yml." : `No slabs or sealed product under market yet. The bot checks ${ci.tracked || "the"} tracked cards and boxes in turn and alerts you when one lists low.`}</div>`;
-  const rows = (ci.items || []).map(r => `<tr><td>${esc(r.item)}</td><td>${r.groups.map(g => `${esc(g.group === "sealed" ? "" : g.group + " ")}${money(g.market)} <span style="color:var(--muted)">(${g.n})</span>`).join("<br>") || "–"}</td></tr>`).join("");
-  $("cdHow").innerHTML = ci.items ? `<div>Each card is priced against listings of the same card in the same grade (PSA 10 vs PSA 10, CGC Pristine separate); sealed against the same sealed product. Sells for = ${pct(ci.ask_to_sale)} of the median asking price. Profit = that minus eBay's ${pct(ci.fee_rate)} fee, shipping (${money(ci.ship_slab)} slab, ${money(ci.ship_sealed)} sealed), the price and ${pct((data.settings || {}).buy_tax_rate)} tax. Deals need ${money(ci.min_profit)}+. Skipped: proxies, customs, fakes, non-English, lots, raw cards, opened, resealed or empty boxes.</div>
-    <div>Before paying: check the cert number on PSA / CGC / BGS's site matches the card and grade in the photos, and for sealed, that the shrink wrap is factory (Pokémon logo seams on ETBs and booster boxes).</div>
-    ${rows ? `<details><summary><span class="k">Tracked (sells for, listings)</span></summary><table class="ph-models">${rows}</table></details>` : ""}` : "";
+  $("cdHow").innerHTML = ci.items ? `<div>Before paying: check the cert number matches the card and grade in the photos; for sealed, look for factory shrink wrap. Prices per card are in the Market tab.</div>
+    <details><summary>How profit is worked out</summary><div>Each card is priced against the same card in the same grade (sealed against the same product): ${pct(ci.ask_to_sale)} of the median asking price. Profit = that − eBay's ${pct(ci.fee_rate)} fee − shipping (${money(ci.ship_slab)} slab, ${money(ci.ship_sealed)} sealed) − price − ${pct((data.settings || {}).buy_tax_rate)} tax. Deals need ${money(ci.min_profit)}+. Grade 8+ only. Skipped: fakes, customs, non-English, lots, raw, opened or resealed.</div></details>` : "";
 }
 
 /* ---------- Flips: what you bought, what it sold for, real profit ---------- */
@@ -1144,6 +1168,10 @@ for (const id of ["phBrand", "phSort", "phStatus", "cdType", "cdSort", "cdStatus
   $(id).addEventListener("input", () => { localStorage.setItem("wl." + id, $(id).value); renderPhones(); renderCards(); });
   if (localStorage.getItem("wl." + id)) $(id).value = localStorage.getItem("wl." + id);
 }
+$("mkCat").addEventListener("input", () => { localStorage.setItem("wl.mkCat", $("mkCat").value); mkOpen = ""; renderMarket(); });
+if (localStorage.getItem("wl.mkCat") != null) $("mkCat").value = localStorage.getItem("wl.mkCat");
+$("mkSearch").addEventListener("input", renderMarket);
+$("marketList").addEventListener("click", e => { const b = e.target.closest("[data-mk]"); if (b) { mkOpen = b.dataset.mk; renderMarket(); } });
 for (const id of ["mtMetal", "mtSort", "mtStatus"]) {
   $(id).addEventListener("input", () => { localStorage.setItem("wl." + id, $(id).value); renderMetals(); });
   if (localStorage.getItem("wl." + id)) $(id).value = localStorage.getItem("wl." + id);

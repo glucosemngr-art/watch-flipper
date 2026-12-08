@@ -282,13 +282,14 @@ def scan(state, s, now, tok, calls, today, errors, touched):
                     break
             bump()
 
-    # re-price everything with the latest prices; drop what no longer pays, ended or is old (unless you're on it)
+    # re-price everything with the latest prices; drop what no longer pays, ended, is old or fails a newer skip rule
+    # (unless you're on it)
     for lid, l in list(leads.items()):
         if lid in touched:
             continue
         mk = markets.get(l["model"])
         again = evaluate(l, {k: l.get(k) for k in ("model", "name", "brand", "variant", "storage")}, mk, s, m) if mk else l
-        if not again or l.get("check") == "gone" or now - l["found"] > m["keep_days"] * DAY:
+        if not again or not broken_ok(l["title"]) or l.get("check") == "gone" or now - l["found"] > m["keep_days"] * DAY:
             del leads[lid]
             continue
         for k in ("value", "basis", "screen", "screen_est", "fees", "profit", "max_pay", "suspicious"):
