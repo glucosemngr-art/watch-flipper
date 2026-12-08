@@ -1,6 +1,6 @@
 # Roadmap
 
-Where this is going: from a deal-finding bot to a watch business that finds watches for you, sells them on your own store, and sources for paying clients.
+Where this is going: from a deal-finding bot to a flipping business (watches first: your own store, sourcing for paying clients), and then **LowBuy**, a flipping app other people pay for.
 
 Each phase has a goal to hit before moving on. Each goal is what makes the next phase safe.
 
@@ -20,14 +20,16 @@ Each phase has a goal to hit before moving on. Each goal is what makes the next 
 - Vintage category (5 models) with originality checklists and a 1.5× profit bar.
 - Japan sourcing: Buyee / ZenMarket / Yahoo / Mercari links, Yahoo sold prices, a yen calculator and "buy under ¥".
 - Gold & silver: eBay listings priced under melt value, with spot price, profit and max pay.
+- Cracked phones: iPhones and Galaxys to fix and resell, with the cost of an original screen counted.
+- Pokémon cards: graded slabs (grade 8+) and sealed product under market.
 - Lookup: identify a watch from up to 4 photos or keywords and find it cheaper; compare it to the stock photo with a checklist; price a Facebook lot watch by watch (one photo each). All free.
-- Dashboard: iOS style, works as a phone app, statuses and notes sync between devices, updates itself.
+- Dashboard (LowBuy): 3 tabs. Deals is one feed for every category; Market shows what everything sells for and the most to pay; Lookup identifies a watch. Dark mode, works as a phone app, statuses and notes sync between devices, updates itself.
 
 ## Phase 1: Prove it ← now
 - [ ] First 3 real flips, including one Japan buy
-- [x] Profit tracker (Flips tab): what you paid, actual fees and shipping, what it sold for, days to sell
-- [x] Your real sale prices count in the bot's market prices
-- [x] Gold & silver under melt value (Metals tab): quick small flips to a refiner or local buyer
+- [ ] Record each flip's real profit (paid, fees, shipping, sold for). The Flips tab was removed on 2026-12-08, so keep these somewhere: the screenshots are LowBuy's marketing later
+- [x] Gold & silver under melt value: quick small flips to a refiner or local buyer
+- [x] Cracked phones and Pokémon cards added
 
 **Goal:** 10 flips done, real average profit per flip known.
 
@@ -60,6 +62,24 @@ Each phase has a goal to hit before moving on. Each goal is what makes the next 
 - [ ] Matching deals or new stock text/email them automatically
 
 **Goal:** sell before listing.
+
+## Phase 6: LowBuy, the app
+A flipping app for everyone: the first to know about a deal gets it. If you're not in, you miss out.
+
+**Free:** 5 leads a day. **Subscription:** full access, every alert instantly.
+
+- [ ] More categories through eBay: sneakers, clothing, more collectibles
+- [ ] Accounts and logins (counts each person's 5 free leads)
+- [ ] Locked feed for free users: every deal shows its category, photo and profit; "Unlock (3 of 5 left today)" reveals the price and link
+- [ ] Payments (Stripe on the web; Apple / Google take 15–30% inside their stores)
+- [ ] A real server instead of free GitHub: hides links until unlocked, more eBay searches, private data
+- [ ] eBay developer approval for a commercial app and higher search limits
+- [ ] Personal filters (budget, categories) so members aren't all chasing the same deal
+- [ ] eBay Partner Network links on "Open on eBay" (commission on purchases; can start any time)
+- [ ] Start small: 20–50 paying members before the app stores
+- [ ] Marketing: real flips with real numbers. Never promise income.
+
+**Goal:** members who make more from the alerts than they pay, and keep paying.
 
 ## Parked
 - Consignment (selling other people's watches for a cut): after the store exists.
