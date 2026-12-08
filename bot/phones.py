@@ -59,7 +59,7 @@ BAD_RX = re.compile(
     r"no\s*power|won'?t\s*(?:turn|power|charge|boot|start)|does\s*n[o']?t\s*(?:turn|power|charge|boot)|"
     r"not\s*(?:turning|powering|charging|booting)|\bdead\b(?!\s*pixel)|boot\s*loop|no\s*boot|black\s*screen|"
     r"no\s*(?:image|display|picture)|water|liquid|\bwet\b|bent|\bboards?\b|logic|motherboard|face\s*id|touch\s*id|"
-    r"fingerprint|no\s*service|no\s*signal|baseband|camera|back\s*glass|\bback\b|\brear\b|housing|frame|swollen|"
+    r"fingerprint|no\s*service|no\s*signal|baseband|\bcam(?:era)?s?\b|lens|back\s*glass|\bback\b|\brear\b|housing|frame|swollen|"
     r"battery\s*(?:bad|swell|bulg|issue)|speaker|\bmic\b|microphone|no\s*sound|charging\s*port|wi-?fi|bluetooth|"
     r"missing|no\s*screen|screen\s*only|lcd\s*only|parts\s*only|\bfor\s*parts\s*only|\blot\b|bundle|\bx\s?\d\b|"
     r"\d\s?x\b|replica|clone|\bfake\b|dummy|display\s*model|unknown\s*part|non[\s-]*genuine|aftermarket", re.I)
