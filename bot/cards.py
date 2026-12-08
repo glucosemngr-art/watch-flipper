@@ -74,11 +74,16 @@ JUNK_RX = re.compile(
     r"\blot\b|bundle\s*of|\bx\s?[2-9]\b|\b[2-9]\s?x\b|\bset\s*of\b|\bcase\b|\bmixed\b|you\s*pick|choose|random|mystery|"
     r"japan(?:ese)?|\bjpn?\b|korean|chinese|\bthai\b|german|french|italian|spanish|portuguese|indonesian|"
     r"\bempty\b|no\s*packs|opened|unsealed|resealed|no\s*shrink|without\s*shrink|box\s*only|damaged|crushed|dented|"
-    r"\braw\b|ungraded|not\s*graded|psa\s*ready|ready\s*to\s*grade|candidate|potential|contender|gradable|"
+    r"\braw\b|ungraded|not\s*graded|(?:psa|bgs|cgc)\s*(?:10\s*)?(?:ready|worthy|quality)|ready\s*(?:to|for)\s*(?:grade|grading|psa)|"
+    r"candidate|potential|contender|gradable|\btopper\b|"
     r"should\s*grade|could\s*grade|\bpossible\b|\bnm\b(?!-?mt)|near\s*mint|"
     r"\bs(?:v)?\d{1,2}[a-z]\b|"  # Japanese set codes (sv2a, s6a, sv8a)
     r"\bslab\s*only\b|empty\s*slab|label\s*only|sealed\s*case|read\s*desc", re.I)
 
+
+# sealed product types: a title naming two of them ("ETB ... booster box topper") is unclear, so it's skipped
+SEALED_KINDS = [r"booster\s*box", r"elite\s*trainer|\betb\b", r"booster\s*bundle", r"ultra\s*premium|\bupc\b",
+                r"booster\s*pack|\bblister\b", r"\btins?\b", r"collection\s*box|(?<!ultra )premium\s*collection", r"build\s*(?:&|and)\s*battle"]
 
 # what in a description is worth a warning (descriptions talk about sleeves, cases and mailers: those are fine)
 DESC_RX = re.compile(r"prox(?:y|ies)|custom|orica|replica|\bfake\b|reprint|not\s*authentic|unofficial|resealed|re-?sealed|"
@@ -96,7 +101,7 @@ def group_of(title, kind):
     if JUNK_RX.search(title):
         return None
     if kind == "sealed":
-        if GRADE_RX.search(title):
+        if GRADE_RX.search(title) or sum(bool(re.search(k, title, re.I)) for k in SEALED_KINDS) > 1:
             return None
         return "Pokemon Center" if re.search(r"pok[eé]mon\s*center|\bpc\s*(?:etb|exclusive)", title, re.I) else "sealed"
     grades = {(g.upper().replace("BECKETT", "BGS"), n) for g, n in GRADE_RX.findall(title)}

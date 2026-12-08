@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f2f2f7">
+<meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0c0f" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,262 +14,153 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>LowBuy</title>
-<meta name="build" content="202612080200">
+<meta name="build" content="202612080300">
 <style>
 :root{
-  --bg:#f6f4ef; --card:#fff; --text:#1c1d21; --muted:#6b6f78; --line:#e7e3da; --soft:#f1eee7;
-  --accent:#0f7b5a; --accent-soft:#e2f3ec; --good:#0f7b5a; --good-bg:#e2f3ec;
-  --warn:#9a5a00; --warn-bg:#fdf0d9; --bad:#b4231a; --bad-bg:#fde6e3;
-  --radius:16px; --shadow:0 1px 2px rgba(28,29,33,.05),0 4px 16px rgba(28,29,33,.05); color-scheme:light;
+  --bg:#f3f4f6; --card:#fff; --text:#111318; --muted:#6b7280; --line:rgba(17,19,24,.09); --soft:#f3f4f6; --field:rgba(118,118,128,.12);
+  --accent:#0a7cff; --accent-soft:#e7f1ff; --good:#14834a; --good-bg:#e3f6ea;
+  --warn:#b45309; --warn-bg:#fff3e0; --bad:#c81e1e; --bad-bg:#fde8e8;
+  --c-watch:#0a7cff; --c-phone:#6d4aff; --c-card:#e0453a; --c-metal:#c08a00;
+  --radius:16px; --bar:rgba(248,248,250,.86); color-scheme:light;
 }
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0b0c0f; --card:#17191e; --text:#f2f3f5; --muted:#9aa0aa; --line:rgba(255,255,255,.09); --soft:#20232a; --field:rgba(118,118,128,.24);
+  --accent:#3b9bff; --accent-soft:#132a45; --good:#3ccf7a; --good-bg:#11301f;
+  --warn:#f5a524; --warn-bg:#352611; --bad:#ff6b6b; --bad-bg:#3a1616;
+  --c-watch:#3b9bff; --c-phone:#9b85ff; --c-card:#ff6b5e; --c-metal:#e6b422;
+  --bar:rgba(20,21,25,.86); color-scheme:dark;
+}}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%;letter-spacing:-.01em}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--accent)}
 .hidden{display:none!important}
-.wrap{max-width:1180px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-right)) 56px max(16px,env(safe-area-inset-left))}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) 56px max(16px,env(safe-area-inset-left))}
+input,select,textarea{border:0;background:var(--card);border-radius:12px;padding:10px 12px;width:100%;font-size:16px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+input[type=search]{background:var(--field)}
+select{-webkit-appearance:none;appearance:none;width:auto;padding-right:30px;color:var(--accent);font-weight:500;background-color:var(--field);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23808080' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center}
+textarea{min-height:56px;resize:vertical;font-size:14px;background:var(--soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:var(--soft);border-radius:12px;padding:10px 14px;cursor:pointer;text-decoration:none;color:var(--accent);font-weight:600;white-space:nowrap;font-size:15px}
+.btn.primary{background:var(--accent);color:#fff}
+.btn:disabled{opacity:.6;cursor:default}
+.err{color:var(--bad);font-size:14px;min-height:1em}
+label{display:grid;gap:5px;font-size:13px;color:var(--muted);font-weight:600}
 
 /* connect screen */
 #unlock{min-height:100vh;display:grid;place-items:center;padding:24px}
-#unlock form{width:100%;max-width:420px;background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:28px;display:grid;gap:14px}
-#unlock h1{margin:0;font-size:26px}
+#unlock form{width:100%;max-width:420px;background:var(--card);border-radius:20px;padding:28px;display:grid;gap:14px}
+#unlock h1{margin:0;font-size:28px}
 #unlock p{margin:0;color:var(--muted);font-size:14px}
-label{display:grid;gap:5px;font-size:13px;color:var(--muted);font-weight:600}
-input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px 12px;width:100%;font-size:15px}
-input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:11px;padding:9px 14px;cursor:pointer;text-decoration:none;color:var(--text);font-weight:600;white-space:nowrap;font-size:14px}
-.btn:hover{background:var(--soft)}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-.btn.primary:hover{filter:brightness(1.07)}
-.btn:disabled{opacity:.6;cursor:default}
-.err{color:var(--bad);font-size:14px;min-height:1em}
+#unlock input{background:var(--soft)}
 
 /* header */
-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:16px}
-header h1{font-size:24px;margin:0;flex:1 1 auto;letter-spacing:-.01em}
+header{display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 16px) 0 2px}
+header h1{font-size:30px;margin:0;flex:1;font-weight:800;letter-spacing:-.02em}
 header h1 span{color:var(--accent)}
-.sub,.sync{color:var(--muted);font-size:13px}
-.sync.saving{color:var(--warn)} .sync.err{color:var(--bad)}
-.tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:14px;width:max-content;max-width:100%;margin-bottom:16px}
-.tabs button{border:0;background:none;padding:8px 18px;border-radius:10px;cursor:pointer;font-weight:600;color:var(--muted)}
-.tabs button[aria-selected=true]{background:var(--card);color:var(--text);box-shadow:var(--shadow)}
+.icon-btn{border:0;background:var(--field);color:var(--accent);border-radius:99px;height:34px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.icon-btn svg{width:16px;height:16px}
+.summary{color:var(--muted);font-size:14px;margin:0 0 14px}
+.summary b{color:var(--text);font-weight:600}
+.summary .g{color:var(--good)}
+.sync{font-size:12px;color:var(--muted)} .sync.saving{color:var(--warn)} .sync.err{color:var(--bad)}
 .banner{border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px;background:var(--warn-bg);color:var(--warn)}
 .banner.bad{background:var(--bad-bg);color:var(--bad)}
 
-/* stats */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
-.stat{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px}
-.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.stat.money b{color:var(--accent)}
-.stat span{font-size:13px;color:var(--muted)}
-@media (max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}.stat b{font-size:22px}}
+/* tabs: segmented on desktop, tab bar on phones */
+.tabs{display:flex;background:var(--field);border-radius:10px;padding:2px;width:max-content;margin-bottom:16px}
+.tabs button{border:0;background:none;border-radius:8px;padding:7px 22px;font-size:14px;font-weight:600;color:var(--text);cursor:pointer;display:flex;align-items:center;gap:6px}
+.tabs button[aria-selected=true]{background:var(--card);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.tabs svg{width:24px;height:24px;display:none}
+@media (max-width:720px){
+  .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;width:100%;margin:0;border-radius:0;justify-content:space-around;
+    padding:6px 0 calc(6px + env(safe-area-inset-bottom));background:var(--bar);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line)}
+  .tabs button{flex:1;flex-direction:column;gap:2px;padding:4px 0;font-size:11px;font-weight:500;color:var(--muted);background:none!important;box-shadow:none!important}
+  .tabs button[aria-selected=true]{color:var(--accent)}
+  .tabs svg{display:block}
+}
 
-/* filters */
-.filters{display:grid;grid-template-columns:1fr auto auto;gap:8px;margin-bottom:10px;align-items:center}
-.filters select{width:auto}
-.more{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
-@media (max-width:720px){.filters{grid-template-columns:1fr 1fr}.filters .search{grid-column:1/-1}.more{grid-template-columns:1fr 1fr}}
-.flagged{font-size:13px;color:var(--muted);margin:0 0 12px}
-.flagged button{border:0;background:none;color:var(--accent);font-weight:600;cursor:pointer;padding:0}
+/* deals: category chips + toolbar */
+.cats{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 10px;padding:0 16px 2px;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats button{flex:none;border:0;background:var(--card);color:var(--text);border-radius:99px;padding:7px 14px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
+.cats button i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.cats button span{color:var(--muted);font-weight:500}
+.cats button[aria-pressed=true]{background:var(--text);color:var(--bg)}
+.cats button[aria-pressed=true] span{color:inherit;opacity:.7}
+.tools{display:grid;grid-template-columns:1fr auto auto;gap:8px;margin-bottom:12px}
+.tools select{min-width:0}
+#marketTab .tools{grid-template-columns:1fr auto}
+@media (max-width:560px){.tools{grid-template-columns:1fr 1fr}.tools input{grid-column:1/-1}#marketTab .tools{grid-template-columns:1fr auto}#marketTab .tools input{grid-column:auto}}
+.hidden-note{font-size:13px;color:var(--muted);margin:-4px 2px 12px}
+.hidden-note button{border:0;background:none;color:var(--accent);font-weight:600;cursor:pointer;padding:0}
 
-/* lead cards */
-#leads{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
-@media (max-width:400px){#leads{grid-template-columns:1fr}}
-.lead{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;display:grid;gap:12px;align-content:start}
-.lead.passed{opacity:.55}
-.lead .top{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:start}
-.lead .top img,.lead .noimg{width:76px;height:76px;border-radius:12px;object-fit:cover;background:var(--soft)}
-.lead h3{margin:0;font-size:15px;line-height:1.35;font-weight:600}
-.lead h3 a{color:var(--text);text-decoration:none}
-.lead h3 a:hover{text-decoration:underline}
-.lead .meta{font-size:13px;color:var(--muted);margin-top:4px}
-.nums{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--soft);border-radius:12px;padding:10px 12px}
-.nums div{font-size:12px;color:var(--muted)}
-.nums b{display:block;font-size:17px;color:var(--text);font-variant-numeric:tabular-nums}
-.nums .profit b{color:var(--accent)}
-.nums small{display:block;font-size:11px;color:var(--muted)}
+/* deal card */
+#feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;align-items:start}
+@media (max-width:420px){#feed{grid-template-columns:1fr}}
+.deal{background:var(--card);border-radius:var(--radius);padding:14px;display:grid;gap:12px;position:relative;overflow:hidden}
+.deal::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--cat)}
+.deal.dim{opacity:.55}
+.cat-watch{--cat:var(--c-watch)} .cat-phone{--cat:var(--c-phone)} .cat-card{--cat:var(--c-card)} .cat-metal{--cat:var(--c-metal)}
+.cats .cat-watch i,.cats .cat-phone i,.cats .cat-card i,.cats .cat-metal i{background:var(--cat)}
+.d-top{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:start}
+.d-top img,.d-top .noimg{width:72px;height:72px;border-radius:12px;object-fit:cover;background:var(--soft);display:block}
+.d-cat{font-size:11.5px;font-weight:700;color:var(--cat);text-transform:uppercase;letter-spacing:.04em}
+.d-cat span{color:var(--muted);font-weight:500;text-transform:none;letter-spacing:0}
+.deal h3{margin:2px 0 0;font-size:15px;line-height:1.3;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.d-sub{font-size:13px;color:var(--muted);margin-top:2px}
+.d-nums{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:12px;padding:10px 12px}
+.d-nums div{font-size:12px;color:var(--muted)}
+.d-nums b{display:block;font-size:19px;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.d-nums .p b{color:var(--good)}
+.d-nums div+div{padding-left:10px;border-left:.5px solid var(--line)}
+.risk{--rc:var(--muted);font-size:13.5px;border-radius:10px;padding:8px 10px;display:flex;gap:7px;align-items:flex-start;background:var(--soft);color:var(--text)}
+.risk::before{content:"i";flex:none;width:17px;height:17px;border-radius:50%;background:var(--rc);color:var(--card);font-size:11px;font-weight:800;display:grid;place-items:center;margin-top:1px}
+.risk.good{--rc:var(--good);background:var(--good-bg);color:var(--good)} .risk.good::before{content:"✓"}
+.risk.warn{--rc:var(--warn);background:var(--warn-bg);color:var(--warn)} .risk.warn::before{content:"!"}
+.risk.bad{--rc:var(--bad);background:var(--bad-bg);color:var(--bad)} .risk.bad::before{content:"✕"}
+.d-act{display:flex;gap:8px}
+.d-act .btn.primary{flex:1}
+.deal details>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent);list-style:none}
+.deal details>summary::-webkit-details-marker{display:none}
+.deal details>summary::after{content:" ▾"}
+.deal details[open]>summary::after{content:" ▴"}
+.deal details{border-top:.5px solid var(--line);padding-top:10px}
+.deal details>*+*{margin-top:10px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px}
+.facts dt{color:var(--muted)} .facts dd{margin:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{font-size:12.5px;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--muted);font-weight:600}
+.chip{font-size:12.5px;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--muted);font-weight:500;text-decoration:none}
 .chip.good{background:var(--good-bg);color:var(--good)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.bad{background:var(--bad-bg);color:var(--bad)}
-.lead details.more-info{border-top:1px solid var(--line);padding-top:10px}
-.lead details.more-info>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent);list-style:none}
-.lead details.more-info>summary::-webkit-details-marker{display:none}
-.lead details.more-info>summary::after{content:" ▾"}
-.lead details.more-info[open]>summary::after{content:" ▴"}
-.lead details.more-info>*+*{margin-top:12px}
+.chip.vint{background:#efe7ff;color:#5e35b1}
+@media (prefers-color-scheme:dark){.chip.vint{background:#2a2145;color:#b9a3ff}}
 .script{font-size:14px;background:var(--accent-soft);border-radius:12px;padding:10px 12px}
-.script .offers{margin-top:6px;font-weight:700;font-size:14px}
-.row{display:flex;gap:8px;align-items:center}
-.row select{flex:1}
-textarea{min-height:56px;resize:vertical;font-size:14px}
-.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:48px 16px;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+.script .offers{margin-top:6px;font-weight:700}
+.tip{font-size:13px;color:var(--muted)}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:44px 16px;background:var(--card);border-radius:var(--radius)}
 
-/* listing checks */
+/* listing checks (watches) */
 .oem{display:grid;gap:7px;font-size:13.5px}
 .oem-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;font-size:13px}
-.oem .k{font-weight:600;color:var(--muted);margin-right:6px}
+.oem .k,.lk-id .k{font-weight:600;color:var(--muted);margin-right:6px}
 .oem q{display:block;font-style:italic;color:var(--warn)}
-.oem .x{font-size:13px}.oem .x.bad{color:var(--bad)}.oem .x.warn{color:var(--warn)}
-.oem details summary{cursor:pointer}
+.oem .x,.real .x{font-size:13px}.oem .x.bad{color:var(--bad)}.oem .x.warn{color:var(--warn)}
+.oem details{border:0;padding:0}
+.oem details>summary::after{content:""}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cmp-f{display:grid;gap:4px;text-decoration:none;color:var(--muted);font-size:12px;text-align:center}
 .cmp-f img{width:100%;aspect-ratio:1;object-fit:contain;background:var(--soft);border-radius:12px}
 .cmp-f.none{aspect-ratio:1;border:1px dashed var(--line);border-radius:12px;place-items:center;padding:8px}
+.naked{background:var(--warn-bg);border-radius:12px;padding:10px 12px;font-size:14px;display:grid;gap:4px}
+.naked b{font-weight:600} .naked .s{font-size:12px;color:var(--muted)}
+.jp-btn{border:0;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:13px;border-radius:999px;padding:5px 11px;cursor:pointer}
 
 /* market */
-.health{margin-top:14px;font-size:13px;color:var(--muted);display:grid;gap:6px}
-.health summary{cursor:pointer;color:var(--accent)}
-.health details div{margin-top:4px}
-
-/* lookup */
-.lk-form{display:grid;gap:10px;margin-bottom:18px}
-.lk-photo{border:2px dashed #cfd8d3;background:var(--card);border-radius:var(--radius);min-height:120px;display:grid;place-items:center;cursor:pointer;position:relative;overflow:hidden;font-size:15px;font-weight:600;color:var(--accent);text-align:center;padding:12px}
-.lk-photo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
-.lk-thumbs{display:flex;gap:8px;flex-wrap:wrap}
-.lk-thumbs:empty{display:none}
-.lk-thumbs div{position:relative;width:84px;height:84px;border-radius:12px;overflow:hidden}
-.lk-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
-.lk-thumbs button{position:absolute;top:3px;right:3px;width:24px;height:24px;padding:0;border-radius:99px;border:0;background:#000a;color:#fff;font-size:14px;line-height:24px}
-#lkGo{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:12px;font-weight:700;font-size:15px;cursor:pointer}
-#lkGo:disabled{opacity:.6}
-.lk-status{font-size:13px;color:var(--muted);min-height:1.2em}
-.lk-id{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;display:grid;gap:8px;margin-bottom:14px}
-.lk-id h3{margin:0;font-size:20px}
-.lk-lot{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);padding:2px 4px}
-.lk-lot input{width:18px;height:18px;accent-color:var(--accent)}
-.lot-row{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:.5px solid var(--line)}
-.lot-row img{width:52px;height:52px;border-radius:8px;object-fit:cover;background:var(--soft)}
-.lot-row .t{font-weight:600;font-size:14px} .lot-row .m{font-size:12px;color:var(--muted)} .lot-row .p{text-align:right;font-variant-numeric:tabular-nums}
-.real{display:grid;gap:6px} .real .x{font-size:13px}
-.lk-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
-.lk-strip a{flex:0 0 76px;font-size:11px;color:var(--muted);text-decoration:none}
-.lk-strip img{width:76px;height:76px;object-fit:cover;background:var(--soft);border-radius:10px;display:block}
-.lk-row{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:10px 12px;background:var(--card);border-radius:12px;margin-bottom:8px;text-decoration:none;color:var(--text);box-shadow:var(--shadow)}
-.lk-row img{width:64px;height:64px;object-fit:cover;background:var(--soft);border-radius:10px}
-.lk-row .t{font-size:13.5px;line-height:1.3}
-.lk-row .m{font-size:12px;color:var(--muted)}
-.lk-row .p{text-align:right;font-size:15px;font-weight:700}
-.lk-row.no{opacity:.6}
-
-/* ================= iOS look ================= */
-:root{
-  --bg:#f2f2f7; --card:#fff; --text:#000; --muted:#6e6e73; --line:rgba(60,60,67,.18); --soft:#f2f2f7;
-  --accent:#007aff; --accent-soft:#e8f1ff; --good:#248a3d; --good-bg:#e4f6e8;
-  --warn:#c45500; --warn-bg:#fff1e0; --bad:#d70015; --bad-bg:#ffe8ea;
-  --radius:14px; --shadow:none;
-}
-html,body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;font-size:16px;letter-spacing:-.01em}
-.wrap{padding-top:0}
-header{margin:0 0 12px;padding:calc(env(safe-area-inset-top) + 14px) 0 0;gap:2px 10px}
-header .sync{display:none}
-header h1{font-size:34px;font-weight:700;letter-spacing:.01em;line-height:1.15;flex-basis:100%}
-header h1 span{color:inherit}
-header .btn{padding:6px 12px;font-size:15px;border:0;background:transparent;color:var(--accent);font-weight:400}
-header .btn:hover{background:transparent;opacity:.7}
-.sub,.sync{font-size:13px}
-.btn{border:0;background:var(--card);color:var(--accent);font-weight:600;border-radius:12px}
-.btn.primary{background:var(--accent);color:#fff}
-input,select,textarea{border:0;background:var(--card);border-radius:12px;font-size:16px}
-input[type=search]{background:rgba(118,118,128,.12)}
-select{-webkit-appearance:none;appearance:none;padding-right:30px;color:var(--accent);font-weight:500;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23007aff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
-  background-repeat:no-repeat;background-position:right 12px center}
-.stat,.lead,.lk-id,.lk-row,.empty,#unlock form{box-shadow:none;border-radius:var(--radius)}
-.stat span{font-size:13px}
-.stat.money b{color:var(--good)}
-.nums{background:var(--bg);border-radius:12px}
-.nums .profit b{color:var(--good)}
-.chip{font-weight:500;font-size:13px}
-.script{background:var(--accent-soft)}
-.lead details.more-info{border-top:.5px solid var(--line)}
-.lk-photo{border:0;background:var(--card);color:var(--accent);font-weight:500;min-height:64px}
-#lkGo{border-radius:14px;font-weight:600;font-size:17px;padding:14px}
-.lk-cap{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.02em;margin:4px 0 6px}
-
-
-/* ---------- Japan sheet, naked block, vintage ---------- */
-.jp-btn{border:0;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:13px;border-radius:999px;padding:5px 11px;cursor:pointer}
-.mrow .jp-line{font-size:12px;color:var(--good);font-weight:600;margin-top:4px}
-.sheet-bg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.32);display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:14px 14px 0 0;
-  padding:8px 16px calc(20px + env(safe-area-inset-bottom));animation:sheetUp .22s ease-out}
-@media (min-width:721px){.sheet-bg{align-items:center}.sheet{border-radius:14px}}
-@keyframes sheetUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
-.sheet .grab{width:36px;height:5px;border-radius:3px;background:rgba(60,60,67,.3);margin:0 auto 10px}
-.sheet h2{font-size:20px;font-weight:700;margin:0 0 2px}
-.sheet .sub2{font-size:13px;color:var(--muted);margin-bottom:12px}
-.sheet .grp{background:var(--card);border-radius:12px;margin-bottom:14px;overflow:hidden}
-.sheet .grp a{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;color:var(--text);text-decoration:none;font-size:15.5px}
-.sheet .grp a+a{border-top:.5px solid var(--line)}
-.sheet .grp a small{display:block;color:var(--muted);font-size:12px}
-.sheet .grp a::after{content:"↗";color:var(--accent)}
-.sheet .cap{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;margin:0 4px 6px}
-.sheet .calc{padding:12px 14px;display:grid;gap:8px}
-.sheet .calc input{background:var(--bg);padding:10px 12px;width:100%;font-size:17px}
-.sheet .calc .ln{display:flex;justify-content:space-between;font-size:14.5px}
-.sheet .calc .ln.tot{font-weight:700;border-top:.5px solid var(--line);padding-top:8px}
-.sheet .calc .ln.good b{color:var(--good)} .sheet .calc .ln.bad b{color:var(--bad)}
-.sheet .note{font-size:12px;color:var(--muted);margin:0 4px 12px}
-.sheet .close{width:100%;padding:13px;border-radius:12px;font-size:17px}
-.naked{background:var(--warn-bg);border-radius:12px;padding:10px 12px;font-size:14px;display:grid;gap:4px}
-.naked b{font-weight:600}
-.naked .s{font-size:12px;color:var(--muted)}
-.chip.vint{background:#efe7ff;color:#5e35b1}
-
-
-/* ---------- Flips (profit tracker) ---------- */
-.fl-sum{background:var(--card);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.fl-sum div{font-size:12px;color:var(--muted)} .fl-sum b{display:block;font-size:20px;color:var(--text);font-variant-numeric:tabular-nums}
-.fl-sum .good b{color:var(--good)} .fl-sum .bad b{color:var(--bad)}
-.fl-goal{grid-column:1/-1;font-size:12px;color:var(--muted)}
-.mt-spot{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;margin-bottom:10px;font-size:13px;color:var(--muted)}
-.mt-spot b{font-size:17px;color:var(--text);font-variant-numeric:tabular-nums;margin-right:2px}
-.mt-spot .au{color:#a07a00} .mt-spot .ag{color:#6b7280}
-.mt-f{display:flex;flex-wrap:wrap;gap:8px}
-.mt-f .search{flex:1 1 100%}
-#metalList,#phoneList,#cardList{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
-@media (max-width:640px){#metalList,#phoneList,#cardList{grid-template-columns:1fr}}
-.chip.slab{background:#fde8e8;color:#b42318} .chip.sealed{background:#e7f6ec;color:#11683a}
-.chip.iphone{background:#e8f0fe;color:#1a56c4} .chip.galaxy{background:#ede9fe;color:#5b21b6}
-.chip.gold{background:#fff4d6;color:#8a6500} .chip.silver{background:#eceff3;color:#4b5563}
-.fl-goal i{display:block;height:6px;border-radius:3px;background:var(--soft);margin-top:5px;overflow:hidden}
-.fl-goal i span{display:block;height:100%;background:var(--good)}
-.fl-add{display:flex;gap:8px;margin-bottom:12px}
-.fl-add input{flex:1;min-width:0;padding:10px 12px}
-.fl-card{background:var(--card);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px}
-.fl-top{display:flex;gap:10px;align-items:center}
-.fl-top img{width:44px;height:44px;border-radius:8px;object-fit:cover;flex:none}
-.fl-top .t{flex:1;min-width:0;font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fl-top .m{font-size:12px;color:var(--muted);font-weight:400}
-.fl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:10px}
-.fl-grid label{font-size:11.5px;color:var(--muted);display:grid;gap:3px}
-.fl-grid input{background:var(--bg);padding:8px 10px;font-size:15px;width:100%}
-.fl-res{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:13px;color:var(--muted)}
-.fl-res b{font-size:16px} .fl-res .good{color:var(--good)} .fl-res .bad{color:var(--bad)}
-.fl-x{border:0;background:none;color:var(--muted);font-size:12px;cursor:pointer;padding:4px}
-
-/* tabs: segmented control on desktop, iOS tab bar on phones */
-.tabs{background:rgba(118,118,128,.12);border-radius:9px;padding:2px;gap:0}
-.tabs button{border-radius:7px;padding:6px 20px;font-size:14px;font-weight:500;color:var(--text);display:flex;align-items:center;gap:6px}
-.tabs button[aria-selected=true]{box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04)}
-.tabs svg{width:18px;height:18px;display:none}
-@media (max-width:720px){
-  .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
-  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;width:100%;max-width:none;margin:0;border-radius:0;justify-content:space-around;
-    padding:6px 0 calc(6px + env(safe-area-inset-bottom));background:rgba(249,249,249,.9);
-    -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line)}
-  .tabs button{flex:1;flex-direction:column;gap:2px;padding:4px 0;font-size:10.5px;color:#8e8e93;background:none!important;box-shadow:none!important}
-  .tabs button[aria-selected=true]{color:var(--accent)}
-  .tabs svg{display:block;width:26px;height:26px}
-  header h1{font-size:32px}
-}
-.stats{grid-template-columns:repeat(4,1fr);gap:0;background:var(--card);border-radius:var(--radius);margin-bottom:14px}
-.stat{background:transparent;border-radius:0;padding:12px 10px;text-align:center}
-.stat+.stat{border-left:.5px solid var(--line)}
-.stat b{font-size:22px}
-.stat span{font-size:12px}
-@media (max-width:640px){.stats{grid-template-columns:repeat(4,1fr)}.stat b{font-size:19px}.stat span{font-size:11px}}
-.mk-h{display:flex;justify-content:space-between;align-items:baseline;margin:18px 4px 6px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.02em}
+.mk-h{display:flex;justify-content:space-between;align-items:baseline;margin:18px 4px 6px;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
 .mk-h:first-child{margin-top:4px}
 .mk-h span{text-transform:none;font-weight:400;letter-spacing:0}
 .mlist{background:var(--card);border-radius:var(--radius);overflow:hidden}
@@ -281,8 +173,66 @@ select{-webkit-appearance:none;appearance:none;padding-right:30px;color:var(--ac
 .mrow .r b{font-size:17px;font-variant-numeric:tabular-nums}
 .mrow .s{font-size:12px;color:var(--muted);margin-top:2px}
 .mrow .r .s b{font-size:12px;color:var(--good);font-weight:600}
-.mrow .jp-btn{font-size:12px;padding:3px 9px;margin-left:6px}
+.mrow .jp-btn{font-size:12px;padding:3px 9px}
 .mk-more{display:block;width:100%;border:0;border-top:.5px solid var(--line);background:none;color:var(--accent);font-size:14px;padding:11px;cursor:pointer}
+.health{margin-top:14px;font-size:13px;color:var(--muted);display:grid;gap:6px}
+.health summary{cursor:pointer;color:var(--accent)}
+.health details div{margin-top:4px}
+
+/* lookup */
+.lk-form{display:grid;gap:10px;margin-bottom:18px}
+.lk-photo{background:var(--card);border-radius:var(--radius);min-height:72px;display:grid;place-items:center;cursor:pointer;position:relative;overflow:hidden;font-size:15px;font-weight:600;color:var(--accent);text-align:center;padding:12px}
+.lk-photo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.lk-thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.lk-thumbs:empty{display:none}
+.lk-thumbs div{position:relative;width:84px;height:84px;border-radius:12px;overflow:hidden}
+.lk-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.lk-thumbs button{position:absolute;top:3px;right:3px;width:24px;height:24px;padding:0;border-radius:99px;border:0;background:#000a;color:#fff;font-size:14px;line-height:24px}
+#lkKeywords{background:var(--card)}
+#lkGo{background:var(--accent);color:#fff;border:0;border-radius:14px;padding:14px;font-weight:600;font-size:17px;cursor:pointer}
+#lkGo:disabled{opacity:.6}
+.lk-status{font-size:13px;color:var(--muted);min-height:1.2em}
+.lk-id{background:var(--card);border-radius:var(--radius);padding:16px;display:grid;gap:8px;margin-bottom:14px}
+.lk-id h3{margin:0;font-size:20px}
+.lk-cap{font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.02em;margin:4px 0 6px}
+.lk-lot{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);padding:2px 4px;font-weight:400}
+.lk-lot input{width:18px;height:18px;accent-color:var(--accent)}
+.lot-row{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:.5px solid var(--line)}
+.lot-row img{width:52px;height:52px;border-radius:8px;object-fit:cover;background:var(--soft)}
+.lot-row .t{font-weight:600;font-size:14px} .lot-row .m{font-size:12px;color:var(--muted)} .lot-row .p{text-align:right;font-variant-numeric:tabular-nums}
+.real{display:grid;gap:6px}
+.lk-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.lk-strip a{flex:0 0 76px;font-size:11px;color:var(--muted);text-decoration:none}
+.lk-strip img{width:76px;height:76px;object-fit:cover;background:var(--soft);border-radius:10px;display:block}
+.lk-row{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:10px 12px;background:var(--card);border-radius:12px;margin-bottom:8px;text-decoration:none;color:var(--text)}
+.lk-row img{width:64px;height:64px;object-fit:cover;background:var(--soft);border-radius:10px}
+.lk-row .t{font-size:13.5px;line-height:1.3}
+.lk-row .m{font-size:12px;color:var(--muted)}
+.lk-row .p{text-align:right;font-size:15px;font-weight:700}
+.lk-row.no{opacity:.6}
+
+/* Japan sheet */
+.sheet-bg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;
+  padding:8px 16px calc(20px + env(safe-area-inset-bottom));animation:sheetUp .22s ease-out}
+@media (min-width:721px){.sheet-bg{align-items:center}.sheet{border-radius:16px}}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.sheet .grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sheet h2{font-size:20px;font-weight:700;margin:0 0 2px}
+.sheet .sub2{font-size:13px;color:var(--muted);margin-bottom:12px}
+.sheet .grp{background:var(--card);border-radius:12px;margin-bottom:14px;overflow:hidden}
+.sheet .grp a{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;color:var(--text);text-decoration:none;font-size:15.5px}
+.sheet .grp a+a{border-top:.5px solid var(--line)}
+.sheet .grp a small{display:block;color:var(--muted);font-size:12px}
+.sheet .grp a::after{content:"↗";color:var(--accent)}
+.sheet .cap{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;margin:0 4px 6px}
+.sheet .calc{padding:12px 14px;display:grid;gap:8px}
+.sheet .calc input{background:var(--soft);font-size:17px}
+.sheet .calc .ln{display:flex;justify-content:space-between;font-size:14.5px}
+.sheet .calc .ln.tot{font-weight:700;border-top:.5px solid var(--line);padding-top:8px}
+.sheet .calc .ln.good b{color:var(--good)} .sheet .calc .ln.bad b{color:var(--bad)}
+.sheet .note{font-size:12px;color:var(--muted);margin:0 4px 12px}
+.sheet .close{width:100%;padding:13px;font-size:17px}
 </style>
 </head>
 <body>
@@ -308,100 +258,35 @@ select{-webkit-appearance:none;appearance:none;padding-right:30px;color:var(--ac
 <div id="app" class="wrap hidden">
   <header>
     <h1>Low<span>Buy</span></h1>
-    <span class="sub" id="lastScan"></span>
-    <span class="sync" id="sync"></span>
-    <button class="btn" id="refreshBtn" title="Refresh now">Refresh</button>
-    <button class="btn" id="lockBtn"></button>
+    <button class="icon-btn" id="refreshBtn" title="Refresh now" aria-label="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
+    <button class="icon-btn" id="lockBtn"></button>
   </header>
+  <p class="summary" id="summary"></p>
   <div id="banners"></div>
   <div class="tabs" role="tablist">
-    <button role="tab" aria-selected="true" data-tab="leadsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6.5"/><path d="M12 9v3l2 1.5M9.5 3h5M9.5 21h5"/></svg><span>Watches</span></button>
-    <button role="tab" aria-selected="false" data-tab="metalsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg><span>Metals</span></button>
-    <button role="tab" aria-selected="false" data-tab="phonesTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M11 18.5h2M9 7l3 3-2 2 4 3"/></svg><span>Phones</span></button>
-    <button role="tab" aria-selected="false" data-tab="cardsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M8.5 12h7"/></svg><span>Cards</span></button>
-    <button role="tab" aria-selected="false" data-tab="flipsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Flips</span></button>
+    <button role="tab" aria-selected="true" data-tab="dealsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Deals</span></button>
     <button role="tab" aria-selected="false" data-tab="marketTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><span>Market</span></button>
     <button role="tab" aria-selected="false" data-tab="lookupTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/></svg><span>Lookup</span></button>
   </div>
 
-  <section id="leadsTab">
-    <div class="stats">
-      <div class="stat"><b id="sOpen">0</b><span>Open leads</span></div>
-      <div class="stat"><b id="sToday">0</b><span>Found today</span></div>
-      <div class="stat money"><b id="sProfit">$0</b><span>Open profit</span></div>
-      <div class="stat"><b id="sBought">0</b><span>Bought</span></div>
+  <section id="dealsTab">
+    <div class="cats" id="cats" role="group" aria-label="Category"></div>
+    <div class="tools">
+      <input id="qSearch" type="search" placeholder="Search deals" aria-label="Search deals">
+      <select id="qSort" aria-label="Sort"><option value="profit">Best profit</option><option value="new">Newest</option><option value="price">Cheapest</option><option value="safe">Safest (watches by demand)</option></select>
+      <select id="qStatus" aria-label="Status"><option value="open">Open</option><option value="bought">Bought</option><option value="sold">Sold</option><option value="passed">Passed</option><option value="all">All</option></select>
     </div>
-    <div class="filters">
-      <input class="search" id="qSearch" type="search" placeholder="Search leads" aria-label="Search">
-      <select id="qSort" aria-label="Sort">
-        <option value="new">Newest first</option><option value="safe">Most wanted (safest flips)</option><option value="profit">Highest profit</option>
-        <option value="under">Most under market</option><option value="price">Lowest price</option>
-      </select>
-      <button class="btn" id="moreBtn" type="button" aria-expanded="false">Filters</button>
-    </div>
-    <div class="more hidden" id="moreFilters">
-      <select id="qStatus" aria-label="Status">
-        <option value="open">Open</option><option value="all">All statuses</option>
-        <option value="new">New</option><option value="contacted">Contacted</option><option value="negotiating">Negotiating</option>
-        <option value="bought">Bought</option><option value="passed">Passed</option>
-      </select>
-      <select id="qModel" aria-label="Model"><option value="">All models</option></select>
-      <select id="qSource" aria-label="Listing type"><option value="">All listings</option><option value="bin">Buy It Now</option><option value="auction">Auctions</option></select>
-      <select id="qSpeed" aria-label="Demand"><option value="">Any demand</option><option value="hot">High demand only</option><option value="fast">High + steady demand</option></select>
-      <select id="qKind" aria-label="Category"><option value="">Modern + vintage</option><option value="modern">Modern only</option><option value="vintage">Vintage only</option><option value="naked">Watch only (no box)</option></select>
-    </div>
-    <p class="flagged hidden" id="flagged"></p>
-    <div id="leads"></div>
-  </section>
-
-  <section id="metalsTab" class="hidden">
-    <div class="mt-spot" id="mtSpot"></div>
-    <div class="filters mt-f">
-      <select id="mtMetal" aria-label="Metal"><option value="">Gold + silver</option><option value="gold">Gold</option><option value="silver">Silver</option></select>
-      <select id="mtSort" aria-label="Sort"><option value="profit">Highest profit</option><option value="pct">Lowest % of melt</option><option value="new">Newest first</option></select>
-      <select id="mtStatus" aria-label="Status"><option value="open">Open</option><option value="all">All</option></select>
-    </div>
-    <div id="metalList"></div>
-    <div class="health" id="mtHow"></div>
-  </section>
-
-  <section id="phonesTab" class="hidden">
-    <div class="filters mt-f">
-      <select id="phBrand" aria-label="Brand"><option value="">iPhone + Galaxy</option><option value="iphone">iPhone</option><option value="galaxy">Galaxy</option></select>
-      <select id="phSort" aria-label="Sort"><option value="profit">Highest profit</option><option value="new">Newest first</option><option value="price">Cheapest</option></select>
-      <select id="phStatus" aria-label="Status"><option value="open">Open</option><option value="all">All</option></select>
-    </div>
-    <div id="phoneList"></div>
-    <div class="health" id="phHow"></div>
-  </section>
-
-  <section id="cardsTab" class="hidden">
-    <div class="filters mt-f">
-      <select id="cdType" aria-label="Type"><option value="">Slabs + sealed</option><option value="slab">Graded slabs</option><option value="sealed">Sealed</option></select>
-      <select id="cdSort" aria-label="Sort"><option value="profit">Highest profit</option><option value="pct">Lowest % of market</option><option value="new">Newest first</option></select>
-      <select id="cdStatus" aria-label="Status"><option value="open">Open</option><option value="all">All</option></select>
-    </div>
-    <div id="cardList"></div>
-    <div class="health" id="cdHow"></div>
+    <p class="hidden-note hidden" id="hiddenNote"></p>
+    <div id="feed"></div>
   </section>
 
   <section id="marketTab" class="hidden">
-    <div class="filters mt-f">
-      <input class="search" id="mkSearch" type="search" placeholder="Search prices" aria-label="Search prices">
+    <div class="tools">
+      <input id="mkSearch" type="search" placeholder="Search prices" aria-label="Search prices">
       <select id="mkCat" aria-label="Category"><option value="">Everything</option><option value="watch">Watches</option><option value="phone">Phones</option><option value="card">Cards</option><option value="metal">Gold &amp; silver</option></select>
     </div>
     <div id="marketList"></div>
     <div class="health" id="health"></div>
-  </section>
-
-  <section id="flipsTab" class="hidden">
-    <div class="fl-sum" id="flipSum"></div>
-    <form class="fl-add" id="flipAdd">
-      <input id="flipName" placeholder="Bought elsewhere" autocomplete="off" aria-label="Watch name">
-      <input id="flipPaid" type="number" inputmode="decimal" min="0" placeholder="Paid $" style="max-width:100px" aria-label="Paid">
-      <button class="btn primary" type="submit">Add</button>
-    </form>
-    <div id="flipList"></div>
   </section>
 
   <section id="lookupTab" class="hidden">
@@ -418,6 +303,7 @@ select{-webkit-appearance:none;appearance:none;padding-right:30px;color:var(--ac
     </form>
     <div id="lkResult"></div>
   </section>
+  <div class="sync" id="sync" style="text-align:center;margin-top:18px"></div>
 </div>
 
 <script>
@@ -633,12 +519,11 @@ function render(){
   if (!data) return;
   // don't redraw under someone's fingers; draw when they leave the field
   const a = document.activeElement;
-  if (a && a.closest && ((a.closest("#leads") || a.closest("#metalList") || a.closest("#phoneList") || a.closest("#cardList")) && (a.tagName === "TEXTAREA" || a.tagName === "SELECT") || a.closest("#flipList") && a.tagName === "INPUT")) { renderQueued = true; return; }
+  if (a && a.closest && a.closest("#feed") && (a.tagName === "TEXTAREA" || a.tagName === "SELECT")) { renderQueued = true; return; }
   renderQueued = false;
-  renderHeader(); renderStats(); renderLeads(); renderMetals(); renderPhones(); renderCards(); renderMarket(); renderFlips();
+  renderHeader(); renderDeals(); renderMarket();
 }
 function renderHeader(){
-  $("lastScan").textContent = data.generated ? `Last scan ${ago(data.generated)}` : "Waiting for first scan";
   const b = [];
   const stale = data.generated && Date.now()/1000 - data.generated > 3600;
   if (stale) b.push(`<div class="banner bad">No scan in over an hour. Check the repo's Actions tab: the "scan" workflow may be failing or paused.</div>`);
@@ -654,43 +539,7 @@ function isFlagged(l){
   const v = (l.oem_check || {}).verdict;
   return v === "mismatch" || v === "modified" || v === "gone" || !!(l.auction && l.ends && l.ends * 1000 < Date.now());
 }
-function renderStats(){
-  const leads = (data.leads || []).filter(l => !isFlagged(l) || OWNED.has(statusOf(l)));
-  const midnight = new Date(); midnight.setHours(0,0,0,0);
-  const open = leads.filter(l => OPEN.has(statusOf(l)));
-  $("sOpen").textContent = open.length;
-  $("sToday").textContent = leads.filter(l => l.found * 1000 >= midnight).length;
-  $("sProfit").textContent = money(open.reduce((s, l) => s + (l.profit || 0), 0));
-  $("sBought").textContent = leads.filter(l => statusOf(l) === "bought").length;
-  const sel = $("qModel"), cur = sel.value;
-  sel.innerHTML = `<option value="">All models</option>` + (data.models || []).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
-  sel.value = cur;
-}
-function filtered(){
-  const q = $("qSearch").value.trim().toLowerCase(), st = $("qStatus").value, mo = $("qModel").value, so = $("qSource").value, sp = $("qSpeed").value, kd = $("qKind").value;
-  let flaggedN = 0;
-  let out = (data.leads || []).filter(l => {
-    const s = statusOf(l);
-    if (isFlagged(l) && !OWNED.has(s) && !showFlagged) { flaggedN++; return false; }
-    if (st === "open" ? !OPEN.has(s) : st !== "all" && s !== st) return false;
-    if (mo && l.model !== mo) return false;
-    if (so === "auction" ? !l.auction : so === "bin" ? l.auction : false) return false;
-    const tier = (l.speed || {}).tier;
-    if (sp === "hot" ? tier !== "hot" : sp === "fast" ? !(tier === "hot" || tier === "steady") : false) return false;
-    if (kd === "vintage" ? !l.vintage : kd === "modern" ? l.vintage : kd === "naked" ? !l.naked : false) return false;
-    if (q) { const hay = [l.title, l.model_name, l.seller, notes[l.id] && notes[l.id].note].join(" ").toLowerCase(); if (!q.split(/\s+/).every(w => hay.includes(w))) return false; }
-    return true;
-  });
-  const key = {new: l => -l.found, profit: l => -l.profit, under: l => -l.pct_under_market, price: l => l.price,
-               safe: l => -(((l.speed || {}).score ?? 30) * 10 + Math.min(l.profit, 999) / 100)}[$("qSort").value];
-  const fl = $("flagged");
-  fl.classList.toggle("hidden", !flaggedN && !showFlagged);
-  fl.innerHTML = showFlagged ? `Showing listings flagged as the wrong model, modified, or ended. <button type="button" data-flag="0">Hide them</button>`
-    : `${flaggedN} listing${flaggedN === 1 ? "" : "s"} hidden: wrong model, modified, or the listing ended. <button type="button" data-flag="1">Show</button>`;
-  return out.sort((a, b) => key(a) - key(b));
-}
-let showFlagged = false;
-const OWNED = new Set(["contacted", "negotiating", "bought", "sold"]);  // leads you're working on never get hidden
+const OWNED = new Set(["contacted", "negotiating", "bought", "sold"]);  // deals you're working on never get hidden
 const SPEED_NAME = {hot: "High demand", steady: "Steady demand", slow: "Low demand", learning: "Demand: still learning"};
 function speedChip(sp){
   if (!sp) return "";
@@ -698,13 +547,7 @@ function speedChip(sp){
   const bits = [SPEED_NAME[sp.tier] || sp.tier];
   if (sp.days != null) bits.push(sp.days < 1 ? "sells in under a day" : `sells in ~${Math.round(sp.days)} day${Math.round(sp.days) === 1 ? "" : "s"}`);
   if (sp.per_week) bits.push(`${sp.per_week} sold/week`);
-  if (sp.avg_bids != null) bits.push(`${sp.avg_bids} bids avg`);
-  return `<span class="chip ${cls}" title="Demand score ${sp.score ?? "–"}/100: how many sell a week, how fast, what share of listings sell, bidding on auctions, and how steady prices are.">${esc(bits.join(" · "))}</span>`;
-}
-function auctionChip(l){
-  const mins = Math.round((l.ends - Date.now() / 1000) / 60), bids = `${l.bids || 0} bid${l.bids === 1 ? "" : "s"}`;
-  return mins > 0 ? `<span class="chip warn">Auction · ends in ${mins < 60 ? mins + " min" : Math.round(mins / 60) + " h"} · ${bids}</span>`
-                  : `<span class="chip">Auction ended</span>`;
+  return `<span class="chip ${cls}" title="Demand score ${sp.score ?? "–"}/100">${esc(bits.join(" · "))}</span>`;
 }
 function oemBadge(l){
   const c = l.oem_check, v = c && c.verdict;
@@ -762,43 +605,130 @@ function oemBlock(l){
   if (c && v !== "gone") rows.push(`<div style="font-size:11px;color:var(--muted)">Based on the seller's text. Compare the photos to the checklist below.</div>`);
   return `<div class="oem"><div class="oem-h"><span>Original or not?</span>${badge}</div>${rows.join("")}</div>`;
 }
-function leadCard(l){
-  const n = notes[l.id] || {}, s = n.status || "new", url = safeUrl(l.url), img = safeUrl(l.image);
-  const fs = l.full_set === true ? `<span class="chip good">Box &amp; papers</span>` : l.full_set === false ? `<span class="chip warn">No box/papers</span>` : `<span class="chip">Box/papers: ask</span>`;
-  return `<article class="lead ${s === "passed" ? "passed" : ""}" data-id="${esc(l.id)}">
-    <div class="top">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg"></div>`}
-      <div><h3>${esc(l.title)}</h3>
-      <div class="meta">${esc(l.model_name)} · found ${ago(l.found)}</div></div></div>
-    <div class="nums">
-      <div>${l.auction ? "Bid + ship" : "Price"}<b>${money(l.price)}</b></div>
-      <div>Sells for<b>${money(l.market)}</b></div>
-      <div class="profit">Profit<b>${money(l.profit)}</b></div>
-      <div>${l.auction ? "Max bid" : "Max pay"}<b>${money(l.auction ? l.max_bid : l.max_buy)}</b></div></div>
-    <div class="chips">${l.auction ? auctionChip(l) : ""}${speedChip(l.speed)}${oemBadge(l)}
-      ${l.ships_from ? `<span class="chip warn">Ships from ${esc(l.ships_from)}</span>` : ""}${l.vintage ? `<span class="chip vint">Vintage</span>` : ""}${l.naked ? `<span class="chip warn">Watch only</span>` : ""}</div>
-    ${FLIP.has(s) ? `<div class="meta" style="color:var(--good)">Tracked in Flips: enter what you paid and what it sold for there.</div>` : ""}
-    <div class="row">${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open on eBay</a>` : ""}
-      <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}</select></div>
-    <details class="more-info"><summary>Details &amp; checks</summary>
-      <div class="chips"><span class="chip good">${pct(l.pct_under_market)} under market</span>
-        ${l.pct_under_retail != null ? `<span class="chip ${l.pct_under_retail > 0 ? "good" : ""}">${l.pct_under_retail >= 0 ? pct(l.pct_under_retail) + " under" : pct(-l.pct_under_retail) + " over"} retail</span>` : ""}
-        ${fs}${l.condition ? `<span class="chip">${esc(l.condition)}</span>` : ""}
-        ${l.ships_from ? `<span class="chip warn">~${money(l.import_est)} import fees counted</span>` : ""}</div>
-      <div class="meta">${l.auction ? "eBay auction" : "eBay"}${l.seller ? " · seller " + esc(l.seller) : ""}${l.seller_score != null ? ` (${esc(l.seller_score)} feedback)` : ""} · "sells for" ${String(l.basis || "").startsWith("sales") ? `from ${l.sold_n} recent sales` : "from asking prices"}${String(l.basis || "").includes("capped") ? ", capped at 90% of retail" : ""}${l.quiet ? " · found during warm-up" : ""}</div>
+const gb = n => n >= 1024 ? n / 1024 + " TB" : n + " GB";
+const facts = rows => `<dl class="facts">${rows.filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+const sellerLine = l => l.seller ? esc(l.seller) + (l.seller_score != null ? ` (${esc(l.seller_score)} feedback)` : "") : "";
+
+/* every kind of find becomes the same card: three numbers, the one thing to check, and details */
+function watchDeal(l){
+  const c = l.oem_check || {}, v = c.verdict, mins = l.auction && l.ends ? Math.round((l.ends - Date.now() / 1000) / 60) : null;
+  let risk = !l.oem_check ? ["", "Checking the listing…"]
+    : v === "mismatch" ? ["bad", "Doesn't match this model: check the photos"]
+    : v === "modified" ? ["bad", "Aftermarket / modified parts mentioned"]
+    : v === "gone" ? ["bad", "Listing ended"]
+    : mins != null && mins <= 0 ? ["bad", "Auction ended"]
+    : mins != null ? ["warn", `Auction ends in ${mins < 60 ? mins + " min" : Math.round(mins / 60) + " h"} · ${l.bids || 0} bid${l.bids === 1 ? "" : "s"} · don't bid over ${money(l.max_bid)}`]
+    : v === "check" ? ["warn", "Ask the seller: " + ((c.warnings || [])[0] || "the listing is unclear")]
+    : l.naked ? ["warn", "Watch only (no box or papers)"]
+    : l.ships_from ? ["warn", `Ships from ${l.ships_from}: ~${money(l.import_est)} import fees counted`]
+    : l.full_set === false ? ["warn", "No box or papers"]
+    : l.full_set === true ? ["good", "Listing checks out · box & papers"]
+    : ["good", "Listing checks out · ask about box & papers"];
+  const fs = l.full_set === true ? `<span class="chip good">Box &amp; papers</span>` : l.full_set === false ? `<span class="chip warn">No box/papers</span>` : "";
+  return {cat: "watch", label: "Watch", l, risk, sub: esc(l.model_name),
+    price: l.price, priceLabel: l.auction ? "Bid + ship" : "Price", pay: l.auction ? l.max_bid : l.max_buy, payLabel: l.auction ? "Max bid" : "Pay up to",
+    details: `<div class="chips">${speedChip(l.speed)}<span class="chip good">${pct(l.pct_under_market)} under market</span>${fs}${l.vintage ? `<span class="chip vint">Vintage</span>` : ""}${l.condition ? `<span class="chip">${esc(l.condition)}</span>` : ""}</div>
+      ${facts([["Sells for", `${money(l.market)} <span class="tip">${String(l.basis || "").startsWith("sales") ? `from ${l.sold_n} recent sales` : "from asking prices"}</span>`],
+               l.retail ? ["Retail", money(l.retail) + (l.pct_under_retail != null ? ` <span class="tip">(${l.pct_under_retail >= 0 ? pct(l.pct_under_retail) + " under" : pct(-l.pct_under_retail) + " over"})</span>` : "")] : null,
+               l.seller ? ["Seller", sellerLine(l)] : null])}
       ${nakedBlock(l)}
-      <div><button class="jp-btn" type="button" data-jp="${esc(l.model)}">Check Japan for this model 🇯🇵</button></div>
       <div class="script">${esc(l.call_line)}<div class="offers">${l.auction ? `Bid up to ${money(l.max_bid)} · don't go higher` : `Open at ${money(l.open_offer)} · walk away above ${money(l.walk_away)}`}</div></div>
-      ${oemBlock(l)}
-      <textarea data-act="note" placeholder="Notes: phone number, offers, call times…" aria-label="Notes">${esc(n.note || "")}</textarea>
-    </details>
+      <div><button class="jp-btn" type="button" data-jp="${esc(l.model)}">Check Japan for this model 🇯🇵</button></div>
+      ${oemBlock(l)}`};
+}
+function metalDeal(l){
+  const sp = data.spot || {};
+  const risk = l.suspicious ? ["bad", "Too cheap to be real: likely plated or the wrong weight"]
+    : l.check === "warn" ? ["warn", l.check_note]
+    : l.stones ? ["warn", "Has stones: counted 20% less metal"]
+    : ["good", (l.check === "ok" ? "Listing says solid · " : "") + "ask for a photo on a scale with the stamp"];
+  return {cat: "metal", label: l.metal === "gold" ? "Gold" : "Silver", l, risk,
+    sub: `${esc(l.label)} · ${l.grams} g${l.pure_g ? ` (${l.pure_g < 31.1 ? l.pure_g.toFixed(1) + " g" : (l.pure_g / 31.1035).toFixed(2) + " oz"} pure)` : ""}`,
+    price: l.price, priceLabel: "Price", pay: l.max_pay, payLabel: "Pay up to",
+    details: `${facts([["Melt value", `${money(l.melt)} <span class="tip">(${pct(l.pct_of_melt)} of it asked)</span>`],
+                      ["A buyer pays", `~${money(l.you_get)} <span class="tip">(${pct(l.metal === "gold" ? (sp.payout || {}).gold : (sp.payout || {}).silver)} of melt)</span>`],
+                      l.seller ? ["Seller", sellerLine(l)] : null])}
+      <div class="tip">Weigh and test it when it arrives; eBay's Money Back Guarantee covers "not as described".</div>`};
+}
+function phoneDeal(l){
+  const pi = data.phone_info || {};
+  const risk = l.suspicious ? ["bad", "Too cheap: likely locked or not as described"]
+    : l.check === "warn" ? ["warn", l.check_note]
+    : l.lock ? ["warn", l.lock + ": ask for a photo with no iCloud lock + the IMEI"]
+    : ["", (l.check === "ok" ? "No other problems listed. " : "") + "Ask for a photo with no iCloud lock + the IMEI"];
+  return {cat: "phone", label: "Phone", l, risk,
+    sub: `${esc(l.name)}${l.storage ? " · " + gb(l.storage) : ""}${l.condition ? " · " + esc(l.condition) : ""}`,
+    price: l.price, priceLabel: "Price", pay: l.max_pay, payLabel: "Pay up to",
+    details: `${facts([["Fixed, sells for", `${money(l.value)} <span class="tip">${esc(l.basis || "")}</span>`],
+                      ["Screen", `~${money(l.screen)}${l.screen_est ? ' <span class="tip">(typical price)</span>' : ""}`],
+                      ["Fees + shipping", `~${money(l.fees)} · supplies ${money(pi.supplies)}`],
+                      l.seller ? ["Seller", sellerLine(l)] : null])}
+      <a class="btn" href="https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(l.name + " original screen")}" target="_blank" rel="noopener noreferrer">Find a screen ↗</a>`};
+}
+function cardDeal(l){
+  const group = l.type === "slab" ? l.group : l.group === "sealed" ? "Sealed" : "Sealed · " + l.group;
+  const certUrl = l.cert && String(l.group).startsWith("PSA") ? `https://www.psacard.com/cert/${encodeURIComponent(l.cert)}` : "";
+  const risk = l.suspicious ? ["bad", "Too cheap: likely fake or a typo"]
+    : l.check === "warn" ? ["warn", l.check_note]
+    : l.cert ? ["good", `Cert ${l.cert}: check it matches the card and grade`]
+    : l.type === "sealed" ? ["", "Check the shrink wrap is factory sealed"]
+    : ["", "Ask for the cert number and look it up"];
+  return {cat: "card", label: l.type === "slab" ? "Card" : "Sealed", l, risk, sub: `${esc(l.item)} · ${esc(group)}`,
+    price: l.price, priceLabel: "Price", pay: l.max_pay, payLabel: "Pay up to",
+    details: `${facts([["Sells for", `${money(l.market)} <span class="tip">(${pct(l.pct_of_market)} of it asked)</span>`],
+                      ["Priced from", `${l.n} listed · median ${money(l.ask_median)}`],
+                      ["Fees + shipping", "~" + money(l.fees)],
+                      l.seller ? ["Seller", sellerLine(l)] : null])}
+      ${certUrl ? `<a class="btn" href="${certUrl}" target="_blank" rel="noopener noreferrer">Look up cert ${esc(l.cert)} ↗</a>` : ""}`};
+}
+function allDeals(){
+  return [...(data.leads || []).map(watchDeal), ...(data.phones || []).map(phoneDeal),
+          ...(data.cards || []).map(cardDeal), ...(data.metals || []).map(metalDeal)];
+}
+function dealCard(d){
+  const l = d.l, n = notes[l.id] || {}, s = n.status || "new", url = safeUrl(l.url), img = safeUrl(l.image);
+  return `<article class="deal cat-${d.cat} ${s === "passed" || s === "sold" ? "dim" : ""}" data-id="${esc(l.id)}">
+    <div class="d-top">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg"></div>`}
+      <div><div class="d-cat">${d.label} <span>· ${ago(l.found)}</span></div><h3 title="${esc(l.title)}">${esc(l.title)}</h3><div class="d-sub">${d.sub}</div></div></div>
+    <div class="d-nums"><div>${d.priceLabel}<b>${money(d.price)}</b></div><div class="p">Profit<b>${money(l.profit)}</b></div><div>${d.payLabel}<b>${money(d.pay)}</b></div></div>
+    <div class="risk ${d.risk[0]}" title="${esc(d.risk[1])}">${esc(String(d.risk[1]).length > 110 ? String(d.risk[1]).slice(0, 105) + "…" : d.risk[1])}</div>
+    <div class="d-act">${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open on eBay</a>` : ""}
+      <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}</select></div>
+    <details><summary>Details</summary>${d.details}
+      <textarea data-act="note" placeholder="Notes: offers, seller replies…" aria-label="Notes">${esc(n.note || "")}</textarea></details>
   </article>`;
 }
-function renderLeads(){
-  const list = filtered();
-  $("leads").innerHTML = list.length ? list.map(leadCard).join("")
-    : `<div class="empty">${(data.leads || []).length ? "No leads match these filters." : "No leads yet. The bot is collecting prices; each model needs " + ((data.settings || {}).min_samples || 8) + " data points before it can flag deals. Check the Market prices tab."}</div>`;
+const CATS = [["", "All"], ["watch", "Watches"], ["phone", "Phones"], ["card", "Cards"], ["metal", "Metals"]];
+let dealCat = localStorage.getItem("wl.dealCat") || "", showFlagged = false;
+function renderDeals(){
+  const q = $("qSearch").value.trim().toLowerCase(), st = $("qStatus").value, sort = $("qSort").value;
+  let hidden = 0;
+  const base = allDeals().filter(d => {
+    const s = statusOf(d.l);
+    if (st === "open" ? !OPEN.has(s) : st !== "all" && s !== st) return false;
+    if (d.cat === "watch" && isFlagged(d.l) && !OWNED.has(s) && !showFlagged) { hidden++; return false; }
+    if (q) { const hay = [d.l.title, d.sub, d.label, (notes[d.l.id] || {}).note].join(" ").toLowerCase(); if (!q.split(/\s+/).every(w => hay.includes(w))) return false; }
+    return true;
+  });
+  const count = c => base.filter(d => !c || d.cat === c).length;
+  $("cats").innerHTML = CATS.map(([c, name]) => `<button type="button" class="${c ? "cat-" + c : ""}" data-cat="${c}" aria-pressed="${c === dealCat}">${c ? "<i></i>" : ""}${name} <span>${count(c)}</span></button>`).join("");
+  const key = {profit: d => -d.l.profit, new: d => -d.l.found, price: d => d.price,
+               safe: d => d.cat === "watch" ? -(((d.l.speed || {}).score ?? 30) * 10 + Math.min(d.l.profit, 999) / 100) : 1e9 - d.l.profit}[sort];
+  const list = base.filter(d => !dealCat || d.cat === dealCat).sort((a, b) => !!a.l.suspicious - !!b.l.suspicious || key(a) - key(b));
+  const hn = $("hiddenNote");
+  hn.classList.toggle("hidden", !hidden && !showFlagged);
+  hn.innerHTML = showFlagged ? `Showing watches flagged as wrong model, modified or ended. <button type="button" data-flag="0">Hide them</button>`
+    : `${hidden} watch listing${hidden === 1 ? "" : "s"} hidden: wrong model, modified or ended. <button type="button" data-flag="1">Show</button>`;
+  $("feed").innerHTML = list.length ? list.map(dealCard).join("")
+    : `<div class="empty">${q ? "Nothing matches that search." : st !== "open" ? "Nothing with this status." : "No open deals right now. The bot scans every 10 minutes and alerts your phone when one shows up."}</div>`;
+  // summary line
+  const open = allDeals().filter(d => OPEN.has(statusOf(d.l)) && !d.l.suspicious && !(d.cat === "watch" && isFlagged(d.l)));
+  const tot = open.reduce((s, d) => s + (d.l.profit || 0), 0);
+  $("summary").innerHTML = `<b>${open.length}</b> open deal${open.length === 1 ? "" : "s"} · <b class="g">${money(tot)}</b> profit waiting · ${data.generated ? "scanned " + ago(data.generated) : "waiting for first scan"}`;
 }
+
 /* ---------- Market: what everything the bot tracks sells for, and the most to pay ---------- */
+const oz = v => v ? "$" + Number(v).toLocaleString(undefined, {minimumFractionDigits: v < 100 ? 2 : 0, maximumFractionDigits: v < 100 ? 2 : 0}) : "–";
 let mkOpen = "";   // the section showing all its rows when "Everything" is picked
 function payUpTo(sale, feeRate, ship, extra, minProfit){
   const st = data.settings || {};
@@ -848,214 +778,6 @@ function renderMarket(){
     <details><summary>How these prices work</summary><div>"Sells for" is about what it sells for on eBay: ${pct(st.sold_to_sale)} of recent sale prices when there are ${st.min_sold}+, otherwise ${pct(st.ask_to_sale)} of what similar ones are listed at (never over 90% of retail for watches). "Pay up to" is the most you can pay and still clear your minimum profit after eBay fees, shipping and sales tax (watches: ${money(st.min_profit)}; phones also take off the screen and supplies). Change these in config.yml.</div></details>`;
 }
 
-
-/* ---------- Metals: gold & silver listed under what the metal is worth ---------- */
-const oz = v => v ? "$" + Number(v).toLocaleString(undefined, {minimumFractionDigits: v < 100 ? 2 : 0, maximumFractionDigits: v < 100 ? 2 : 0}) : "–";
-function metalCard(l){
-  const n = notes[l.id] || {}, s = n.status || "new", url = safeUrl(l.url), img = safeUrl(l.image), sp = data.spot || {};
-  const chk = l.check === "ok" ? `<span class="chip good">Listing says solid</span>` : l.check === "warn" ? `<span class="chip warn">${esc(l.check_note)}</span>` : "";
-  return `<article class="lead ${s === "passed" ? "passed" : ""}" data-id="${esc(l.id)}">
-    <div class="top">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg"></div>`}
-      <div><h3>${esc(l.title)}</h3>
-      <div class="meta">${esc(l.label)} · ${l.grams} g${l.pure_g ? ` (${l.pure_g < 31.1 ? l.pure_g.toFixed(1) + " g" : (l.pure_g / 31.1035).toFixed(2) + " oz"} pure)` : ""} · found ${ago(l.found)}</div></div></div>
-    <div class="nums">
-      <div>Price<b>${money(l.price)}</b></div>
-      <div>Melt<b>${money(l.melt)}</b></div>
-      <div class="profit">Profit<b>${money(l.profit)}</b></div>
-      <div>Max pay<b>${money(l.max_pay)}</b></div></div>
-    <div class="chips"><span class="chip ${l.metal}">${pct(l.pct_of_melt)} of melt</span>
-      ${l.suspicious ? `<span class="chip bad">Too cheap: likely plated or wrong weight</span>` : ""}${chk}
-      ${l.stones ? `<span class="chip warn">Has stones: counted 20% less metal</span>` : ""}</div>
-    ${FLIP.has(s) ? `<div class="meta" style="color:var(--good)">Tracked in Flips.</div>` : ""}
-    <div class="row">${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open on eBay</a>` : ""}
-      <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}</select></div>
-    <div class="meta">A buyer pays ~${money(l.you_get)} (${pct(l.metal === "gold" ? (sp.payout || {}).gold : (sp.payout || {}).silver)} of melt)${l.seller ? " · seller " + esc(l.seller) : ""}${l.seller_score != null ? ` (${esc(l.seller_score)})` : ""}</div>
-  </article>`;
-}
-function renderMetals(){
-  const sp = data.spot || {}, all = data.metals || [];
-  $("mtSpot").innerHTML = sp.gold ? `<span><b class="au">${oz(sp.gold)}</b> gold/oz</span><span>·</span><span><b class="ag">${oz(sp.silver)}</b> silver/oz</span><span>· ${ago(sp.t)}</span>` : "Waiting for the first gold & silver price.";
-  const metal = $("mtMetal").value, st = $("mtStatus").value, sort = $("mtSort").value;
-  let list = all.filter(l => (!metal || l.metal === metal) && (st === "all" || OPEN.has(statusOf(l))));
-  const by = sort === "pct" ? (a, b) => a.pct_of_melt - b.pct_of_melt : sort === "new" ? (a, b) => b.found - a.found : (a, b) => b.profit - a.profit;
-  list.sort((a, b) => !!a.suspicious - !!b.suspicious || by(a, b));  // "too cheap to be real" goes last
-  $("metalList").innerHTML = list.length ? list.map(metalCard).join("")
-    : `<div class="empty">${all.length ? "Nothing matches." : sp.enabled === false ? "Gold & silver is off in config.yml." : "No gold or silver under melt yet. The bot checks one search every scan (14k by the gram, sterling lots, 90% coins…) and alerts you when something lists below what the metal is worth."}</div>`;
-  const tax = (data.settings || {}).buy_tax_rate;
-  $("mtHow").innerHTML = sp.gold ? `<div>Before paying: weight on a scale in the photos, stamp shown, good seller feedback. Weigh and test it when it arrives.</div>
-    <details><summary>How profit is worked out</summary><div>Melt = pure metal weight × spot. Profit = what a gold buyer pays (${pct((sp.payout || {}).gold)} of melt for gold, ${pct((sp.payout || {}).silver)} silver) − price − ${pct(tax)} tax − ${money(sp.sell_cost)} to sell. Deals need ${money(sp.min_profit)}+. Plated, filled, "gold tone", pearls and unclear weights are skipped.</div></details>` : "";
-}
-
-/* ---------- Phones: cracked screens to fix and resell ---------- */
-function phoneCard(l){
-  const n = notes[l.id] || {}, s = n.status || "new", url = safeUrl(l.url), img = safeUrl(l.image), pi = data.phone_info || {};
-  const chk = l.check === "ok" ? `<span class="chip good">Listing names no other problems</span>` : l.check === "warn" ? `<span class="chip warn">${esc(l.check_note)}</span>` : "";
-  return `<article class="lead ${s === "passed" ? "passed" : ""}" data-id="${esc(l.id)}">
-    <div class="top">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg"></div>`}
-      <div><h3>${esc(l.title)}</h3>
-      <div class="meta">${esc(l.name)}${l.storage ? " · " + (l.storage >= 1024 ? l.storage / 1024 + " TB" : l.storage + " GB") : " · storage not listed"}${l.condition ? " · " + esc(l.condition) : ""} · found ${ago(l.found)}</div></div></div>
-    <div class="nums">
-      <div>Price<b>${money(l.price)}</b></div>
-      <div>Fixed sells<b>${money(l.value)}</b></div>
-      <div class="profit">Profit<b>${money(l.profit)}</b></div>
-      <div>Max pay<b>${money(l.max_pay)}</b></div></div>
-    <div class="chips"><span class="chip ${l.brand}">Screen ~${money(l.screen)}${l.screen_est ? " (estimate)" : ""}</span>
-      ${l.suspicious ? `<span class="chip bad">Too cheap: likely locked or not as described</span>` : ""}${chk}
-      ${l.lock ? `<span class="chip">${esc(l.lock)}</span>` : ""}</div>
-    ${FLIP.has(s) ? `<div class="meta" style="color:var(--good)">Tracked in Flips.</div>` : ""}
-    <div class="row">${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open on eBay</a>` : ""}
-      <a class="btn" href="https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(l.name + " oled screen replacement")}" target="_blank" rel="noopener noreferrer">Find screen</a>
-      <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}</select></div>
-    <div class="meta">${esc(l.basis || "")} · eBay fees + shipping ~${money(l.fees)} · supplies ${money(pi.supplies)}${l.seller ? " · seller " + esc(l.seller) : ""}${l.seller_score != null ? ` (${esc(l.seller_score)})` : ""}</div>
-  </article>`;
-}
-function renderPhones(){
-  const pi = data.phone_info || {}, all = data.phones || [];
-  const brand = $("phBrand").value, st = $("phStatus").value, sort = $("phSort").value;
-  let list = all.filter(l => (!brand || l.brand === brand) && (st === "all" || OPEN.has(statusOf(l))));
-  const by = sort === "price" ? (a, b) => a.price - b.price : sort === "new" ? (a, b) => b.found - a.found : (a, b) => b.profit - a.profit;
-  list.sort((a, b) => !!a.suspicious - !!b.suspicious || by(a, b));
-  $("phoneList").innerHTML = list.length ? list.map(phoneCard).join("")
-    : `<div class="empty">${all.length ? "Nothing matches." : pi.enabled === false ? "Phones is off in config.yml." : "No cracked phones that pay yet. Every scan checks one search of new cracked / for-parts iPhones and Galaxys and alerts you when one is worth fixing." + (pi.waiting ? ` ${pi.waiting} found, waiting on prices.` : "")}</div>`;
-  $("phHow").innerHTML = pi.markets ? `<div>Before paying: ask for a photo of it powered on with no iCloud lock, and the IMEI (check it's clean). Prices per model are in the Market tab.</div>
-    <details><summary>How profit is worked out</summary><div>Fixed price = ${pct(pi.ask_to_sale)} of working ones with the same storage. Profit = that − eBay's ${pct(pi.fee_rate)} fee − ${money(pi.ship_out)} shipping − price − ${pct((data.settings || {}).buy_tax_rate)} tax − an original screen − ${money(pi.supplies)} supplies. Deals need ${money(pi.min_profit)}+. Skipped: locked, blacklisted, no power, water, board, Face ID, camera or back-glass damage, lots.</div></details>` : "";
-}
-
-/* ---------- Cards: Pokemon graded slabs and sealed product under market ---------- */
-function cardCard(l){
-  const n = notes[l.id] || {}, s = n.status || "new", url = safeUrl(l.url), img = safeUrl(l.image);
-  const chk = l.check === "ok" ? `<span class="chip good">Listing checks out</span>` : l.check === "warn" ? `<span class="chip warn">${esc(l.check_note)}</span>` : "";
-  return `<article class="lead ${s === "passed" ? "passed" : ""}" data-id="${esc(l.id)}">
-    <div class="top">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<div class="noimg"></div>`}
-      <div><h3>${esc(l.title)}</h3>
-      <div class="meta">${esc(l.item)} · found ${ago(l.found)}</div></div></div>
-    <div class="nums">
-      <div>Price<b>${money(l.price)}</b></div>
-      <div>Sells for<b>${money(l.market)}</b></div>
-      <div class="profit">Profit<b>${money(l.profit)}</b></div>
-      <div>Max pay<b>${money(l.max_pay)}</b></div></div>
-    <div class="chips"><span class="chip ${l.type}">${esc(l.type === "slab" ? l.group : l.group === "sealed" ? "Sealed" : "Sealed · " + l.group)}</span>
-      <span class="chip">${pct(l.pct_of_market)} of market</span>
-      ${l.suspicious ? `<span class="chip bad">Too cheap: likely fake or a typo</span>` : ""}${chk}
-      ${l.cert ? (l.group.startsWith("PSA") ? `<a class="chip" href="https://www.psacard.com/cert/${encodeURIComponent(l.cert)}" target="_blank" rel="noopener noreferrer">Cert ${esc(l.cert)}</a>` : `<span class="chip">Cert ${esc(l.cert)}</span>`) : ""}</div>
-    ${FLIP.has(s) ? `<div class="meta" style="color:var(--good)">Tracked in Flips.</div>` : ""}
-    <div class="row">${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open on eBay</a>` : ""}
-      <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}</select></div>
-    <div class="meta">Market from ${l.n} listed (median ${money(l.ask_median)}) · eBay fees + shipping ~${money(l.fees)}${l.seller ? " · seller " + esc(l.seller) : ""}${l.seller_score != null ? ` (${esc(l.seller_score)})` : ""}</div>
-  </article>`;
-}
-function renderCards(){
-  const ci = data.card_info || {}, all = data.cards || [];
-  const type = $("cdType").value, st = $("cdStatus").value, sort = $("cdSort").value;
-  let list = all.filter(l => (!type || l.type === type) && (st === "all" || OPEN.has(statusOf(l))));
-  const by = sort === "pct" ? (a, b) => a.pct_of_market - b.pct_of_market : sort === "new" ? (a, b) => b.found - a.found : (a, b) => b.profit - a.profit;
-  list.sort((a, b) => !!a.suspicious - !!b.suspicious || by(a, b));
-  $("cardList").innerHTML = list.length ? list.map(cardCard).join("")
-    : `<div class="empty">${all.length ? "Nothing matches." : ci.enabled === false ? "Cards is off in config.yml." : `No slabs or sealed product under market yet. The bot checks ${ci.tracked || "the"} tracked cards and boxes in turn and alerts you when one lists low.`}</div>`;
-  $("cdHow").innerHTML = ci.items ? `<div>Before paying: check the cert number matches the card and grade in the photos; for sealed, look for factory shrink wrap. Prices per card are in the Market tab.</div>
-    <details><summary>How profit is worked out</summary><div>Each card is priced against the same card in the same grade (sealed against the same product): ${pct(ci.ask_to_sale)} of the median asking price. Profit = that − eBay's ${pct(ci.fee_rate)} fee − shipping (${money(ci.ship_slab)} slab, ${money(ci.ship_sealed)} sealed) − price − ${pct((data.settings || {}).buy_tax_rate)} tax. Deals need ${money(ci.min_profit)}+. Grade 8+ only. Skipped: fakes, customs, non-English, lots, raw, opened or resealed.</div></details>` : "";
-}
-
-/* ---------- Flips: what you bought, what it sold for, real profit ---------- */
-function ebayFee(sale){
-  const st = data.settings || {};
-  if (!sale || !st.fee_tiers) return 0;
-  let base = sale * (1 + (st.resale_tax_rate || 0)), fee = 0, lo = 0;
-  for (const [hi, rate] of st.fee_tiers) {
-    const top = hi == null ? base : Math.min(base, hi);
-    if (top > lo) fee += (top - lo) * rate;
-    if (hi == null || base <= hi) break;
-    lo = hi;
-  }
-  return fee + (st.per_order_fee || 0);
-}
-const FLIP = new Set(["bought", "sold"]);
-function flipNums(n){
-  const st = data.settings || {}, sold = n.status === "sold" && n.sold_for > 0;
-  const metal = n.kind === "metal";  // gold/silver go to a refiner or local buyer: no eBay fees, insured shipping
-  const phone = n.kind === "phone", pi = data.phone_info || {};  // phones: eBay's cell phone fee and phone shipping
-  const card = n.kind === "card", ci = data.card_info || {};     // cards: eBay's trading card fee, mailer or box
-  const fees = n.fees ?? (sold ? (metal ? 0 : phone || card ? n.sold_for * (1 + (st.resale_tax_rate || 0)) * ((phone ? pi.fee_rate : ci.fee_rate) ?? 0.1325) + 0.4 : ebayFee(n.sold_for)) : null);
-  const ship = n.ship ?? (metal ? ((data.spot || {}).sell_cost ?? 15) : phone ? (pi.ship_out ?? 12) : card ? ((n.card_type === "sealed" ? ci.ship_sealed : ci.ship_slab) ?? 6) : (st.resale_shipping || 0));
-  const profit = sold ? n.sold_for - fees - ship - (n.other || 0) - (n.paid || 0) : null;
-  const days = sold && n.bought_at ? Math.max(0, Math.round(((n.sold_at || n.bought_at) - n.bought_at) / 86400)) : null;
-  return {sold, fees, ship, profit, days};
-}
-function snapshot(l){   // what we keep about a lead once you buy it (the lead itself can expire)
-  const st = data.settings || {};
-  if (l.kind === "metal") return {kind: "metal", bought_at: Math.floor(Date.now() / 1000), paid: Math.round(l.price * (1 + (st.buy_tax_rate || 0))),
-    title: l.title, model_name: `${l.label} · ${l.grams} g`, url: l.url, image: l.image, est_profit: Math.round(l.profit), est_sale: Math.round(l.you_get)};
-  if (l.kind === "card") return {kind: "card", card_type: l.type, bought_at: Math.floor(Date.now() / 1000), paid: Math.round(l.price * (1 + (st.buy_tax_rate || 0))),
-    title: l.title, model_name: l.item + (l.type === "slab" ? " · " + l.group : ""), url: l.url, image: l.image, est_profit: Math.round(l.profit), est_sale: Math.round(l.market)};
-  if (l.kind === "phone") return {kind: "phone", bought_at: Math.floor(Date.now() / 1000), paid: Math.round(l.price * (1 + (st.buy_tax_rate || 0))),
-    other: Math.round((l.screen || 0) + ((data.phone_info || {}).supplies || 0)),  // the screen + supplies (edit in Flips)
-    title: l.title, model_name: l.name + (l.storage ? ` ${l.storage}GB` : ""), url: l.url, image: l.image, est_profit: Math.round(l.profit), est_sale: Math.round(l.value)};
-  const paid = l.ships_from ? l.price + (l.import_est || 0) : l.price * (1 + (st.buy_tax_rate || 0));
-  return {bought_at: Math.floor(Date.now() / 1000), paid: Math.round(paid), title: l.title, model: l.model, model_name: l.model_name,
-          url: l.url, image: l.image, est_profit: Math.round(l.profit), est_sale: Math.round(l.market)};
-}
-function renderFlips(){
-  const items = Object.entries(notes).filter(([, n]) => FLIP.has(n.status))
-    .map(([id, n]) => ({id, n, l: (data.leads || []).find(x => x.id === id) || (data.metals || []).find(x => x.id === id) || (data.phones || []).find(x => x.id === id) || (data.cards || []).find(x => x.id === id) || {}}))
-    .sort((a, b) => (a.n.status === "sold") - (b.n.status === "sold") || (b.n.bought_at || 0) - (a.n.bought_at || 0));
-  const sold = items.filter(x => x.n.status === "sold" && x.n.sold_for > 0).map(x => ({...x, f: flipNums(x.n)}));
-  const holding = items.filter(x => x.n.status === "bought");
-  const total = sold.reduce((s, x) => s + x.f.profit, 0);
-  const avg = sold.length ? total / sold.length : null;
-  const withDays = sold.filter(x => x.f.days != null), avgDays = withDays.length ? withDays.reduce((s, x) => s + x.f.days, 0) / withDays.length : null;
-  const withEst = sold.filter(x => x.n.est_profit != null), drift = withEst.length ? withEst.reduce((s, x) => s + x.f.profit - x.n.est_profit, 0) / withEst.length : null;
-  const tied = holding.reduce((s, x) => s + (x.n.paid || 0), 0);
-  const goal = Math.min(10, sold.length);
-  $("flipSum").innerHTML = `
-    <div class="${total >= 0 ? "good" : "bad"}">Profit so far<b>${sold.length ? money(total) : "–"}</b></div>
-    <div>Per flip<b>${avg == null ? "–" : money(avg)}</b></div>
-    <div>Days to sell<b>${avgDays == null ? "–" : Math.round(avgDays)}</b></div>
-    <div>Holding<b>${holding.length}${tied ? ` <span style="font-size:13px;color:var(--muted);font-weight:400">${money(tied)}</span>` : ""}</b></div>
-    ${drift != null ? `<div class="fl-goal">vs the bot's estimate: ${drift >= 0 ? "+" : "−"}${money(Math.abs(drift))} per flip</div>` : ""}
-    <div class="fl-goal">${sold.length} of 10 flips sold (proof phase goal)<i><span style="width:${goal * 10}%"></span></i></div>`;
-  const num = (id, k, v, ph) => `<input type="number" inputmode="decimal" min="0" step="1" data-fl="${esc(id)}" data-k="${k}" value="${v ?? ""}" placeholder="${ph}">`;
-  $("flipList").innerHTML = items.length ? items.map(({id, n, l}) => {
-    const f = flipNums(n), title = n.title || l.title || "Watch", img = safeUrl(n.image || l.image);
-    return `<div class="fl-card">
-      <div class="fl-top">${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
-        <div class="t">${esc(title)}<div class="m">${n.status === "sold" ? "Sold" : "Holding"} · bought ${n.bought_at ? ago(n.bought_at) : "–"}${n.model_name ? " · " + esc(n.model_name) : ""}</div></div>
-        <button class="fl-x" type="button" data-flrm="${esc(id)}" aria-label="Remove from flips">Remove</button></div>
-      <div class="fl-grid">
-        <label>Paid (all in)${num(id, "paid", n.paid, "$")}</label>
-        <label>Sold for${num(id, "sold_for", n.sold_for, "not yet")}</label>
-        ${n.status === "sold" ? `<label>eBay fees${num(id, "fees", n.fees, f.fees != null ? "est " + Math.round(f.fees) : "$")}</label>
-        <label>Shipping${num(id, "ship", n.ship, "est " + Math.round(f.ship))}</label>
-        <label>Other (service…)${num(id, "other", n.other, "0")}</label>` : ""}
-      </div>
-      ${f.sold ? `<div class="fl-res"><span>${f.days != null ? `${f.days} day${f.days === 1 ? "" : "s"} to sell` : ""}${n.est_profit != null ? ` · bot guessed ${money(n.est_profit)}` : ""}</span><b class="${f.profit >= 0 ? "good" : "bad"}">${f.profit >= 0 ? "+" : "−"}${money(Math.abs(f.profit))}</b></div>`
-               : `<div class="fl-res"><span>${n.est_profit != null ? `Bot's estimate: ${money(n.est_profit)} profit` : "Enter what it sold for when it sells"}</span></div>`}
-    </div>`;
-  }).join("") : `<div class="empty">No flips yet. Mark a lead <b>Bought</b> (or add one above) and it shows up here.</div>`;
-}
-$("flipList").addEventListener("change", e => {
-  const el = e.target.closest("[data-fl]"); if (!el) return;
-  const id = el.dataset.fl, k = el.dataset.k, v = el.value === "" ? null : Math.max(0, parseFloat(el.value));
-  const n = notes[id] || {}, patch = {[k]: v};
-  if (k === "sold_for") {   // entering a sale price marks it sold; clearing it puts it back to holding
-    patch.status = v ? "sold" : "bought";
-    if (v && !n.sold_at) patch.sold_at = Math.floor(Date.now() / 1000);
-    if (!v) patch.sold_at = null;
-  }
-  edit(id, patch); renderFlips(); renderStats(); renderLeads();
-});
-$("flipList").addEventListener("click", e => {
-  const b = e.target.closest("[data-flrm]"); if (!b) return;
-  const id = b.dataset.flrm;
-  if (!confirm("Remove this watch from your flips?")) return;
-  edit(id, {status: id.startsWith("own:") ? "removed" : "passed"}); render();
-});
-$("flipAdd").addEventListener("submit", e => {
-  e.preventDefault();
-  const name = $("flipName").value.trim(), paid = parseFloat($("flipPaid").value);
-  if (!name) { $("flipName").focus(); return; }
-  edit("own:" + Date.now().toString(36), {status: "bought", title: name, paid: paid > 0 ? Math.round(paid) : null, bought_at: Math.floor(Date.now() / 1000)});
-  $("flipName").value = ""; $("flipPaid").value = ""; renderFlips();
-});
 
 /* ---------- Japan: where to look + what it costs landed ---------- */
 function netAfter(sale){
@@ -1141,52 +863,32 @@ function nakedBlock(l){
 }
 
 /* ---------- events ---------- */
-$("leads").addEventListener("change", e => {
-  const card = e.target.closest(".lead"); if (!card) return;
-  if (e.target.dataset.act === "status") {
-    const id = card.dataset.id, v = e.target.value, n = notes[id] || {}, l = (data.leads || []).find(x => x.id === id);
-    const patch = {status: v};
-    if (FLIP.has(v) && !n.bought_at && l) Object.assign(patch, snapshot(l));   // starts tracking it in Flips
-    if (v === "sold" && !n.sold_at) patch.sold_at = Math.floor(Date.now() / 1000);
-    edit(id, patch); e.target.blur(); render();
-  }
+$("feed").addEventListener("change", e => {
+  const card = e.target.closest(".deal"); if (!card || e.target.dataset.act !== "status") return;
+  const v = e.target.value, patch = {status: v};
+  if (v === "bought") patch.bought_at = Math.floor(Date.now() / 1000);
+  if (v === "sold") patch.sold_at = Math.floor(Date.now() / 1000);
+  edit(card.dataset.id, patch); e.target.blur(); render();
 });
-$("leads").addEventListener("input", e => {
-  const card = e.target.closest(".lead");
+$("feed").addEventListener("input", e => {
+  const card = e.target.closest(".deal");
   if (card && e.target.dataset.act === "note") edit(card.dataset.id, {note: e.target.value});
 });
-for (const list of ["metalList", "phoneList", "cardList"]) $(list).addEventListener("change", e => {
-  const card = e.target.closest(".lead"); if (!card || e.target.dataset.act !== "status") return;
-  const id = card.dataset.id, v = e.target.value, n = notes[id] || {}, l = [...(data.metals || []), ...(data.phones || []), ...(data.cards || [])].find(x => x.id === id);
-  const patch = {status: v};
-  if (FLIP.has(v) && !n.bought_at && l) Object.assign(patch, snapshot(l));
-  if (v === "sold" && !n.sold_at) patch.sold_at = Math.floor(Date.now() / 1000);
-  edit(id, patch); e.target.blur(); render();
-});
-for (const list of ["metalList", "phoneList", "cardList"]) $(list).addEventListener("focusout", () => setTimeout(() => { if (renderQueued) render(); }, 0));
-for (const id of ["phBrand", "phSort", "phStatus", "cdType", "cdSort", "cdStatus"]) {
-  $(id).addEventListener("input", () => { localStorage.setItem("wl." + id, $(id).value); renderPhones(); renderCards(); });
-  if (localStorage.getItem("wl." + id)) $(id).value = localStorage.getItem("wl." + id);
+$("feed").addEventListener("focusout", () => setTimeout(() => { if (renderQueued) render(); }, 0));
+$("cats").addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if (!b) return;
+  dealCat = b.dataset.cat; localStorage.setItem("wl.dealCat", dealCat); renderDeals(); });
+$("hiddenNote").addEventListener("click", e => { const b = e.target.closest("[data-flag]"); if (!b) return; showFlagged = b.dataset.flag === "1"; renderDeals(); });
+for (const id of ["qSearch", "qSort", "qStatus"]) {
+  $(id).addEventListener("input", () => { if (id !== "qSearch") localStorage.setItem("wl.d." + id, $(id).value); renderDeals(); });
+  if (id !== "qSearch" && localStorage.getItem("wl.d." + id)) $(id).value = localStorage.getItem("wl.d." + id);
 }
 $("mkCat").addEventListener("input", () => { localStorage.setItem("wl.mkCat", $("mkCat").value); mkOpen = ""; renderMarket(); });
 if (localStorage.getItem("wl.mkCat") != null) $("mkCat").value = localStorage.getItem("wl.mkCat");
 $("mkSearch").addEventListener("input", renderMarket);
 $("marketList").addEventListener("click", e => { const b = e.target.closest("[data-mk]"); if (b) { mkOpen = b.dataset.mk; renderMarket(); } });
-for (const id of ["mtMetal", "mtSort", "mtStatus"]) {
-  $(id).addEventListener("input", () => { localStorage.setItem("wl." + id, $(id).value); renderMetals(); });
-  if (localStorage.getItem("wl." + id)) $(id).value = localStorage.getItem("wl." + id);
-}
-$("leads").addEventListener("focusout", () => setTimeout(() => { if (renderQueued) render(); }, 0));
-$("flipList").addEventListener("focusout", () => setTimeout(() => { if (renderQueued) render(); }, 0));
-$("moreBtn").addEventListener("click", () => { const m = $("moreFilters"), open = m.classList.toggle("hidden") === false;
-  $("moreBtn").setAttribute("aria-expanded", open); $("moreBtn").textContent = open ? "Hide filters" : "Filters"; });
-$("flagged").addEventListener("click", e => { const b = e.target.closest("[data-flag]"); if (!b) return; showFlagged = b.dataset.flag === "1"; renderLeads(); });
-for (const id of ["qSearch","qStatus","qModel","qSource","qSpeed","qKind","qSort"]) {
-  $(id).addEventListener("input", () => { if (id !== "qSearch") localStorage.setItem("wl." + id, $(id).value); renderLeads(); });
-  if (id !== "qSearch" && localStorage.getItem("wl." + id)) $(id).value = localStorage.getItem("wl." + id);
-}
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll(".tabs button").forEach(x => { x.setAttribute("aria-selected", x === b); $(x.dataset.tab).classList.toggle("hidden", x !== b); });
+  window.scrollTo(0, 0);
 }));
 $("refreshBtn").addEventListener("click", refresh);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") refresh(); });

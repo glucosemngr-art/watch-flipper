@@ -128,7 +128,7 @@ listing was up, what share of listings sell each week, how many bids its auction
 - **High demand** (80+) and **Steady demand** (55+) models send phone alerts.
 - **Low demand** models need 2x the minimum profit to count as a lead, and don't alert. They still show on the dashboard.
 - **Still learning**: fewer than 4 probable sales seen so far. It fills in as the bot watches longer.
-- Dashboard: filter leads by demand, sort by "Most wanted (safest flips)", and see each model's score on the Market tab.
+- Dashboard: sort by "Safest", and see each model's score on the Market tab.
 - Sales are "probable": a listing that disappears may have been ended by the seller. Scores get more reliable over
   the first couple of weeks.
 
@@ -153,19 +153,19 @@ A box alone is not a full set. Papers and warranty cards can't be legitimately r
 
 ## Vintage
 
-Vintage models (Seiko 6309 Turtle, 6105 Willard, 6139 Pogue, 6138 Bullhead, vintage Omega Seamaster) are tagged **Vintage**, and you can filter for them under Filters. They need 1.5× the usual profit (`vintage_profit_x`) because condition and originality vary a lot. Each has a checklist: redialed dials, swapped movements (a Seiko that hacks or hand-winds has an NH35 inside), aftermarket bezels and hands, and serial numbers that must match the movement and production years (for Omega, check the Omega Vintage Database).
+Vintage models (Seiko 6309 Turtle, 6105 Willard, 6139 Pogue, 6138 Bullhead, vintage Omega Seamaster) are tagged **Vintage**. They need 1.5× the usual profit (`vintage_profit_x`) because condition and originality vary a lot. Each has a checklist: redialed dials, swapped movements (a Seiko that hacks or hand-winds has an NH35 inside), aftermarket bezels and hands, and serial numbers that must match the movement and production years (for Omega, check the Omega Vintage Database).
 
-## Flips (profit tracker)
+## Dashboard
 
-Mark a lead **Bought** and it moves into the **Flips** tab with what you paid (price + shipping + tax) pre-filled. Watches bought anywhere else (Japan, Facebook) can be added there by hand. When it sells, type the sale price: eBay fees and shipping are filled in as estimates (overwrite them with the real numbers), and you see real profit, days to sell and how the bot's estimate compared. Your real sale prices also count in the bot's market price for that model.
+Three tabs. **Deals**: every find (watches, phones, cards, gold & silver) in one feed, best profit first, with category chips at the top. Each card shows price, profit and the most to pay, plus the one thing to check before buying; everything else is under Details. Set a status (Contacted, Bought, Sold, Passed) and filter by it. **Market**: what everything sells for and the most to pay. **Lookup**: identify a watch from photos. Light and dark mode follow your phone.
 
-## Gold & silver (Metals tab)
+## Gold & silver (Deals → Metals)
 
 Every scan the bot runs one eBay search from a rotating list (14k / 10k / 18k gold by the gram, gold scrap, sterling lots, 90% coin silver, fine silver...) and keeps only listings priced **under what the metal is worth by weight**. It reads the karat or silver purity and the weight from the title (grams, dwt, troy oz, "$10 face" for 90% coins), values it at today's spot price (gold-api.com) and counts profit as what a refiner or local gold buyer pays (85% of melt for gold, 80% for silver) minus the price, sales tax and $15 to ship or sell it. Deals need $40+ profit.
 
-Skipped: plated, filled, "gold tone", vermeil, stainless, pearls, beads, watches, "untested", and titles with two different weights. Stones count 20% less metal. Anything under 35% of melt is shown as "too cheap" but never alerted (almost always plated or a wrong weight). The best new deals get their full listing read: if the item specifics say plated/brass the deal is dropped, a lower karat reprices it. Mark one **Bought** and it goes to Flips (no eBay fees, $15 shipping). Settings: `metals:` in config.yml.
+Skipped: plated, filled, "gold tone", vermeil, stainless, pearls, beads, watches, "untested", and titles with two different weights. Stones count 20% less metal. Anything under 35% of melt is shown as "too cheap" but never alerted (almost always plated or a wrong weight). The best new deals get their full listing read: if the item specifics say plated/brass the deal is dropped, a lower karat reprices it. Settings: `metals:` in config.yml.
 
-## Cracked phones (Phones tab)
+## Cracked phones (Deals → Phones)
 
 Each scan runs one eBay search for new cracked-screen / for-parts iPhones (13-17) and Galaxy S (S22-S26) and keeps
 listings where the screen is the only problem named: iCloud / account locked, blacklisted, won't power on, water,
@@ -175,7 +175,7 @@ a good OLED / original screen (median eBay price for that model) and supplies. W
 per model, the best sellers first. The best new finds get their full listing read; anything that mentions another
 problem is marked "read it before buying" and never alerts. Settings: `settings.phones` in config.yml.
 
-## Pokemon cards (Cards tab)
+## Pokemon cards (Deals → Cards)
 
 Graded slabs and sealed product only. A list of in-demand cards (Moonbreon, the big Charizards, Prismatic Umbreon,
 151 and Prismatic sealed...) lives in `bot/cards.py`; two are searched each scan, the longest-waiting first. Each
