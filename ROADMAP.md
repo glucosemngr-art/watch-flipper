@@ -64,6 +64,8 @@ Each phase has a goal to hit before moving on. Each goal is what makes the next 
 **Goal:** sell before listing.
 
 ## Phase 6: LowBuy, the app
+**Slogan: "Everyone deserves a piece of the pie."**
+
 A flipping app for everyone: the first to know about a deal gets it. If you're not in, you miss out.
 
 **Free:** the page shows 5 leads, nothing more. **Pro, $6/month (USD):** the full feed, every alert instantly.
@@ -81,8 +83,23 @@ A flipping app for everyone: the first to know about a deal gets it. If you're n
 
 **Goal:** members who make more from the alerts than they pay, and keep paying.
 
+## Phase 7: Sponsored spots and a marketplace
+Once LowBuy has real traffic, in this order (each step pays for the next):
+
+1. **Sponsored spots:** sellers pay to show near the top.
+   - [ ] Always labeled "Sponsored" (US ad rules require it)
+   - [ ] Paid spots never change a deal's score or "pay up to": members pay for honest deals
+2. **Consignment:** sell other people's items for a cut, through the store from Phase 4.
+3. **Full marketplace:** anyone lists, LowBuy takes a cut of each sale.
+   - [ ] Payments and seller payouts (Stripe Connect or similar, never handle card details yourself)
+   - [ ] Buyer protection, returns and disputes
+   - [ ] Authenticity checks (watches, sneakers, cards) and fraud checks
+   - [ ] Sales tax collected for sellers (marketplace facilitator laws in most US states)
+   - [ ] Check eBay's developer terms first: deals found through eBay's data usually have to send buyers to eBay
+
+**Goal:** LowBuy earns from sellers as well as members.
+
 ## Parked
-- Consignment (selling other people's watches for a cut): after the store exists.
 - Pre-selling watches you don't own yet on Marketplace: no. Sourcing (Phase 2) is the honest version.
 
-The numbers in the goals are targets, not promises. The profit tracker will show what's realistic.
+The numbers in the goals are targets, not promises. Your recorded flips will show what's realistic.
