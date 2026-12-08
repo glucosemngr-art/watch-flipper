@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>LowBuy</title>
-<meta name="build" content="202612090100">
+<meta name="build" content="202612090200">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -240,21 +240,25 @@ header h1{font:700 34px/1.15 -apple-system,BlinkMacSystemFont,"SF Pro Display","
 .lk-row .p{text-align:right;font-size:15px;font-weight:700}
 .lk-row.no{opacity:.6}
 
-/* ---------- living background: soft monochrome light drifting behind the app ---------- */
-#app::before,#app::after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(80px)}
-#app::before{width:75vmax;height:75vmax;left:-25vmax;top:-30vmax;border-radius:42% 58% 63% 37% / 41% 44% 56% 59%;
-  background:radial-gradient(circle at 40% 40%,rgba(28,28,34,.42),transparent 62%);animation:drift1 24s ease-in-out infinite alternate}
-#app::after{width:65vmax;height:65vmax;right:-25vmax;bottom:-25vmax;border-radius:61% 39% 33% 67% / 55% 61% 39% 45%;
-  background:radial-gradient(circle at 60% 60%,rgba(70,70,85,.38),transparent 62%);animation:drift2 28s ease-in-out infinite alternate}
-html::before{content:"";position:fixed;inset:-30%;z-index:-2;pointer-events:none;filter:blur(90px);opacity:.55;
-  background:conic-gradient(from 0deg at 50% 50%,#2c2c33,#8a8a94,#1b1b20,#5d5d68,#2c2c33);animation:spin 60s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}
+/* ---------- living background: dark abstract shapes drifting behind the app ----------
+   Phone-safe: no blur filters (big blurred layers make iPhone Safari paint the page black);
+   the softness comes from the gradients themselves, and only transform is animated. */
+body::before,body::after{content:"";position:fixed;z-index:-1;pointer-events:none;will-change:transform}
+body::before{inset:-25%;animation:drift1 26s ease-in-out infinite alternate;
+  background:radial-gradient(38% 32% at 28% 30%,rgba(40,40,48,.55),transparent 70%),
+             radial-gradient(30% 36% at 74% 64%,rgba(90,90,104,.45),transparent 70%),
+             radial-gradient(26% 22% at 60% 18%,rgba(20,20,24,.40),transparent 70%)}
+body::after{inset:-25%;animation:drift2 34s ease-in-out infinite alternate;
+  background:radial-gradient(34% 28% at 70% 30%,rgba(60,60,72,.38),transparent 70%),
+             radial-gradient(30% 30% at 30% 78%,rgba(25,25,30,.45),transparent 70%)}
 @media (prefers-color-scheme:dark){
-  html::before{opacity:.35;background:conic-gradient(from 0deg at 50% 50%,#000,#3a3a44,#08080a,#26262e,#000)}
-  #app::before{background:radial-gradient(circle at 40% 40%,rgba(255,255,255,.09),transparent 62%)}
-  #app::after{background:radial-gradient(circle at 60% 60%,rgba(150,155,175,.10),transparent 62%)}}
-@keyframes drift1{to{transform:translate(18vmax,22vmax) scale(1.15) rotate(40deg)}}
-@keyframes drift2{to{transform:translate(-20vmax,-16vmax) scale(1.2) rotate(-35deg)}}
+  body::before{background:radial-gradient(38% 32% at 28% 30%,rgba(120,120,138,.30),transparent 70%),
+             radial-gradient(30% 36% at 74% 64%,rgba(80,82,100,.32),transparent 70%),
+             radial-gradient(26% 22% at 60% 18%,rgba(160,160,175,.14),transparent 70%)}
+  body::after{background:radial-gradient(34% 28% at 70% 30%,rgba(95,95,115,.24),transparent 70%),
+             radial-gradient(30% 30% at 30% 78%,rgba(130,130,150,.18),transparent 70%)}}
+@keyframes drift1{to{transform:translate3d(9%,7%,0) rotate(8deg) scale(1.08)}}
+@keyframes drift2{to{transform:translate3d(-8%,-6%,0) rotate(-10deg) scale(1.1)}}
 html{background:var(--bg2)}
 body{background:transparent}
 
