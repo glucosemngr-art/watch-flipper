@@ -14,7 +14,10 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>LowBuy</title>
-<meta name="build" content="202612090200">
+<script>addEventListener("error", e => { const u = document.getElementById("unlock"), a = document.getElementById("app");
+  if (u && a && u.classList.contains("hidden") && a.classList.contains("hidden")) { u.classList.remove("hidden");
+    const m = document.getElementById("unlockErr") || u; m.insertAdjacentText("beforeend", " Something broke loading the app: " + (e.message || "error") + ". Reload, or tell Claude."); } });</script>
+<meta name="build" content="202612090300">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -91,7 +94,7 @@ header h1 span{background:var(--grad);-webkit-background-clip:text;background-cl
 
 /* header */
 header{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 14px) 16px 8px;margin:0 -16px;
-  position:sticky;top:0;z-index:20;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+  position:sticky;top:0;z-index:20;background:transparent;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 header h1{font:700 34px/1.15 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",sans-serif;margin:0;flex:1;letter-spacing:-.025em}
 .icon-btn{border:0;background:var(--field);color:var(--accent);border-radius:99px;height:34px;width:34px;padding:0;justify-content:center;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
 .icon-btn svg{width:16px;height:16px}
@@ -440,7 +443,7 @@ let cur = localStorage.getItem("wl.cur") || "USD", fx = {USD: 1};
 try { Object.assign(fx, (JSON.parse(localStorage.getItem("wl.fx") || "{}").rates) || {}); } catch {}
 const curNow = () => fx[cur] ? cur : "USD";
 const fmtCache = {};
-const fmtCur = (c, digits) => fmtCache[c + digits] ||= new Intl.NumberFormat("en-US", {style: "currency", currency: c, minimumFractionDigits: digits, maximumFractionDigits: digits});
+const fmtCur = (c, digits) => fmtCache[c + digits] || (fmtCache[c + digits] = new Intl.NumberFormat("en-US", {style: "currency", currency: c, minimumFractionDigits: digits, maximumFractionDigits: digits}));
 const money = n => n == null ? "–" : fmtCur(curNow(), 0).format(Math.round(n * fx[curNow()]));
 async function loadRates(){
   try {
@@ -869,7 +872,7 @@ function safety(d){
   const cushion = Math.min(25, (l.profit / Math.max(d.price || 1, 1)) * 25);
   let sure;
   if (d.cat === "watch") sure = ((l.speed || {}).score ?? 40) / 5;            // demand: how many sell a week, how fast
-  else if (d.cat === "metal") sure = 20;                                      // a gold buyer always pays melt
+  else if (d.cat === "metal") sure = Math.min(20, (l.profit / Math.max(d.price || 1, 1)) * 60) - (l.stones ? 8 : 0); // refiners pay melt, but only a fat margin survives a wrong weight
   else sure = Math.min(20, (l.n || 0) / 2);                                   // collectibles: how many of that item + grade are listed
   return Math.round(check + cushion + Math.max(0, sure));
 }

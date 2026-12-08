@@ -20,6 +20,7 @@ DEFAULTS = {
     "silver_payout": 0.80,    # silver scrap pays a little less
     "sell_cost": 15,          # insured shipping to a refiner, or your time selling locally ($)
     "min_profit": 40,
+    "min_margin": 0.15,       # and at least 15% on what you pay: thin melt margins vanish on a wrong weight
     "max_price": 1500,
     "searches_per_scan": 1,   # eBay searches per scan (the list below rotates; each comes back every ~2 hours)
     "checks_per_scan": 3,     # new deals whose full listing gets read (item specifics + description)
@@ -150,7 +151,7 @@ def evaluate(it, p, spot, s, m):
     you_get = melt * payout
     cost = it["price"] * (1 + s["buy_tax_rate"])
     profit = you_get - cost - m["sell_cost"]
-    if profit < m["min_profit"] or it["price"] > m["max_price"]:
+    if profit < max(m["min_profit"], cost * m["min_margin"]) or it["price"] > m["max_price"]:
         return None
     return {
         "id": it["id"], "kind": "metal", "title": it["title"], "url": it["url"], "image": it.get("image", ""),
