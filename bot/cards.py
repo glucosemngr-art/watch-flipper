@@ -126,12 +126,6 @@ def group_of(title, kind):
     return f"{grader}{extra} {n}"
 
 
-def _median(v):
-    v = sorted(v)
-    n = len(v)
-    return (v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2) if n else None
-
-
 def evaluate(it, item, group, mk, s, c):
     """A deal dict, or None."""
     g = (mk or {}).get(group)
@@ -153,6 +147,23 @@ def evaluate(it, item, group, mk, s, c):
         "max_pay": round(max(0, (net - c["min_profit"]) / (1 + s["buy_tax_rate"]))),
         "suspicious": it["price"] < sale * c["suspicious_below"],
     }
+
+
+def judge(l, d):
+    """Cert number, grade in the item specifics, "resealed" / "opened" in the description."""
+    aspects = d.get("aspects") or {}
+    text = " ".join([d.get("condition_note") or "", (d.get("description") or "")[:4000]])
+    hit = DESC_RX.search(" " + text + " ")
+    cert = next((v for k, v in aspects.items() if re.search(r"cert", k, re.I)), "")
+    grade = " ".join(v for k, v in aspects.items() if re.search(r"grader|^grade$", k, re.I))
+    if l["type"] == "slab" and grade and not re.search(r"\b" + re.escape(l["group"].split()[-1]) + r"\b", grade):
+        l["check"], l["check_note"] = "warn", f"Item specifics say {grade[:40]}: check the grade"
+    elif hit:
+        l["check"], l["check_note"] = "warn", f"Listing mentions \"{hit.group(0).strip()}\": read it before buying"
+    else:
+        l["check"], l["check_note"] = "ok", ""
+    if cert:
+        l["cert"] = str(cert)[:20]
 
 
 def scan(state, s, now, tok, calls, today, errors, touched):
@@ -186,10 +197,10 @@ def scan(state, s, now, tok, calls, today, errors, touched):
             mk = {}
             for g, v in by.items():
                 # drop the odd ones out first: the $25 "ETB" that is a promo card, the $5000 "lot of 12"
-                m = _median(v)
+                m = sources.median(v)
                 v = [p for p in v if m * 0.4 <= p <= m * 2.5]
                 if len(v) >= c["min_samples"]:
-                    mk[g] = {"n": len(v), "median": _median(v), "low": min(v)}
+                    mk[g] = {"n": len(v), "median": sources.median(v), "low": min(v)}
             markets[name] = {"t": now, "groups": mk, "seen": len(rows)}
             for it, g in rows:
                 if it["id"] in seen:
@@ -202,30 +213,7 @@ def scan(state, s, now, tok, calls, today, errors, touched):
                     new.append(lead)
 
         # read the full listing of the best new ones: cert number, grade, "resealed" / "opened" in the description
-        todo = [l for l in sorted(leads.values(), key=lambda l: -l["profit"]) if "check" not in l][: c["checks_per_scan"]]
-        for l in todo:
-            try:
-                d = sources.ebay_item_details(tok, l["id"])
-                aspects = d.get("aspects") or {}
-                text = " ".join([d.get("condition_note") or "", (d.get("description") or "")[:4000]])
-                hit = DESC_RX.search(" " + text + " ")
-                cert = next((v for k, v in aspects.items() if re.search(r"cert", k, re.I)), "")
-                grade = " ".join(v for k, v in aspects.items() if re.search(r"grader|^grade$", k, re.I))
-                if l["type"] == "slab" and grade and not re.search(r"\b" + re.escape(l["group"].split()[-1]) + r"\b", grade):
-                    l["check"], l["check_note"] = "warn", f"Item specifics say {grade[:40]}: check the grade"
-                elif hit:
-                    l["check"], l["check_note"] = "warn", f"Listing mentions \"{hit.group(0).strip()}\": read it before buying"
-                else:
-                    l["check"], l["check_note"] = "ok", ""
-                if cert:
-                    l["cert"] = str(cert)[:20]
-            except sources.SourceError as e:
-                if "404" in str(e):
-                    l["check"], l["check_note"] = "gone", "Listing ended"
-                else:
-                    errors.append(f"eBay card check: {e}")
-                    break
-            calls[today] = calls.get(today, 0) + 1
+        sources.check_listings(tok, leads, c["checks_per_scan"], judge, errors, calls, today, "card")
 
     # re-price with the latest market; drop what no longer pays, ended, is old, or was taken off the list
     for lid, l in list(leads.items()):
@@ -239,9 +227,7 @@ def scan(state, s, now, tok, calls, today, errors, touched):
             continue
         for k in ("market", "ask_median", "n", "fees", "profit", "pct_of_market", "max_pay", "suspicious"):
             l[k] = again[k]
-    st["seen"] = {k: v for k, v in seen.items() if now - v <= 30 * DAY}
-    alerts = [l for l in new if not l["suspicious"] and l["id"] in leads and l.get("check") != "warn"][: c["max_alerts"]]
-    out = sorted(leads.values(), key=lambda l: -l["profit"])[:200]
+    out, alerts = sources.wrap_up(leads, new, seen, now, c["max_alerts"])
     rows = []
     for name, item in items.items():
         mk = markets.get(name)

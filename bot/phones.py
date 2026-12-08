@@ -125,12 +125,6 @@ def broken_ok(text):
     return bool(SCREEN_RX.search(text or "")) and not bad(text)
 
 
-def _median(v):
-    v = sorted(v)
-    n = len(v)
-    return (v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2) if n else None
-
-
 def refresh_market(tok, model, m):
     """Working used asking prices by storage, and the going price of a good replacement screen."""
     used = sources.ebay_phone_search(tok, model, [sources.COND_USED], 60, 2500)
@@ -141,7 +135,7 @@ def refresh_market(tok, model, m):
                 or NOT_CLEAN_RX.search(it["title"]) or it.get("auction"):
             continue
         by.setdefault(p["storage"] or 0, []).append(it["price"])
-    storage = {str(k): {"n": len(v), "median": round(_median(v))} for k, v in by.items() if k}
+    storage = {str(k): {"n": len(v), "median": round(sources.median(v))} for k, v in by.items() if k}
     every = [x for v in by.values() for x in v]
     screens = []
     for it in sources.ebay_parts_search(tok, f"{model} original screen", 25, 600):
@@ -150,8 +144,8 @@ def refresh_market(tok, model, m):
                 and not SCREEN_COPY_RX.search(it["title"]):
             screens.append(it["price"])
     floor = 0.7 * SCREEN_FALLBACK.get((parse(model) or {}).get("variant", ""), 140)  # copies sold as "original"
-    return {"n": len(every), "storage": storage, "all_median": round(_median(every)) if every else None,
-            "screen": round(max(_median(screens), floor)) if len(screens) >= 3 else None, "screen_n": len(screens),
+    return {"n": len(every), "storage": storage, "all_median": round(sources.median(every)) if every else None,
+            "screen": round(max(sources.median(screens), floor)) if len(screens) >= 3 else None, "screen_n": len(screens),
             "v": MARKET_V}
 
 
@@ -187,6 +181,23 @@ def evaluate(it, p, mk, s, m):
         "max_pay": round(max(0, (net - screen - m["supplies"] - m["min_profit"]) / (1 + s["buy_tax_rate"]))),
         "suspicious": it["price"] < value * m["suspicious_below"],
     }
+
+
+def judge(l, d):
+    """The description often says "iCloud locked" or "no Face ID"; item specifics give storage and lock status."""
+    aspects = d.get("aspects") or {}
+    text = " ".join([d.get("condition_note") or "", (d.get("description") or "")[:4000]])
+    hit = bad(text)
+    l["check"] = "warn" if hit else "ok"
+    l["check_note"] = f"Listing mentions \"{hit}\": read it before buying" if hit else ""
+    cap = " ".join(v for k, v in aspects.items() if re.search(r"storage|capacity", k, re.I))
+    sz = STORAGE_RX.search(cap)
+    if sz and not l.get("storage"):
+        l["storage"] = int(sz.group(1)) if sz.group(1) else int(sz.group(2)) * 1024
+        l["storage_from"] = "item specifics"
+    lock = " ".join(v for k, v in aspects.items() if re.search(r"lock", k, re.I))
+    if lock:
+        l["lock"] = lock[:60]
 
 
 def scan(state, s, now, tok, calls, today, errors, touched):
@@ -257,30 +268,7 @@ def scan(state, s, now, tok, calls, today, errors, touched):
                 del pending[pid]
 
         # 3. read the full listing of the best new ones: the description often says "iCloud locked" or "no Face ID"
-        todo = [l for l in sorted(leads.values(), key=lambda l: -l["profit"]) if "check" not in l][: m["checks_per_scan"]]
-        for l in todo:
-            try:
-                d = sources.ebay_item_details(tok, l["id"])
-                aspects = d.get("aspects") or {}
-                text = " ".join([d.get("condition_note") or "", (d.get("description") or "")[:4000]])
-                hit = bad(text)
-                l["check"] = "warn" if hit else "ok"
-                l["check_note"] = f"Listing mentions \"{hit}\": read it before buying" if hit else ""
-                cap = " ".join(v for k, v in aspects.items() if re.search(r"storage|capacity", k, re.I))
-                sz = STORAGE_RX.search(cap)
-                if sz and not l.get("storage"):
-                    l["storage"] = int(sz.group(1)) if sz.group(1) else int(sz.group(2)) * 1024
-                    l["storage_from"] = "item specifics"
-                lock = " ".join(v for k, v in aspects.items() if re.search(r"lock", k, re.I))
-                if lock:
-                    l["lock"] = lock[:60]
-            except sources.SourceError as e:
-                if "404" in str(e):
-                    l["check"], l["check_note"] = "gone", "Listing ended"
-                else:
-                    errors.append(f"eBay phone check: {e}")
-                    break
-            bump()
+        sources.check_listings(tok, leads, m["checks_per_scan"], judge, errors, calls, today, "phone")
 
     # re-price everything with the latest prices; drop what no longer pays, ended, is old or fails a newer skip rule
     # (unless you're on it)
@@ -294,9 +282,7 @@ def scan(state, s, now, tok, calls, today, errors, touched):
             continue
         for k in ("value", "basis", "screen", "screen_est", "fees", "profit", "max_pay", "suspicious"):
             l[k] = again[k]
-    st["seen"] = {k: v for k, v in seen.items() if now - v <= 30 * DAY}
-    alerts = [l for l in new if not l["suspicious"] and l["id"] in leads and l.get("check") != "warn"][: m["max_alerts"]]
-    out = sorted(leads.values(), key=lambda l: -l["profit"])[:200]
+    out, alerts = sources.wrap_up(leads, new, seen, now, m["max_alerts"])
     mk_rows = []
     for md, mk in sorted(markets.items(), key=lambda kv: (m["models"].index(kv[0]) if kv[0] in m["models"] else 99)):
         p = parse(md) or {"name": md, "variant": ""}

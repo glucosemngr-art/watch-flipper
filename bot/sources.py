@@ -323,3 +323,36 @@ def ebay_auctions(token, keywords, ends_before_epoch, max_bid, limit=200):
             "posted": _iso_to_epoch(it.get("itemCreationDate")),
         })
     return out
+
+
+# ---------- shared by the cards, metals and phones passes ----------
+DAY = 86400
+
+
+def median(v):
+    v = sorted(v)
+    n = len(v)
+    return (v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2) if n else None
+
+
+def check_listings(tok, leads, n, judge, errors, calls, today, what):
+    """Read the full listing of the n most profitable unchecked leads; judge(lead, details) marks them.
+    An ended listing is marked "gone"; any other eBay error stops this pass."""
+    for l in sorted((l for l in leads.values() if "check" not in l), key=lambda l: -l["profit"])[:n]:
+        try:
+            judge(l, ebay_item_details(tok, l["id"]))
+        except SourceError as e:
+            if "404" not in str(e):
+                errors.append(f"eBay {what} check: {e}")
+                break
+            l["check"], l["check_note"] = "gone", "Listing ended"
+        finally:
+            calls[today] = calls.get(today, 0) + 1
+
+
+def wrap_up(leads, new, seen, now, max_alerts):
+    """Forget old seen ids; (leads for the dashboard, new clean ones worth an alert)."""
+    for k in [k for k, v in seen.items() if now - v > 30 * DAY]:
+        del seen[k]
+    alerts = [l for l in new if not l["suspicious"] and l["id"] in leads and l.get("check") != "warn"][:max_alerts]
+    return sorted(leads.values(), key=lambda l: -l["profit"])[:200], alerts

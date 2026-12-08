@@ -163,6 +163,23 @@ def evaluate(it, p, spot, s, m):
     }
 
 
+def judge(l, d):
+    """Item specifics and description can say "plated" or "filled", or a lower karat than the title."""
+    specs = " ".join(f"{k}: {v}" for k, v in (d.get("aspects") or {}).items()
+                     if re.search(r"metal|purity|material|fineness|type", k, re.I))
+    if FAKE_RX.search(" " + specs + " "):
+        l["check"], l["check_note"] = "bad", "Item specifics say it isn't solid: " + specs[:120]
+        return
+    hit = FAKE_RX.search(" " + (d.get("description") or "")[:4000] + " ")
+    l["check"] = "warn" if hit else "ok"
+    l["check_note"] = f"Description mentions \"{hit.group(0)}\": read it before buying" if hit else ""
+    pur = re.search(r"\b(24|22|21|18|14|10|9)\s*k", specs, re.I) if l["metal"] == "gold" else None
+    if pur and KARAT[pur.group(1)] < l["purity"]:
+        l["check"], l["check_note"] = "warn", f"Item specifics say {pur.group(1)}k: priced at {pur.group(1)}k"
+        l["pure_g"] = round(l["pure_g"] * KARAT[pur.group(1)] / l["purity"], 3)
+        l["purity"], l["label"] = KARAT[pur.group(1)], f"{pur.group(1)}k gold"
+
+
 def fetch_spot():
     """US dollars per troy ounce: {'gold': ..., 'silver': ...}."""
     out = {}
@@ -213,31 +230,7 @@ def scan(state, s, now, ebay_tok, calls, today, errors, touched):
             calls[today] = calls.get(today, 0) + 1
         st["next"] = (i + m["searches_per_scan"]) % len(m["queries"])
         # read the full listing of new deals: item specifics and description can say "plated" or "filled"
-        todo = [l for l in sorted(leads.values(), key=lambda l: -l["profit"]) if "check" not in l][: m["checks_per_scan"]]
-        for l in todo:
-            try:
-                d = sources.ebay_item_details(ebay_tok, l["id"])
-                specs = " ".join(f"{k}: {v}" for k, v in (d.get("aspects") or {}).items()
-                                 if re.search(r"metal|purity|material|fineness|type", k, re.I))
-                if FAKE_RX.search(" " + specs + " "):
-                    l["check"] = "bad"
-                    l["check_note"] = "Item specifics say it isn't solid: " + specs[:120]
-                else:
-                    hit = FAKE_RX.search(" " + (d.get("description") or "")[:4000] + " ")
-                    l["check"] = "warn" if hit else "ok"
-                    l["check_note"] = f"Description mentions \"{hit.group(0)}\": read it before buying" if hit else ""
-                    pur = re.search(r"\b(24|22|21|18|14|10|9)\s*k", specs, re.I) if l["metal"] == "gold" else None
-                    if pur and KARAT[pur.group(1)] < l["purity"]:
-                        l["check"], l["check_note"] = "warn", f"Item specifics say {pur.group(1)}k: priced at {pur.group(1)}k"
-                        l["pure_g"] = round(l["pure_g"] * KARAT[pur.group(1)] / l["purity"], 3)
-                        l["purity"], l["label"] = KARAT[pur.group(1)], f"{pur.group(1)}k gold"
-            except sources.SourceError as e:
-                if "404" in str(e):
-                    l["check"], l["check_note"] = "gone", "Listing ended"
-                else:
-                    errors.append(f"eBay metal check: {e}")
-                    break
-            calls[today] = calls.get(today, 0) + 1
+        sources.check_listings(ebay_tok, leads, m["checks_per_scan"], judge, errors, calls, today, "metal")
     # today's spot for everything we're keeping; drop what no longer pays, ended, or is old (unless you're working on it)
     for lid, l in list(leads.items()):
         if l.get("pv") != PARSER_V:  # saved by an older parser: read the title again
@@ -254,8 +247,6 @@ def scan(state, s, now, ebay_tok, calls, today, errors, touched):
             continue
         for k in ("melt", "you_get", "profit", "pct_of_melt", "max_pay", "suspicious"):
             l[k] = again[k]
-    st["seen"] = {k: v for k, v in seen.items() if now - v <= 30 * DAY}
-    alerts = [l for l in new if not l["suspicious"] and l["id"] in leads and l.get("check") != "warn"][: m["max_alerts"]]
-    out = sorted(leads.values(), key=lambda l: -l["profit"])[:200]
+    out, alerts = sources.wrap_up(leads, new, seen, now, m["max_alerts"])
     return out, alerts, {**{k: v for k, v in spot.items()}, "payout": {"gold": m["gold_payout"], "silver": m["silver_payout"]},
                          "sell_cost": m["sell_cost"], "min_profit": m["min_profit"], "enabled": m["enabled"]}
