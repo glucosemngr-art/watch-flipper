@@ -17,7 +17,7 @@
 <script>addEventListener("error", e => { const u = document.getElementById("unlock"), a = document.getElementById("app");
   if (u && a && u.classList.contains("hidden") && a.classList.contains("hidden")) { u.classList.remove("hidden");
     const m = document.getElementById("unlockErr") || u; m.insertAdjacentText("beforeend", " Something broke loading the app: " + (e.message || "error") + ". Reload, or tell Claude."); } });</script>
-<meta name="build" content="202612090700">
+<meta name="build" content="202612090800">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -71,9 +71,6 @@ label{display:grid;gap:5px;font-size:13px;color:var(--muted);font-weight:600}
 #unlock h1 span{background:linear-gradient(135deg,#ffffff 0%,#dcdce0 50%,#a1a1a6 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 header h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 #unlock p{margin:-8px 0 14px;color:rgba(235,235,245,.6);font-size:15px;max-width:300px}
-.soon{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#cfe3ff;background:rgba(59,155,255,.14);border:1px solid rgba(59,155,255,.35);margin-bottom:-4px}
-.soon i{width:7px;height:7px;border-radius:50%;background:#3ccf7a;box-shadow:0 0 0 0 rgba(60,207,122,.6);animation:pulse 1.8s infinite}
-@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(60,207,122,0)}100%{box-shadow:0 0 0 0 rgba(60,207,122,0)}}
 .pins{display:flex;gap:6px;justify-content:center;margin:4px 0}
 /* each box is a 44pt tap target drawn as an iPhone passcode dot: a ring, filled once typed */
 .pins .pin{width:44px;height:44px;padding:0;border:0;border-radius:50%;color:transparent;caret-color:transparent;text-align:center;font-size:16px;
@@ -140,31 +137,35 @@ header h1{font:700 34px/1.15 -apple-system,BlinkMacSystemFont,"SF Pro Display","
 /* deal card */
 #feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;align-items:start}
 @media (max-width:420px){#feed{grid-template-columns:1fr}}
-.deal{background:var(--card);border-radius:var(--radius);padding:16px;display:grid;gap:14px;position:relative;overflow:hidden}
+.deal{background:var(--card);border-radius:var(--radius);padding:14px;display:grid;gap:11px;position:relative;overflow:hidden}
 .deal.dim{opacity:.55}
-.d-top{display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:start}
-.d-top img,.d-top .noimg{width:76px;height:76px;border-radius:14px;object-fit:cover;background:var(--soft);display:block}
+.d-top{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:start}
+.d-top img,.d-top .noimg{width:64px;height:64px;border-radius:14px;object-fit:cover;background:var(--soft);display:block}
 .d-cat{font-size:13px;font-weight:500;color:var(--muted)}
 .d-cat span{color:var(--muted)}
 .deal h3{margin:2px 0 0;font-size:17px;line-height:1.25;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .d-sub{font-size:15px;color:var(--muted);margin-top:3px}
-.d-nums{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:14px;padding:12px 14px}
+.d-nums{display:grid;grid-template-columns:repeat(3,1fr);background:var(--soft);border-radius:14px;padding:10px 12px}
 .d-nums div{font-size:12px;color:var(--muted)}
 .d-nums b{display:block;font:700 22px/1.2 var(--round);color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .d-nums .p b{color:var(--good)}
 .d-nums div+div{padding-left:10px;border-left:.5px solid var(--line)}
 .risk{--rc:var(--muted);font-size:14px;border-radius:12px;padding:9px 12px;display:flex;gap:7px;align-items:flex-start;background:var(--soft);color:var(--text)}
 .risk::before{content:"i";flex:none;width:17px;height:17px;border-radius:50%;background:var(--rc);color:var(--card);font-size:11px;font-weight:800;display:grid;place-items:center;margin-top:1px}
-.risk.good{--rc:var(--good);background:var(--good-bg);color:var(--good)} .risk.good::before{content:"✓"}
+.risk.good{--rc:var(--good);background:none;color:var(--muted);padding:0 2px;font-size:13px} .risk.good::before{content:"✓"}
 .risk.warn{--rc:var(--warn);background:var(--warn-bg);color:var(--warn)} .risk.warn::before{content:"!"}
 .risk.bad{--rc:var(--bad);background:var(--bad-bg);color:var(--bad)} .risk.bad::before{content:"✕"}
-.d-act{display:flex;gap:8px}
+.d-act{display:flex;gap:8px;align-items:center}
+.d-act select{width:auto;flex:none}
+.d-act .more{height:44px;width:44px;flex:none;transition:transform .25s}
+.deal.open .d-act .more{transform:rotate(180deg)}
+.deal details>summary{display:none}
 .d-act .btn.primary{flex:1}
 .deal details>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--accent);list-style:none}
 .deal details>summary::-webkit-details-marker{display:none}
 .deal details>summary::after{content:" ▾"}
 .deal details[open]>summary::after{content:" ▴"}
-.deal details{border-top:.5px solid var(--line);padding-top:10px}
+.deal details[open]{border-top:.5px solid var(--line);padding-top:10px}
 .deal details>*+*{margin-top:10px}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px}
 .facts dt{color:var(--muted)} .facts dd{margin:0}
@@ -784,7 +785,6 @@ function oemBlock(l){
   if (c && v !== "gone") rows.push(`<div style="font-size:11px;color:var(--muted)">Based on the seller's text. Compare the photos to the checklist below.</div>`);
   return `<div class="oem"><div class="oem-h"><span>Original or not?</span>${badge}</div>${rows.join("")}</div>`;
 }
-const gb = n => n >= 1024 ? n / 1024 + " TB" : n + " GB";
 const facts = rows => `<dl class="facts">${rows.filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
 const sellerLine = l => l.seller ? esc(l.seller) + (l.seller_score != null ? ` (${esc(l.seller_score)} feedback)` : "") : "";
 
@@ -864,7 +864,8 @@ function dealCard(d, i = 0){
     <div class="d-nums"><div>${d.priceLabel}<b>${money(d.price)}</b></div><div class="p">${d.profitLabel || "Profit"}<b>${money(l.profit)}</b></div><div>${d.payLabel}<b>${money(d.pay)}</b></div></div>
     <div class="risk ${d.risk[0]}" title="${esc(d.risk[1])}">${esc(String(d.risk[1]).length > 110 ? String(d.risk[1]).slice(0, 105) + "…" : d.risk[1])}</div>
     <div class="d-act">${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open on eBay</a>` : ""}
-      <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}</select></div>
+      <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}</select>
+      <button class="icon-btn more" type="button" data-more aria-label="Details" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
     <details><summary>Details</summary>${d.details}
       <textarea data-act="note" placeholder="Notes: offers, seller replies…" aria-label="Notes">${esc(n.note || "")}</textarea></details>
   </article>`;
@@ -1031,6 +1032,11 @@ function openJapan(id){
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-jp]"); if (!b) return;
   e.preventDefault(); openJapan(b.dataset.jp);
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-more]"); if (!b) return;
+  const card = b.closest(".deal"), det = card.querySelector("details"); det.open = !det.open;
+  card.classList.toggle("open", det.open); b.setAttribute("aria-expanded", det.open);
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { const s = $("jpSheet"); if (s) s.remove(); } });
 function nakedBlock(l){
