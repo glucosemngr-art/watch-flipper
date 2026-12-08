@@ -34,6 +34,10 @@ settings:
     enabled: true
     min_profit: 40
     max_price: 100000
+  luxe:                  # designer handbags + fine jewelry under market (the piece list is in bot/luxe.py)
+    enabled: true
+    min_profit: 150
+    min_margin: 0.10     # at least 10% of the price: authentication and condition risk are real
   metals:                # gold & silver listed for less than the metal is worth by weight (Metals tab)
     enabled: true
     gold_payout: 0.85    # share of melt value a gold buyer / refiner pays you

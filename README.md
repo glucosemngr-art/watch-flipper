@@ -183,3 +183,17 @@ against the median asking price of its own group (x 0.85), minus eBay's 13.25% t
 and tax. Proxies, customs, fakes, non-English, lots, raw cards and opened / resealed / empty boxes are skipped; under
 40% of market is shown but never alerted. The best new finds get their listing read (grade in item specifics, cert
 number, "resealed" in the description). Settings: `settings.cards` in config.yml.
+
+## Luxury: designer handbags & fine jewelry (Deals → Luxury)
+
+Hermès (Birkin, Kelly, Constance), Chanel (Classic Flap, Boy), Louis Vuitton, Dior, Goyard, plus Cartier (Love, Juste un
+Clou), Van Cleef Alhambra, Tiffany, Bulgari Serpenti and David Yurman. The list is in `bot/luxe.py`.
+
+- Each piece is priced against the other listings of the same piece in the same condition (New / Pre-owned): it sells for
+  about 85% of their median asking price. Profit takes off eBay's fee (15% up to $2,000, 9% above), insured shipping and
+  your sales tax, and must be at least $150 and 10% of the price.
+- Replicas, "inspired" pieces, dust bags, boxes, straps, inserts, charms and plated jewelry are skipped. Anything far
+  below market is shown but never alerted. The best new finds get their description read for "not authentic", damage
+  or missing pieces.
+- Buy through eBay's Authenticity Guarantee (bags and jewelry over $500), or verify in person. Phone alerts only for
+  pieces under your `alert_budget`.

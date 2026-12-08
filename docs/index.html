@@ -17,7 +17,7 @@
 <script>addEventListener("error", e => { const u = document.getElementById("unlock"), a = document.getElementById("app");
   if (u && a && u.classList.contains("hidden") && a.classList.contains("hidden")) { u.classList.remove("hidden");
     const m = document.getElementById("unlockErr") || u; m.insertAdjacentText("beforeend", " Something broke loading the app: " + (e.message || "error") + ". Reload, or tell Claude."); } });</script>
-<meta name="build" content="202612090900">
+<meta name="build" content="202612091000">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -156,7 +156,8 @@ header h1{font:700 34px/1.15 -apple-system,BlinkMacSystemFont,"SF Pro Display","
 .risk.warn{--rc:var(--warn);background:var(--warn-bg);color:var(--warn)} .risk.warn::before{content:"!"}
 .risk.bad{--rc:var(--bad);background:var(--bad-bg);color:var(--bad)} .risk.bad::before{content:"✕"}
 .d-act{display:flex;gap:8px;align-items:center}
-.d-act select{width:auto;flex:none}
+.d-act select{width:104px;flex:none;min-width:0}
+.d-act .btn.primary{min-width:0}
 .d-act .more{height:44px;width:44px;flex:none;transition:transform .25s}
 .deal.open .d-act .more{transform:rotate(180deg)}
 .deal details>summary{display:none}
@@ -386,7 +387,7 @@ section:not(.hidden){animation:fade .35s ease-out}
   <section id="marketTab" class="hidden">
     <div class="tools">
       <input id="mkSearch" type="search" placeholder="Search prices" aria-label="Search prices">
-      <select id="mkCat" aria-label="Category"><option value="">Everything</option><option value="watch">Watches</option><option value="card">Collectibles</option><option value="metal">Gold &amp; silver</option></select>
+      <select id="mkCat" aria-label="Category"><option value="">Everything</option><option value="watch">Watches</option><option value="luxe">Luxury</option><option value="card">Collectibles</option><option value="metal">Gold &amp; silver</option></select>
     </div>
     <div id="marketList"></div>
     <div class="health" id="health"></div>
@@ -847,6 +848,18 @@ function cardDeal(l){
                       l.seller ? ["Seller", sellerLine(l)] : null])}
       ${certUrl ? `<a class="btn" href="${certUrl}" target="_blank" rel="noopener noreferrer">Look up cert ${esc(l.cert)} ↗</a>` : ""}`};
 }
+function luxeDeal(l){
+  const risk = l.suspicious ? ["bad", "Too cheap: almost always a fake"]
+    : l.check === "warn" ? ["warn", l.check_note]
+    : ["", "Buy with eBay's Authenticity Guarantee (over $500) or verify in person"];
+  return {cat: "luxe", label: (l.type === "bag" ? "Handbag" : "Jewelry") + " · " + esc(l.group), l, risk, sub: esc(l.item),
+    price: l.price, priceLabel: "Price", pay: l.max_pay, payLabel: "Pay up to",
+    details: facts([["Sells for", `${money(l.market)} <span class="tip">(${pct(l.pct_of_market)} of it asked)</span>`],
+                    ["Priced from", `${l.n} listed · median ${money(l.ask_median)}`],
+                    ["Fees + insured shipping", "~" + money(l.fees)],
+                    l.condition ? ["Condition", esc(l.condition)] : null,
+                    l.seller ? ["Seller", sellerLine(l)] : null])};
+}
 function wantedDeal(l){
   return {cat: "wanted", label: "Wanted" + (l.who ? " · for " + esc(l.who) : ""), l,
     risk: l.must ? ["warn", "Check it has: " + l.must] : ["", "Matches the request: check the size, condition and photos"],
@@ -855,7 +868,7 @@ function wantedDeal(l){
                     l.condition ? ["Condition", esc(l.condition)] : null, l.seller ? ["Seller", sellerLine(l)] : null])};
 }
 function allDeals(){
-  return [...(data.wanted || []).map(wantedDeal), ...(data.leads || []).map(watchDeal), ...(data.cards || []).map(cardDeal),
+  return [...(data.wanted || []).map(wantedDeal), ...(data.leads || []).map(watchDeal), ...(data.cards || []).map(cardDeal), ...(data.luxe || []).map(luxeDeal),
           ...(data.metals || []).map(metalDeal)];
 }
 function dealCard(d, i = 0){
@@ -882,10 +895,11 @@ function safety(d){
   let sure;
   if (d.cat === "watch") sure = ((l.speed || {}).score ?? 40) / 5;            // demand: how many sell a week, how fast
   else if (d.cat === "metal") sure = Math.min(20, (l.profit / Math.max(d.price || 1, 1)) * 60) - (l.stones ? 8 : 0); // refiners pay melt, but only a fat margin survives a wrong weight
+  else if (d.cat === "luxe") sure = Math.min(14, (l.n || 0) / 2);                  // fakes and condition: never a sure thing
   else sure = Math.min(20, (l.n || 0) / 2);                                   // collectibles: how many of that item + grade are listed
   return Math.round(check + cushion + Math.max(0, sure));
 }
-const CATS = [["", "All"], ["watch", "Watches"], ["card", "Collectibles"], ["wanted", "Wanted"], ["metal", "Metals"]];
+const CATS = [["", "All"], ["watch", "Watches"], ["luxe", "Luxury"], ["card", "Collectibles"], ["wanted", "Wanted"], ["metal", "Metals"]];
 let dealCat = localStorage.getItem("wl.dealCat") || "", showFlagged = false, animateFeed = true;
 function renderDeals(){
   const q = $("qSearch").value.trim().toLowerCase(), st = $("qStatus").value, sort = $("qSort").value;
@@ -941,6 +955,15 @@ function marketSections(){
     return {name: r.item, left: `<div class="s">${label(main)}${others.length ? " · also " + others.map(x => `${label(x)} ${money(x.market)}`).join(" · ") : ""}</div>`,
       sale: main.market, pay: payUpTo(main.market, ci.fee_rate, r.type === "sealed" ? ci.ship_sealed : ci.ship_slab, 0, ci.min_profit)};
   }).filter(Boolean)});
+  const li = data.luxe_info || {};
+  for (const [type, title] of [["bag", "Handbags"], ["jewelry", "Fine jewelry"]]) {
+    const rows = (li.items || []).filter(r => r.type === type);
+    if (rows.length) out.push({cat: "luxe", title, note: "pre-owned unless only new is listed", rows: rows.map(r => {
+      const main = r.groups.find(g => g.group === "Pre-owned") || r.groups[0], other = r.groups.filter(g => g !== main);
+      return {name: r.item, left: `<div class="s">${esc(main.group)}${other.map(g => ` · ${esc(g.group)} ${money(g.market)}`).join("")}</div>`,
+        sale: main.market, pay: r.pay};
+    })});
+  }
   if (sp.gold) out.push({cat: "metal", title: "Gold & silver", note: `spot ${ago(sp.t)}`, rows: [["Gold", sp.gold, (sp.payout || {}).gold], ["Silver", sp.silver, (sp.payout || {}).silver]].map(([n, v, p]) => ({
     name: n, left: `<div class="s">Buyers pay ~${pct(p)} of melt</div>`, sale: v, unit: "/oz", pay: null}))});
   return out;
