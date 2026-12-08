@@ -14,7 +14,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>LowBuy</title>
-<meta name="build" content="202612080400">
+<meta name="build" content="202612080500">
 <style>
 :root{
   --bg:#f3f4f6; --card:#fff; --text:#111318; --muted:#6b7280; --line:rgba(17,19,24,.09); --soft:#f3f4f6; --field:rgba(118,118,128,.12);
@@ -62,7 +62,10 @@ label{display:grid;gap:5px;font-size:13px;color:var(--muted);font-weight:600}
 .lock-ic svg{width:36px;height:36px}
 #unlock h1{margin:4px 0 0;font-size:40px;font-weight:800;letter-spacing:-.03em}
 #unlock h1 span{background:linear-gradient(90deg,#3b9bff,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
-#unlock p{margin:-8px 0 8px;color:rgba(244,246,251,.6);font-size:15px}
+#unlock p{margin:-8px 0 8px;color:rgba(244,246,251,.6);font-size:15px;max-width:300px}
+.soon{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#cfe3ff;background:rgba(59,155,255,.14);border:1px solid rgba(59,155,255,.35);margin-bottom:-4px}
+.soon i{width:7px;height:7px;border-radius:50%;background:#3ccf7a;box-shadow:0 0 0 0 rgba(60,207,122,.6);animation:pulse 1.8s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(60,207,122,0)}100%{box-shadow:0 0 0 0 rgba(60,207,122,0)}}
 .pass-row{width:100%;display:flex;gap:8px;padding:6px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .pass-row:focus-within{border-color:rgba(59,155,255,.8);box-shadow:0 0 0 4px rgba(59,155,255,.18)}
@@ -268,10 +271,11 @@ header h1 span{color:var(--accent)}
 <section id="unlock" class="hidden">
   <form id="unlockForm" autocomplete="on">
     <div class="lock-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3" fill="currentColor"/></svg></div>
+    <div class="soon"><i></i>Coming soon</div>
     <h1>Low<span>Buy</span></h1>
-    <p id="unlockSub">Everyone deserves a piece of the pie.</p>
+    <p id="unlockSub">We're building something big. Everyone deserves a piece of the pie.</p>
     <div class="pass-row hidden" id="passWrap">
-      <input id="fPass" name="password" type="password" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode">
+      <input id="fPass" name="password" type="password" autocomplete="current-password" placeholder="Team passcode" aria-label="Passcode">
       <button id="passGo" type="submit" aria-label="Unlock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
     <button class="btn primary" id="unlockBtn" type="submit">Connect</button>
@@ -444,7 +448,7 @@ function showUnlock(msg, needPass){ $("app").classList.add("hidden"); $("unlock"
   $("moreConn").open = !$("fRepo").value;
   $("unlockErr").textContent = msg || ""; }
 function passMode(on){ $("passWrap").classList.toggle("hidden", !on); $("unlockBtn").classList.toggle("hidden", on);
-  $("unlockSub").textContent = on ? "Enter your passcode" : "Everyone deserves a piece of the pie.";
+  $("unlockSub").textContent = "We're building something big. Everyone deserves a piece of the pie.";
   if (on) setTimeout(() => $("fPass").focus(), 50); }
 
 $("unlockForm").addEventListener("submit", async ev => {
