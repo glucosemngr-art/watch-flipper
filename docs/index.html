@@ -17,7 +17,7 @@
 <script>addEventListener("error", e => { const u = document.getElementById("unlock"), a = document.getElementById("app");
   if (u && a && u.classList.contains("hidden") && a.classList.contains("hidden")) { u.classList.remove("hidden");
     const m = document.getElementById("unlockErr") || u; m.insertAdjacentText("beforeend", " Something broke loading the app: " + (e.message || "error") + ". Reload, or tell Claude."); } });</script>
-<meta name="build" content="202612091000">
+<meta name="build" content="202612091100">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -103,6 +103,10 @@ header h1{font:700 34px/1.15 -apple-system,BlinkMacSystemFont,"SF Pro Display","
 .summary .g{color:var(--good)}
 .sync{font-size:12px;color:var(--muted)} .sync.saving{color:var(--warn)} .sync.err{color:var(--bad)}
 
+.plan-form{max-width:360px;margin:20px auto;display:flex;flex-direction:column;gap:10px}
+.plan-form input,.plan-form button{font-size:16px;padding:11px;border-radius:10px}
+.plan-form .err{color:#ff453a;min-height:20px;font-size:14px}
+.plan-img{display:block;width:100%;max-width:1344px;margin:0 auto 90px;border-radius:12px;background:#fff}
 /* tabs: segmented on desktop, tab bar on phones */
 .tabs{display:flex;background:var(--field);border-radius:9px;padding:2px;width:max-content;margin-bottom:18px}
 .tabs button{border:0;background:none;border-radius:7px;padding:6px 26px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;display:flex;align-items:center;gap:6px}
@@ -371,6 +375,7 @@ section:not(.hidden){animation:fade .35s ease-out}
     <button role="tab" aria-selected="true" data-tab="dealsTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Deals</span></button>
     <button role="tab" aria-selected="false" data-tab="marketTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><span>Market</span></button>
     <button role="tab" aria-selected="false" data-tab="lookupTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.5"/></svg><span>Lookup</span></button>
+    <button role="tab" aria-selected="false" data-tab="planTab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="5.5" r="2"/><circle cx="19.5" cy="5.5" r="2"/><circle cx="4.5" cy="18.5" r="2"/><circle cx="19.5" cy="18.5" r="2"/><path d="M6 7l3.6 3M18 7l-3.6 3M6 17l3.6-3M18 17l-3.6-3"/></svg><span>Plan</span></button>
   </div>
 
   <section id="dealsTab">
@@ -391,6 +396,15 @@ section:not(.hidden){animation:fade .35s ease-out}
     </div>
     <div id="marketList"></div>
     <div class="health" id="health"></div>
+  </section>
+
+  <section id="planTab" class="hidden">
+    <form id="planForm" class="plan-form hidden">
+      <p>Enter the map password once. After that, your PIN opens it on this device.</p>
+      <input id="planPw" type="password" autocomplete="off" autocapitalize="none" placeholder="Map password" aria-label="Map password">
+      <button>Open plan</button><div id="planErr" class="err"></div>
+    </form>
+    <img id="planImg" class="plan-img hidden" alt="LowBuy plan map">
   </section>
 
   <section id="lookupTab" class="hidden">
@@ -626,7 +640,7 @@ $("unlockForm").addEventListener("submit", async ev => {
 
 $("lockNow").addEventListener("click", async () => {
   try { await kv("del", "key"); } catch {}
-  key = null; data = null; clearInterval(timer); $("feed").innerHTML = ""; showUnlock("", true);
+  key = null; data = null; clearInterval(timer); $("feed").innerHTML = ""; closePlan(); showUnlock("", true);
 });
 const localNotesKey = () => "wl.notes:" + creds.repo;
 function mergeNewest(into, from){ for (const [id, n] of Object.entries(from || {})) if (!into[id] || into[id].u < n.u) into[id] = n; return into; }
@@ -1116,7 +1130,33 @@ $("marketList").addEventListener("click", e => { const b = e.target.closest("[da
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll(".tabs button").forEach(x => { x.setAttribute("aria-selected", x === b); $(x.dataset.tab).classList.toggle("hidden", x !== b); });
   window.scrollTo(0, 0);
+  if (b.dataset.tab === "planTab") openPlan();
 }));
+
+/* ---------- Plan map: an encrypted picture, shown only after the PIN ---------- */
+let planUrl = "";
+async function planDecrypt(pw){
+  const D = await (await fetch("plan-map.json?t=" + Date.now(), {cache: "no-store"})).json();
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  const k = await crypto.subtle.deriveKey({name: "PBKDF2", salt: b64d(D.s), iterations: D.n, hash: "SHA-256"}, base, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
+  const png = await crypto.subtle.decrypt({name: "AES-GCM", iv: b64d(D.i)}, k, b64d(D.c));
+  closePlan();
+  planUrl = URL.createObjectURL(new Blob([png], {type: "image/png"}));
+  $("planImg").src = planUrl; $("planImg").classList.remove("hidden"); $("planForm").classList.add("hidden");
+}
+function closePlan(){ $("planImg").removeAttribute("src"); $("planImg").classList.add("hidden"); if (planUrl) URL.revokeObjectURL(planUrl); planUrl = ""; }
+async function openPlan(){
+  if (!key) return;
+  const saved = localStorage.getItem("wl.planPw");
+  if (saved && key !== "plain") { try { await planDecrypt(await openSealed(key, saved)); return; } catch {} }
+  $("planForm").classList.remove("hidden");
+}
+$("planForm").addEventListener("submit", async e => {
+  e.preventDefault(); const pw = $("planPw").value.trim().toLowerCase(); $("planErr").textContent = "Opening…";
+  try { await planDecrypt(pw); $("planErr").textContent = ""; $("planPw").value = "";
+    if (key && key !== "plain") localStorage.setItem("wl.planPw", await seal(key, pw)); }
+  catch { $("planErr").textContent = "Wrong password"; }
+});
 $("refreshBtn").addEventListener("click", refresh);
 let hiddenAt = 0;
 document.addEventListener("visibilitychange", () => {
