@@ -62,7 +62,7 @@ DEFAULTS = {
         ["David Yurman Cable Bracelet", "david yurman cable bracelet", ["david yurman", "cable", "bracelet"], "jewelry", 150],
         # under $100 to buy: sterling Tiffany and Coach that resell for more
         ["Tiffany Return to Tiffany Heart Tag Necklace", "return to tiffany heart tag necklace sterling", ["tiffany", "return to tiffany|heart tag", "necklace|pendant"], "jewelry", 60],
-        ["Tiffany Elsa Peretti Open Heart (silver)", "tiffany elsa peretti open heart sterling", ["tiffany", "open heart"], "jewelry", 50],
+        ["Tiffany Elsa Peretti Open Heart (silver)", "tiffany elsa peretti open heart sterling", ["tiffany", "open heart", "pendant|necklace"], "jewelry", 50],
         ["Coach Tabby Shoulder Bag", "coach tabby shoulder bag", ["coach", "tabby"], "bag", 80],
         ["Coach Willis Bag (vintage)", "coach willis bag vintage", ["coach", "willis"], "bag", 40],
         ["Tiffany 1837 Bracelet (silver)", "tiffany 1837 bracelet sterling", ["tiffany", "1837", "bracelet|cuff|bangle"], "jewelry", 50],
@@ -122,6 +122,9 @@ def evaluate(it, item, group, mk, s, c):
     if not g or it["price"] < item[4] or it["price"] > c["max_price"]:
         return None
     sale = g["median"] * c["ask_to_sale"]
+    # you can't sell for more than the competition: if 3 others ask less, that's the real price
+    if g.get("floor3"):
+        sale = min(sale, g["floor3"])
     cost = fee(sale * (1 + s["resale_tax_rate"]), c["fee_tiers"]) + c["ship"][item[3]]
     net = sale - cost
     profit = net - it["price"] * (1 + s["buy_tax_rate"])
@@ -174,7 +177,7 @@ def scan(state, s, now, tok, calls, today, errors, touched):
                 m = sources.median(v)
                 v = [p for p in v if m * 0.4 <= p <= m * 2.5]  # the $90 "Birkin" and the crocodile one at $250k
                 if len(v) >= c["min_samples"]:
-                    mk[g] = {"n": len(v), "median": sources.median(v), "low": min(v)}
+                    mk[g] = {"n": len(v), "median": sources.median(v), "low": min(v), "floor3": sorted(v)[2]}
             markets[name] = {"t": now, "groups": mk, "seen": len(rows)}
             for it, g in rows:
                 if it["id"] in seen:

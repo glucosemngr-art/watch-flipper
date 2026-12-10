@@ -160,6 +160,9 @@ def evaluate(it, item, group, mk, s, c):
     if not g:
         return None
     sale = g["median"] * c["ask_to_sale"]
+    # you can't sell for more than the competition: if 3 others ask less, that's the real price
+    if g.get("floor3"):
+        sale = min(sale, g["floor3"])
     ship = c["ship_sealed"] if item[3] == "sealed" else c["ship_slab"]
     fee = sale * (1 + s["resale_tax_rate"]) * c["fee_rate"] + 0.40
     net = sale - fee - ship
@@ -229,7 +232,7 @@ def scan(state, s, now, tok, calls, today, errors, touched):
                 m = sources.median(v)
                 v = [p for p in v if m * 0.4 <= p <= m * 2.5]
                 if len(v) >= c["min_samples"]:
-                    mk[g] = {"n": len(v), "median": sources.median(v), "low": min(v)}
+                    mk[g] = {"n": len(v), "median": sources.median(v), "low": min(v), "floor3": sorted(v)[2]}
             markets[name] = {"t": now, "groups": mk, "seen": len(rows)}
             for it, g in rows:
                 if it["id"] in seen:

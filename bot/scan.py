@@ -231,6 +231,10 @@ def evaluate(listing, model, market, s):
     if fs is False and market.get("naked_ratio"):  # watch only: price it against other watch-only listings
         sale = sale * market["naked_ratio"]
         basis += ", watch-only price"
+    if price <= s.get("small_deal_max", 100) and market.get("p25"):
+        # cheap things: lots of sellers ask the same, so you can't sell above the cheaper quarter of them
+        sale = min(sale, market["p25"])
+        basis += ", capped at what the cheaper sellers ask"
     net = net_after_resale(sale, s)
     profit = net - price * (1 + tax) - fixed
     auction = bool(listing.get("auction"))
