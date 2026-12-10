@@ -18,8 +18,8 @@ DAY = 86400
 
 
 def floor(price, normal, s):
-    """Deals you can buy for under small_deal_max ($100) need only small_deal_profit ($25)."""
-    return min(normal, s.get("small_deal_profit", 25)) if price <= s.get("small_deal_max", 100) else normal
+    """Deals you can buy for under small_deal_max ($100) need only small_deal_profit ($15)."""
+    return min(normal, s.get("small_deal_profit", 15)) if price <= s.get("small_deal_max", 100) else normal
 
 DEFAULTS = {
     "enabled": True,
@@ -31,7 +31,7 @@ DEFAULTS = {
     "ship": {"bag": 35, "jewelry": 20},         # insured, signature required
     "min_samples": 4,
     "suspicious_below": 0.45,  # under 45% of market: almost always fake. Shown, never alerted
-    "searches_per_scan": 2,
+    "searches_per_scan": 3,
     "checks_per_scan": 2,
     "max_alerts": 3,
     "keep_days": 10,
@@ -65,6 +65,12 @@ DEFAULTS = {
         ["Tiffany Elsa Peretti Open Heart (silver)", "tiffany elsa peretti open heart sterling", ["tiffany", "open heart"], "jewelry", 50],
         ["Coach Tabby Shoulder Bag", "coach tabby shoulder bag", ["coach", "tabby"], "bag", 80],
         ["Coach Willis Bag (vintage)", "coach willis bag vintage", ["coach", "willis"], "bag", 40],
+        ["Tiffany 1837 Bracelet (silver)", "tiffany 1837 bracelet sterling", ["tiffany", "1837", "bracelet|cuff|bangle"], "jewelry", 50],
+        ["Tiffany Bean Pendant (silver)", "tiffany elsa peretti bean pendant sterling", ["tiffany", "bean"], "jewelry", 50],
+        ["Tiffany Atlas Ring (silver)", "tiffany atlas ring sterling", ["tiffany", "atlas", "ring"], "jewelry", 50],
+        ["David Yurman Cable Ring (silver)", "david yurman cable ring sterling", ["david yurman", "cable", "ring"], "jewelry", 60],
+        ["Coach Cassie Bag", "coach cassie crossbody", ["coach", "cassie"], "bag", 60],
+        ["Coach Rogue Bag", "coach rogue bag", ["coach", "rogue"], "bag", 90],
     ],
 }
 

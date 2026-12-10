@@ -83,8 +83,8 @@ FINE_COIN_RX = re.compile(r"\b(?:eagle|maple ?leaf|krugerrand|buffalo|philharmon
 
 
 def floor(price, normal, s):
-    """Deals you can buy for under small_deal_max ($100) need only small_deal_profit ($25)."""
-    return min(normal, s.get("small_deal_profit", 25)) if price <= s.get("small_deal_max", 100) else normal
+    """Deals you can buy for under small_deal_max ($100) need only small_deal_profit ($15)."""
+    return min(normal, s.get("small_deal_profit", 15)) if price <= s.get("small_deal_max", 100) else normal
 
 def _grams(num, unit, bullion):
     u = unit.lower().replace(" ", "").replace(".", "")

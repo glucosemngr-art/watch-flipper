@@ -145,8 +145,8 @@ def net_after_resale(sale, s):
 
 
 def profit_floor(price, normal, s):
-    """Smallest profit worth a lead: deals you can buy for under small_deal_max ($100) need only small_deal_profit ($25)."""
-    return min(normal, s.get("small_deal_profit", 25)) if price <= s.get("small_deal_max", 100) else normal
+    """Smallest profit worth a lead: deals you can buy for under small_deal_max ($100) need only small_deal_profit ($15)."""
+    return min(normal, s.get("small_deal_profit", 15)) if price <= s.get("small_deal_max", 100) else normal
 
 
 def japan_landed(jpy, fx, s):
@@ -340,7 +340,7 @@ def money(x):
 
 DEFAULTS = {
     "speed_min_sales": 4, "hot_score": 80, "steady_score": 55, "slow_profit_x": 2, "alert_speeds": ["hot", "steady", "learning"],
-    "budget": 150000, "alert_budget": 5000, "min_margin": 0.08, "buy_tax_rate": 0.06, "auctions": True, "auction_window_min": 30, "min_profit": 100, "resale_shipping": 30, "small_deal_max": 100, "small_deal_profit": 25, "small_ship": 10, "small_ship_below": 300,
+    "budget": 150000, "alert_budget": 5000, "min_margin": 0.08, "buy_tax_rate": 0.06, "auctions": True, "auction_window_min": 30, "min_profit": 100, "resale_shipping": 30, "small_deal_max": 100, "small_deal_profit": 15, "small_ship": 10, "small_ship_below": 300,
     "fee_tiers": [[1000, 0.15], [7500, 0.065], [None, 0.03]], "per_order_fee": 0.40, "resale_tax_rate": 0.07,
     "min_sold": 5, "sold_to_sale": 0.95, "daily_call_limit": 5000, "min_samples": 8, "lookback_days": 60,
     "ask_to_sale": 0.85, "too_good_floor": 0.45, "opening_ratio": 0.88, "max_alerts_per_run": 8,

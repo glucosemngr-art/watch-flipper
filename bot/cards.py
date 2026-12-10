@@ -18,8 +18,8 @@ DAY = 86400
 
 
 def floor(price, normal, s):
-    """Deals you can buy for under small_deal_max ($100) need only small_deal_profit ($25)."""
-    return min(normal, s.get("small_deal_profit", 25)) if price <= s.get("small_deal_max", 100) else normal
+    """Deals you can buy for under small_deal_max ($100) need only small_deal_profit ($15)."""
+    return min(normal, s.get("small_deal_profit", 15)) if price <= s.get("small_deal_max", 100) else normal
 
 DEFAULTS = {
     "enabled": True,
@@ -31,7 +31,7 @@ DEFAULTS = {
     "ship_sealed": 15,         # boxed, insured
     "min_samples": 4,          # listings of the same card + grade needed for a market price
     "suspicious_below": 0.40,  # under 40% of market: almost always fake or a typo. Shown, never alerted
-    "searches_per_scan": 2,
+    "searches_per_scan": 3,
     "checks_per_scan": 2,
     "max_alerts": 3,
     "keep_days": 7,
@@ -70,6 +70,14 @@ DEFAULTS = {
         ["Shrouded Fable ETB", "shrouded fable elite trainer box sealed", ["shrouded fable", "elite trainer|etb"], "sealed"],
         ["Celebrations ETB", "pokemon celebrations elite trainer box sealed", ["celebrations", "elite trainer|etb"], "sealed"],
         ["Hidden Fates tin", "hidden fates tin sealed", ["hidden fates", "tins?"], "sealed"],
+        ["Surging Sparks booster bundle", "surging sparks booster bundle sealed", ["surging sparks", "booster bundle"], "sealed"],
+        ["Paldean Fates booster bundle", "paldean fates booster bundle sealed", ["paldean fates", "booster bundle"], "sealed"],
+        ["Obsidian Flames ETB", "obsidian flames elite trainer box sealed", ["obsidian flames", "elite trainer|etb"], "sealed"],
+        ["Temporal Forces ETB", "temporal forces elite trainer box sealed", ["temporal forces", "elite trainer|etb"], "sealed"],
+        ["Twilight Masquerade ETB", "twilight masquerade elite trainer box sealed", ["twilight masquerade", "elite trainer|etb"], "sealed"],
+        ["Stellar Crown ETB", "stellar crown elite trainer box sealed", ["stellar crown", "elite trainer|etb"], "sealed"],
+        ["Journey Together ETB", "journey together elite trainer box sealed", ["journey together", "elite trainer|etb"], "sealed"],
+        ["Shining Fates ETB", "shining fates elite trainer box sealed", ["shining fates", "elite trainer|etb"], "sealed"],
         # grails: vintage and gold stars, four and five figures graded
         ["Lugia 1st Edition 9/111 (Neo Genesis)", "lugia 1st edition neo genesis 9/111 psa", ["lugia", "9/111", "1st"], "slab"],
         ["Shining Charizard 107/105 (Neo Destiny)", "shining charizard 107/105 psa", ["shining charizard", "107"], "slab"],
