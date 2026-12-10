@@ -18,6 +18,7 @@ import metals
 import wanted
 import cards
 import luxe
+import cheap
 import oem
 import sources
 from vault import Vault
@@ -398,6 +399,9 @@ def main():
     cset = {**cards.DEFAULTS, **(s.get("cards") or {})}
     if cset["enabled"]:  # and for Pokemon slabs & sealed: item searches and listing checks
         n_search -= cset["searches_per_scan"] + cset["checks_per_scan"]
+    hset = {**cheap.DEFAULTS, **(s.get("cheap") or {})}
+    if hset["enabled"]:  # and for the under-$100 everyday flips
+        n_search -= hset["searches_per_scan"] + hset["checks_per_scan"]
     lset = {**luxe.DEFAULTS, **(s.get("luxe") or {})}
     if lset["enabled"]:  # and for designer bags & fine jewelry
         n_search -= lset["searches_per_scan"] + lset["checks_per_scan"]
@@ -676,6 +680,14 @@ def main():
     except Exception as e:
         luxe_out = sorted((state.get("luxe") or {}).get("leads", {}).values(), key=lambda l: -l["profit"])
         errors.append(f"Bags & jewelry: {str(e)[:160]}")
+    # ---- under $100: everyday items across categories under market
+    cheap_alerts, cheap_info = [], {}
+    try:
+        cheap_out, cheap_alerts, cheap_info = cheap.scan(state, s, now, ebay_tok, state.setdefault("calls", {}), today,
+                                                         errors, {k for k, n in my_notes.items() if n.get("status")})
+    except Exception as e:
+        cheap_out = sorted((state.get("cheap") or {}).get("leads", {}).values(), key=lambda l: -l["profit"])
+        errors.append(f"Under $100: {str(e)[:160]}")
     state.pop("phones", None)  # the cracked-phones category was retired on 2026-12-08
     # ---- Wanted: items someone is hunting for, in any category
     want_alerts, want_info = [], {}
@@ -709,6 +721,13 @@ def main():
                     f"\neBay: {l['title'][:90]}{chr(10) + 'Dashboard: ' + dash if dash else ''}")
             notify(topic, f"+{money(l['profit'])}: {l['item']}", body, click=l["url"], dashboard=dash or None,
                    priority="high", tags="handbag,moneybag" if l["type"] == "bag" else "gem,moneybag")
+            sent += 1
+        for l in cheap_alerts:
+            body = (f"{money(l['price'])} for {l['item']} ({l['group']}) - sells ~{money(l['market'])}\n"
+                    f"Est. profit {money(l['profit'])} (pay up to {money(l['max_pay'])})"
+                    f"\neBay: {l['title'][:90]}{chr(10) + 'Dashboard: ' + dash if dash else ''}")
+            notify(topic, f"+{money(l['profit'])}: {l['item']} (under $100)", body, click=l["url"], dashboard=dash or None,
+                   priority="high" if l["profit"] >= 50 else "default", tags="shopping_cart,moneybag")
             sent += 1
         for l in card_alerts:
             body = (f"{money(l['price'])} for {l['item']} ({l['group'] if l['type'] == 'slab' else 'sealed'})"
@@ -796,6 +815,7 @@ def main():
         "ebay_calls_today": state.get("calls", {}).get(today, 0), "models_per_scan": n_search,
         "metals": metal_out, "spot": spot, 
         "cards": card_out, "card_info": card_info, "luxe": luxe_out, "luxe_info": luxe_info, "wanted": want_out, "wanted_info": want_info,
+        "cheap": cheap_out, "cheap_info": cheap_info,
         "japan": {**s["japan"], "fx": rate, "import_rate": s["import_rate"], "import_fixed": s["import_fixed"]},
         "settings": {k: s[k] for k in ("budget", "min_profit", "resale_shipping", "buy_tax_rate", "min_samples", "ask_to_sale",
                                        "min_sold", "sold_to_sale", "resale_tax_rate", "import_rate", "slow_profit_x",
