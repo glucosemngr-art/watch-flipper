@@ -18,7 +18,6 @@ import metals
 import wanted
 import cards
 import luxe
-import cheap
 import oem
 import sources
 from vault import Vault
@@ -140,7 +139,14 @@ def ebay_fee(sale, s):
 
 
 def net_after_resale(sale, s):
-    return sale - ebay_fee(sale, s) - s["resale_shipping"]
+    # a cheap watch ships in a padded mailer, not an insured box
+    ship = s.get("small_ship", 10) if sale < s.get("small_ship_below", 300) else s["resale_shipping"]
+    return sale - ebay_fee(sale, s) - ship
+
+
+def profit_floor(price, normal, s):
+    """Smallest profit worth a lead: deals you can buy for under small_deal_max ($100) need only small_deal_profit ($25)."""
+    return min(normal, s.get("small_deal_profit", 25)) if price <= s.get("small_deal_max", 100) else normal
 
 
 def japan_landed(jpy, fx, s):
@@ -234,9 +240,10 @@ def evaluate(listing, model, market, s):
     if model.get("vintage"):  # vintage: condition and originality vary a lot, so ask for more room
         bar *= s["vintage_profit_x"]
     bar = max(bar, price * s["min_margin"])  # big-ticket watches need a margin, not just a dollar amount
+    bar = profit_floor(price, bar, s)
     if profit < bar or price < sale * floor:
         return None
-    max_buy = min((net - s["min_profit"] - fixed) / (1 + tax), s["budget"])
+    max_buy = min((net - profit_floor(price, s["min_profit"], s) - fixed) / (1 + tax), s["budget"])
     walk = int(min(price, max_buy))  # most you should pay: never more than asking
     opening = round_down(min(price, walk) * s["opening_ratio"])
     retail = model.get("retail")
@@ -333,7 +340,7 @@ def money(x):
 
 DEFAULTS = {
     "speed_min_sales": 4, "hot_score": 80, "steady_score": 55, "slow_profit_x": 2, "alert_speeds": ["hot", "steady", "learning"],
-    "budget": 150000, "alert_budget": 5000, "min_margin": 0.08, "buy_tax_rate": 0.06, "auctions": True, "auction_window_min": 30, "min_profit": 100, "resale_shipping": 30,
+    "budget": 150000, "alert_budget": 5000, "min_margin": 0.08, "buy_tax_rate": 0.06, "auctions": True, "auction_window_min": 30, "min_profit": 100, "resale_shipping": 30, "small_deal_max": 100, "small_deal_profit": 25, "small_ship": 10, "small_ship_below": 300,
     "fee_tiers": [[1000, 0.15], [7500, 0.065], [None, 0.03]], "per_order_fee": 0.40, "resale_tax_rate": 0.07,
     "min_sold": 5, "sold_to_sale": 0.95, "daily_call_limit": 5000, "min_samples": 8, "lookback_days": 60,
     "ask_to_sale": 0.85, "too_good_floor": 0.45, "opening_ratio": 0.88, "max_alerts_per_run": 8,
@@ -399,9 +406,6 @@ def main():
     cset = {**cards.DEFAULTS, **(s.get("cards") or {})}
     if cset["enabled"]:  # and for Pokemon slabs & sealed: item searches and listing checks
         n_search -= cset["searches_per_scan"] + cset["checks_per_scan"]
-    hset = {**cheap.DEFAULTS, **(s.get("cheap") or {})}
-    if hset["enabled"]:  # and for the under-$100 everyday flips
-        n_search -= hset["searches_per_scan"] + hset["checks_per_scan"]
     lset = {**luxe.DEFAULTS, **(s.get("luxe") or {})}
     if lset["enabled"]:  # and for designer bags & fine jewelry
         n_search -= lset["searches_per_scan"] + lset["checks_per_scan"]
@@ -680,15 +684,8 @@ def main():
     except Exception as e:
         luxe_out = sorted((state.get("luxe") or {}).get("leads", {}).values(), key=lambda l: -l["profit"])
         errors.append(f"Bags & jewelry: {str(e)[:160]}")
-    # ---- under $100: everyday items across categories under market
-    cheap_alerts, cheap_info = [], {}
-    try:
-        cheap_out, cheap_alerts, cheap_info = cheap.scan(state, s, now, ebay_tok, state.setdefault("calls", {}), today,
-                                                         errors, {k for k, n in my_notes.items() if n.get("status")})
-    except Exception as e:
-        cheap_out = sorted((state.get("cheap") or {}).get("leads", {}).values(), key=lambda l: -l["profit"])
-        errors.append(f"Under $100: {str(e)[:160]}")
     state.pop("phones", None)  # the cracked-phones category was retired on 2026-12-08
+    state.pop("cheap", None)   # the separate everyday-items scan was folded into the real categories on 2026-12-10
     # ---- Wanted: items someone is hunting for, in any category
     want_alerts, want_info = [], {}
     try:
@@ -721,13 +718,6 @@ def main():
                     f"\neBay: {l['title'][:90]}{chr(10) + 'Dashboard: ' + dash if dash else ''}")
             notify(topic, f"+{money(l['profit'])}: {l['item']}", body, click=l["url"], dashboard=dash or None,
                    priority="high", tags="handbag,moneybag" if l["type"] == "bag" else "gem,moneybag")
-            sent += 1
-        for l in cheap_alerts:
-            body = (f"{money(l['price'])} for {l['item']} ({l['group']}) - sells ~{money(l['market'])}\n"
-                    f"Est. profit {money(l['profit'])} (pay up to {money(l['max_pay'])})"
-                    f"\neBay: {l['title'][:90]}{chr(10) + 'Dashboard: ' + dash if dash else ''}")
-            notify(topic, f"+{money(l['profit'])}: {l['item']} (under $100)", body, click=l["url"], dashboard=dash or None,
-                   priority="high" if l["profit"] >= 50 else "default", tags="shopping_cart,moneybag")
             sent += 1
         for l in card_alerts:
             body = (f"{money(l['price'])} for {l['item']} ({l['group'] if l['type'] == 'slab' else 'sealed'})"
@@ -815,9 +805,8 @@ def main():
         "ebay_calls_today": state.get("calls", {}).get(today, 0), "models_per_scan": n_search,
         "metals": metal_out, "spot": spot, 
         "cards": card_out, "card_info": card_info, "luxe": luxe_out, "luxe_info": luxe_info, "wanted": want_out, "wanted_info": want_info,
-        "cheap": cheap_out, "cheap_info": cheap_info,
         "japan": {**s["japan"], "fx": rate, "import_rate": s["import_rate"], "import_fixed": s["import_fixed"]},
-        "settings": {k: s[k] for k in ("budget", "min_profit", "resale_shipping", "buy_tax_rate", "min_samples", "ask_to_sale",
+        "settings": {k: s[k] for k in ("budget", "min_profit", "resale_shipping", "small_ship", "small_ship_below", "small_deal_max", "small_deal_profit", "buy_tax_rate", "min_samples", "ask_to_sale",
                                        "min_sold", "sold_to_sale", "resale_tax_rate", "import_rate", "slow_profit_x",
                                        "fee_tiers", "per_order_fee", "vintage_profit_x")},
     })

@@ -17,7 +17,7 @@
 <script>addEventListener("error", e => { const u = document.getElementById("unlock"), a = document.getElementById("app");
   if (u && a && u.classList.contains("hidden") && a.classList.contains("hidden")) { u.classList.remove("hidden");
     const m = document.getElementById("unlockErr") || u; m.insertAdjacentText("beforeend", " Something broke loading the app: " + (e.message || "error") + ". Reload, or tell Claude."); } });</script>
-<meta name="build" content="202612101200">
+<meta name="build" content="202612101300">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -874,19 +874,6 @@ function luxeDeal(l){
                     l.condition ? ["Condition", esc(l.condition)] : null,
                     l.seller ? ["Seller", sellerLine(l)] : null])};
 }
-function cheapDeal(l){
-  const risk = l.suspicious ? ["bad", "Too cheap: likely broken, fake or a typo"]
-    : l.check === "warn" ? ["warn", l.check_note]
-    : l.check === "ok" ? ["good", "Listing read: nothing about damage or locks"]
-    : ["", "Check the photos and that it powers on / is complete"];
-  return {cat: "cheap", label: "Under $100 · " + esc(l.type), l, risk, sub: `${esc(l.item)} · ${esc(l.group)}`,
-    price: l.price, priceLabel: "Price", pay: l.max_pay, payLabel: "Pay up to",
-    details: facts([["Sells for", `${money(l.market)} <span class="tip">(${pct(l.pct_of_market)} of it asked)</span>`],
-                    ["Priced from", `${l.n} listed · median ${money(l.ask_median)}`],
-                    ["Fees + shipping", "~" + money(l.fees)],
-                    l.condition ? ["Condition", esc(l.condition)] : null,
-                    l.seller ? ["Seller", sellerLine(l)] : null])};
-}
 function wantedDeal(l){
   return {cat: "wanted", label: "Wanted" + (l.who ? " · for " + esc(l.who) : ""), l,
     risk: l.must ? ["warn", "Check it has: " + l.must] : ["", "Matches the request: check the size, condition and photos"],
@@ -896,7 +883,7 @@ function wantedDeal(l){
 }
 function allDeals(){
   return [...(data.wanted || []).map(wantedDeal), ...(data.leads || []).map(watchDeal), ...(data.cards || []).map(cardDeal), ...(data.luxe || []).map(luxeDeal),
-          ...(data.metals || []).map(metalDeal), ...(data.cheap || []).map(cheapDeal)];
+          ...(data.metals || []).map(metalDeal)];
 }
 function dealCard(d, i = 0){
   const l = d.l, n = notes[l.id] || {}, s = n.status || "new", url = safeUrl(l.url), img = safeUrl(l.image);
@@ -926,8 +913,10 @@ function safety(d){
   else sure = Math.min(20, (l.n || 0) / 2);                                   // collectibles: how many of that item + grade are listed
   return Math.round(check + cushion + Math.max(0, sure));
 }
-const CATS = [["", "All"], ["cheap", "Under $100"], ["watch", "Watches"], ["luxe", "Luxury"], ["card", "Collectibles"], ["wanted", "Wanted"], ["metal", "Metals"]];
-let dealCat = localStorage.getItem("wl.dealCat") || "", showFlagged = false, animateFeed = true;
+const CATS = [["", "All"], ["under100", "Under $100"], ["watch", "Watches"], ["luxe", "Luxury"], ["card", "Collectibles"], ["wanted", "Wanted"], ["metal", "Metals"]];
+// "Under $100" isn't a category: it's every category's deals you can buy for $100 or less
+const inCat = (d, c) => !c || (c === "under100" ? d.cat !== "wanted" && (d.price ?? Infinity) <= 100 : d.cat === c);
+let dealCat = CATS.some(([c]) => c === localStorage.getItem("wl.dealCat")) ? localStorage.getItem("wl.dealCat") : "", showFlagged = false, animateFeed = true;
 function renderDeals(){
   const q = $("qSearch").value.trim().toLowerCase(), st = $("qStatus").value, sort = $("qSort").value;
   let hidden = 0;
@@ -938,11 +927,11 @@ function renderDeals(){
     if (q) { const hay = [d.l.title, d.sub, d.label, (notes[d.l.id] || {}).note].join(" ").toLowerCase(); if (!q.split(/\s+/).every(w => hay.includes(w))) return false; }
     return true;
   });
-  const count = c => base.filter(d => !c || d.cat === c).length;
+  const count = c => base.filter(d => inCat(d, c)).length;
   $("cats").innerHTML = CATS.map(([c, name]) => `<button type="button" data-cat="${c}" aria-pressed="${c === dealCat}">${name} <span>${count(c)}</span></button>`).join("");
   const key = {profit: d => -d.l.profit, new: d => -d.l.found, price: d => d.price,
                safe: d => -safety(d)}[sort];
-  const list = base.filter(d => !dealCat || d.cat === dealCat).sort((a, b) => !!a.l.suspicious - !!b.l.suspicious || key(a) - key(b));
+  const list = base.filter(d => inCat(d, dealCat)).sort((a, b) => !!a.l.suspicious - !!b.l.suspicious || key(a) - key(b));
   const hn = $("hiddenNote");
   hn.classList.toggle("hidden", !hidden && !showFlagged);
   hn.innerHTML = showFlagged ? `Showing listings that look too cheap to be real or are the wrong item. <button type="button" data-flag="0">Hide them</button>`
@@ -1026,7 +1015,7 @@ function netAfter(sale){
     if (hi == null || base <= hi) break;
     lo = hi;
   }
-  return sale - fee - (st.per_order_fee || 0) - (st.resale_shipping || 0);
+  return sale - fee - (st.per_order_fee || 0) - (sale < (st.small_ship_below ?? 0) ? st.small_ship : (st.resale_shipping || 0));
 }
 function japanLanded(jpy){
   const j = data.japan; if (!j || !jpy) return null;

@@ -16,6 +16,11 @@ import sources
 
 DAY = 86400
 
+
+def floor(price, normal, s):
+    """Deals you can buy for under small_deal_max ($100) need only small_deal_profit ($25)."""
+    return min(normal, s.get("small_deal_profit", 25)) if price <= s.get("small_deal_max", 100) else normal
+
 DEFAULTS = {
     "enabled": True,
     "min_profit": 40,
@@ -58,6 +63,13 @@ DEFAULTS = {
         ["Brilliant Stars booster box", "brilliant stars booster box sealed", ["brilliant stars", "booster box"], "sealed"],
         ["Crown Zenith ETB", "crown zenith elite trainer box sealed", ["crown zenith", "elite trainer|etb"], "sealed"],
         ["Hidden Fates ETB", "hidden fates elite trainer box sealed", ["hidden fates", "elite trainer|etb"], "sealed"],
+        # under $100 to buy: sealed product that resells over what it costs
+        ["Paldean Fates ETB", "paldean fates elite trainer box sealed", ["paldean fates", "elite trainer|etb"], "sealed"],
+        ["151 booster bundle", "pokemon 151 booster bundle sealed", ["151", "booster bundle"], "sealed"],
+        ["Crown Zenith booster bundle", "crown zenith booster bundle sealed", ["crown zenith", "booster bundle"], "sealed"],
+        ["Shrouded Fable ETB", "shrouded fable elite trainer box sealed", ["shrouded fable", "elite trainer|etb"], "sealed"],
+        ["Celebrations ETB", "pokemon celebrations elite trainer box sealed", ["celebrations", "elite trainer|etb"], "sealed"],
+        ["Hidden Fates tin", "hidden fates tin sealed", ["hidden fates", "tins?"], "sealed"],
         # grails: vintage and gold stars, four and five figures graded
         ["Lugia 1st Edition 9/111 (Neo Genesis)", "lugia 1st edition neo genesis 9/111 psa", ["lugia", "9/111", "1st"], "slab"],
         ["Shining Charizard 107/105 (Neo Destiny)", "shining charizard 107/105 psa", ["shining charizard", "107"], "slab"],
@@ -144,7 +156,8 @@ def evaluate(it, item, group, mk, s, c):
     fee = sale * (1 + s["resale_tax_rate"]) * c["fee_rate"] + 0.40
     net = sale - fee - ship
     profit = net - it["price"] * (1 + s["buy_tax_rate"])
-    if profit < c["min_profit"] or it["price"] > c["max_price"]:
+    bar = floor(it["price"], c["min_profit"], s)
+    if profit < bar or it["price"] > c["max_price"]:
         return None
     return {
         "id": it["id"], "kind": "card", "type": item[3], "item": item[0], "group": group, "title": it["title"],
@@ -152,7 +165,7 @@ def evaluate(it, item, group, mk, s, c):
         "seller_score": it.get("seller_score"), "condition": it.get("condition", ""), "posted": it.get("posted"),
         "market": round(sale), "ask_median": round(g["median"]), "n": g["n"], "fees": round(fee + ship),
         "profit": round(profit), "pct_of_market": round(it["price"] / sale, 3),
-        "max_pay": round(max(0, (net - c["min_profit"]) / (1 + s["buy_tax_rate"]))),
+        "max_pay": round(max(0, (net - bar) / (1 + s["buy_tax_rate"]))),
         "suspicious": it["price"] < sale * c["suspicious_below"],
     }
 

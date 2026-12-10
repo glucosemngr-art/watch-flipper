@@ -81,6 +81,11 @@ FINE_COIN_RX = re.compile(r"\b(?:eagle|maple ?leaf|krugerrand|buffalo|philharmon
                           r"libertad|bullion)\b", re.I)
 
 
+
+def floor(price, normal, s):
+    """Deals you can buy for under small_deal_max ($100) need only small_deal_profit ($25)."""
+    return min(normal, s.get("small_deal_profit", 25)) if price <= s.get("small_deal_max", 100) else normal
+
 def _grams(num, unit, bullion):
     u = unit.lower().replace(" ", "").replace(".", "")
     if u.startswith("kg") or u.startswith("kilo"):
@@ -158,7 +163,8 @@ def evaluate(it, p, spot, s, m):
     you_get = melt * payout
     cost = it["price"] * (1 + s["buy_tax_rate"])
     profit = you_get - cost - m["sell_cost"]
-    if profit < max(m["min_profit"], cost * m["min_margin"]) or it["price"] > m["max_price"]:
+    bar = floor(it["price"], max(m["min_profit"], cost * m["min_margin"]), s)
+    if profit < bar or it["price"] > m["max_price"]:
         return None
     return {
         "id": it["id"], "kind": "metal", "title": it["title"], "url": it["url"], "image": it.get("image", ""),
@@ -166,7 +172,7 @@ def evaluate(it, p, spot, s, m):
         "condition": it.get("condition", ""), "posted": it.get("posted"),
         **p, "melt": round(melt), "you_get": round(you_get), "profit": round(profit),
         "pct_of_melt": round(it["price"] / melt, 3) if melt else None,
-        "max_pay": round(max(0, (you_get - m["sell_cost"] - m["min_profit"]) / (1 + s["buy_tax_rate"]))),
+        "max_pay": round(max(0, (you_get - m["sell_cost"] - floor(it["price"], m["min_profit"], s)) / (1 + s["buy_tax_rate"]))),
         "suspicious": it["price"] < melt * m["suspicious_below"],
     }
 

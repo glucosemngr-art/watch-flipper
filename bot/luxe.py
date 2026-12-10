@@ -16,6 +16,11 @@ import sources
 
 DAY = 86400
 
+
+def floor(price, normal, s):
+    """Deals you can buy for under small_deal_max ($100) need only small_deal_profit ($25)."""
+    return min(normal, s.get("small_deal_profit", 25)) if price <= s.get("small_deal_max", 100) else normal
+
 DEFAULTS = {
     "enabled": True,
     "min_profit": 150,
@@ -55,6 +60,11 @@ DEFAULTS = {
         ["Tiffany T Wire Bracelet 18k", "tiffany t wire bracelet 18k", ["tiffany", "\\bt\\b", "wire", "bracelet"], "jewelry", 1000],
         ["Bulgari Serpenti Viper Bracelet", "bulgari serpenti viper bracelet", ["bulgari|bvlgari", "serpenti", "viper"], "jewelry", 2000],
         ["David Yurman Cable Bracelet", "david yurman cable bracelet", ["david yurman", "cable", "bracelet"], "jewelry", 150],
+        # under $100 to buy: sterling Tiffany and Coach that resell for more
+        ["Tiffany Return to Tiffany Heart Tag Necklace", "return to tiffany heart tag necklace sterling", ["tiffany", "return to tiffany|heart tag", "necklace|pendant"], "jewelry", 60],
+        ["Tiffany Elsa Peretti Open Heart (silver)", "tiffany elsa peretti open heart sterling", ["tiffany", "open heart"], "jewelry", 50],
+        ["Coach Tabby Shoulder Bag", "coach tabby shoulder bag", ["coach", "tabby"], "bag", 80],
+        ["Coach Willis Bag (vintage)", "coach willis bag vintage", ["coach", "willis"], "bag", 40],
     ],
 }
 
@@ -109,7 +119,8 @@ def evaluate(it, item, group, mk, s, c):
     cost = fee(sale * (1 + s["resale_tax_rate"]), c["fee_tiers"]) + c["ship"][item[3]]
     net = sale - cost
     profit = net - it["price"] * (1 + s["buy_tax_rate"])
-    if profit < max(c["min_profit"], it["price"] * c["min_margin"]):
+    bar = floor(it["price"], max(c["min_profit"], it["price"] * c["min_margin"]), s)
+    if profit < bar:
         return None
     return {
         "id": it["id"], "kind": "luxe", "type": item[3], "item": item[0], "group": group, "title": it["title"],
@@ -117,7 +128,7 @@ def evaluate(it, item, group, mk, s, c):
         "seller_score": it.get("seller_score"), "condition": it.get("condition", ""), "posted": it.get("posted"),
         "market": round(sale), "ask_median": round(g["median"]), "n": g["n"], "fees": round(cost),
         "profit": round(profit), "pct_of_market": round(it["price"] / sale, 3),
-        "max_pay": round(max(0, (net - c["min_profit"]) / (1 + s["buy_tax_rate"]))),
+        "max_pay": round(max(0, (net - floor(it["price"], c["min_profit"], s)) / (1 + s["buy_tax_rate"]))),
         "suspicious": it["price"] < sale * c["suspicious_below"],
     }
 
