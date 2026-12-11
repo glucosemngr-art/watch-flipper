@@ -17,7 +17,7 @@
 <script>addEventListener("error", e => { const u = document.getElementById("unlock"), a = document.getElementById("app");
   if (u && a && u.classList.contains("hidden") && a.classList.contains("hidden")) { u.classList.remove("hidden");
     const m = document.getElementById("unlockErr") || u; m.insertAdjacentText("beforeend", " Something broke loading the app: " + (e.message || "error") + ". Reload, or tell Claude."); } });</script>
-<meta name="build" content="202612101300">
+<meta name="build" content="202612111000">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -409,6 +409,7 @@ section:not(.hidden){animation:fade .35s ease-out}
 
   <section id="lookupTab" class="hidden">
     <form id="lkForm" class="lk-form">
+      <div class="cats lk-kind" id="lkKind" style="margin:0"><button type="button" data-kind="watch" aria-pressed="true">Watch</button><button type="button" data-kind="coin" aria-pressed="false">Coin</button></div>
       <div class="lk-photo">
         <input type="file" id="lkFile" accept="image/*" multiple aria-label="Add photos">
         <span id="lkPhotoText">＋ Add photos (up to 4)</span>
@@ -846,6 +847,22 @@ function metalDeal(l){
                       l.seller ? ["Seller", sellerLine(l)] : null])}
       <div class="tip">Weigh and test it when it arrives; eBay's Money Back Guarantee covers "not as described".</div>`};
 }
+function coinDeal(l){
+  const grader = String(l.group).split(" ")[0];
+  const certUrl = l.cert ? (grader === "PCGS" ? `https://www.pcgs.com/cert/${encodeURIComponent(l.cert)}`
+    : grader === "NGC" ? `https://www.ngccoin.com/certlookup/${encodeURIComponent(l.cert)}/` : "") : "";
+  const risk = l.suspicious ? ["bad", "Too cheap: fake slabs are common at this price"]
+    : l.check === "warn" ? ["warn", l.check_note]
+    : l.cert ? ["good", `Cert ${l.cert}: check it on ${grader} and that the photos match`]
+    : ["", `Ask for the ${grader} cert number and look it up before buying`];
+  return {cat: "card", label: "Coin · " + esc(grader), l, risk, sub: `${esc(l.item)} · ${esc(l.group)}`,
+    price: l.price, priceLabel: "Price", pay: l.max_pay, payLabel: "Pay up to",
+    details: `${facts([["Sells for", `${money(l.market)} <span class="tip">(${pct(l.pct_of_market)} of it asked)</span>`],
+                      ["Priced from", `${l.n} listed in ${esc(l.group)} · median ${money(l.ask_median)}`],
+                      ["Fees + insured shipping", "~" + money(l.fees)],
+                      l.seller ? ["Seller", sellerLine(l)] : null])}
+      ${certUrl ? `<a class="btn" href="${certUrl}" target="_blank" rel="noopener noreferrer">Look up cert ${esc(l.cert)} ↗</a>` : ""}`};
+}
 function cardDeal(l){
   const group = l.type === "slab" ? l.group : l.group === "sealed" ? "Sealed" : "Sealed · " + l.group;
   const certUrl = l.cert && String(l.group).startsWith("PSA") ? `https://www.psacard.com/cert/${encodeURIComponent(l.cert)}` : "";
@@ -882,7 +899,7 @@ function wantedDeal(l){
                     l.condition ? ["Condition", esc(l.condition)] : null, l.seller ? ["Seller", sellerLine(l)] : null])};
 }
 function allDeals(){
-  return [...(data.wanted || []).map(wantedDeal), ...(data.leads || []).map(watchDeal), ...(data.cards || []).map(cardDeal), ...(data.luxe || []).map(luxeDeal),
+  return [...(data.wanted || []).map(wantedDeal), ...(data.leads || []).map(watchDeal), ...(data.cards || []).map(cardDeal), ...(data.coins || []).map(coinDeal), ...(data.luxe || []).map(luxeDeal),
           ...(data.metals || []).map(metalDeal)];
 }
 function dealCard(d, i = 0){
@@ -953,6 +970,14 @@ function payUpTo(sale, feeRate, ship, extra, minProfit){
   const net = sale - (sale * (1 + (st.resale_tax_rate || 0)) * feeRate + 0.40) - ship - extra - minProfit;
   return Math.max(0, net / (1 + (st.buy_tax_rate || 0)));
 }
+function coinPay(sale, oi){
+  const st = data.settings || {}, base = sale * (1 + (st.resale_tax_rate || 0));
+  let fee = 0.40, lo = 0;
+  for (const [hi, rate] of (oi.fee_tiers || [[null, 0.1325]])) { const top = hi == null ? base : Math.min(base, hi); if (top > lo) fee += (top - lo) * rate; if (hi == null || base <= hi) break; lo = hi; }
+  const ship = ((oi.ship || []).find(([hi]) => hi == null || sale <= hi) || [0, 10])[1];
+  const bar = sale <= (st.small_deal_max || 100) ? Math.min(oi.min_profit || 30, st.small_deal_profit || 15) : (oi.min_profit || 30);
+  return Math.max(0, (sale - fee - ship - bar) / (1 + (st.buy_tax_rate || 0)));
+}
 function marketSections(){
   const ci = data.card_info || {}, sp = data.spot || {}, out = [];
   const order = {hot: 0, steady: 1, learning: 2, slow: 3};
@@ -971,6 +996,13 @@ function marketSections(){
     return {name: r.item, left: `<div class="s">${label(main)}${others.length ? " · also " + others.map(x => `${label(x)} ${money(x.market)}`).join(" · ") : ""}</div>`,
       sale: main.market, pay: payUpTo(main.market, ci.fee_rate, r.type === "sealed" ? ci.ship_sealed : ci.ship_slab, 0, ci.min_profit)};
   }).filter(Boolean)});
+  const oi = data.coin_info || {};
+  if ((oi.items || []).length) out.push({cat: "card", title: "Coins", note: "PCGS / NGC graded, by grade", rows: oi.items.map(r => {
+    const main = r.groups[0], others = r.groups.slice(1);
+    const pay = coinPay(main.market, oi);
+    return {name: r.item, left: `<div class="s">${esc(main.group)}${others.length ? " · also " + others.map(x => `${esc(x.group)} ${money(x.market)}`).join(" · ") : ""}</div>`,
+      sale: main.market, pay};
+  })});
   const li = data.luxe_info || {};
   for (const [type, title] of [["bag", "Handbags"], ["jewelry", "Fine jewelry"]]) {
     const rows = (li.items || []).filter(r => r.type === type);
@@ -1170,7 +1202,19 @@ document.addEventListener("visibilitychange", () => {
 let timer = null;
 /* ---------- lookup: photo / keywords -> identify -> eBay leads (runs on GitHub, ~1 min) ---------- */
 let lkImages = [];  // data URLs: 4 for one watch, 10 for a lot (one photo per watch)
-const lkMax = () => $("lkLot").checked ? 10 : 4;
+let lkKind = localStorage.getItem("wl.lkKind") === "coin" ? "coin" : "watch";
+const lkMax = () => lkKind === "watch" && $("lkLot").checked ? 10 : 4;
+function setKind(k){
+  lkKind = k; localStorage.setItem("wl.lkKind", k);
+  $("lkKind").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.kind === k));
+  $("lkKeywords").placeholder = k === "coin" ? "Year, type, grade (optional): 1881-s morgan pcgs ms65" : "Model or ref (optional): seiko spb143";
+  $("lkLot").closest("label").classList.toggle("hidden", k === "coin");
+  if (k === "coin") $("lkLot").checked = false;
+  if (lkImages.length > lkMax()) lkImages = lkImages.slice(0, lkMax());
+  $("lkGo").textContent = k === "coin" ? "Identify & price coin" : $("lkLot").checked ? "Price each watch" : "Identify & find leads";
+  drawThumbs();
+}
+$("lkKind").addEventListener("click", e => { const b = e.target.closest("[data-kind]"); if (b) setKind(b.dataset.kind); });
 async function shrinkImage(file, max = 800){
   // createImageBitmap reads more phone formats and respects the photo's rotation; fall back to <img>
   let src, w, h;
@@ -1209,10 +1253,11 @@ $("lkFile").addEventListener("change", async () => {
   }
   $("lkStatus").textContent = files.length > room && room > 0 ? `Only the first ${room} added (max ${lkMax()}).` : "";
 });
+setKind(lkKind);
 const lkSleep = ms => new Promise(r => setTimeout(r, ms));
 $("lkForm").addEventListener("submit", async ev => {
   ev.preventDefault();
-  const keywords = $("lkKeywords").value.trim(), lot = $("lkLot").checked;
+  const keywords = $("lkKeywords").value.trim(), lot = lkKind === "watch" && $("lkLot").checked;
   if (lot && !lkImages.length) { $("lkStatus").textContent = "Add one photo of each watch in the lot."; return; }
   if (!lkImages.length && !keywords) { $("lkStatus").textContent = "Add a photo, some keywords, or both."; return; }
   if (!creds.token) { showUnlock("Lookup runs on GitHub, so this device needs your GitHub token once. Paste it below (Contents: read and write)."); return; }
@@ -1221,7 +1266,7 @@ $("lkForm").addEventListener("submit", async ev => {
   try {
     status.textContent = "Uploading…";
     await gh(`lookup/req-${id}.json`, {method: "PUT", body: {message: `lookup request ${id}`, branch: BRANCH,
-      content: utf8b64(JSON.stringify({keywords, mode: lot ? "lot" : "", images: lkImages.map(d => d.split(",")[1]), t: Math.floor(Date.now() / 1000)}))}});
+      content: utf8b64(JSON.stringify({keywords, kind: lkKind, mode: lot ? "lot" : "", images: lkImages.map(d => d.split(",")[1]), t: Math.floor(Date.now() / 1000)}))}});
     const r = await fetch(`${API}/repos/${creds.repo}/dispatches`, {method: "POST",
       headers: {"Authorization": `Bearer ${creds.token}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json"},
       body: JSON.stringify({event_type: "lookup", client_payload: {id}})});
@@ -1333,11 +1378,14 @@ function renderLookup(r, imgs){
     <div>${r.market ? `<span class="k">Sells for</span> <b>${money(r.market.sale)}</b> <span style="color:var(--muted);font-size:12px">(${esc(r.market.basis)}, ${r.market.n} prices)</span>`
                    : `<span style="color:var(--warn)">Not enough listings to price this one yet.</span>`}</div>
   </div>`);
-  if (id.name) out.push(realBlock(r, (imgs || [])[0]));
+  if (r.kind === "coin" && (r.grades || []).length) out.push(`<div class="lk-id"><span class="lk-cap">Sells for, by grade</span>${r.grades.map(g =>
+    `<div><span class="k">${esc(g.group)}</span> <b>${money(g.market)}</b> <span style="color:var(--muted);font-size:12px">${g.n} listed</span></div>`).join("")}
+    <div style="font-size:12px;color:var(--muted)">Only PCGS / NGC / ANACS / CACG graded coins are priced. Always check the cert number on the grader's site.</div></div>`);
+  if (id.name && r.kind !== "coin") out.push(realBlock(r, (imgs || [])[0]));
   const ls = r.listings || [];
   const deals = ls.filter(x => x.deal).length;
   out.push(`<div class="lk-cap">${
-    ls.length ? `${deals} lead${deals === 1 ? "" : "s"} with ${money((data && data.settings || {}).min_profit || 100)}+ profit · ${ls.length} Buy It Now listings for “${esc(r.query)}”` : `No Buy It Now listings found for “${esc(r.query || "")}”`}</div>`);
+    ls.length ? `${deals} lead${deals === 1 ? "" : "s"} with ${money(r.kind === "coin" ? r.min_profit : (data && data.settings || {}).min_profit || 100)}+ profit${r.grade ? " in " + esc(r.grade) : ""} · ${ls.length} Buy It Now listings for “${esc(r.query)}”` : `No Buy It Now listings found for “${esc(r.query || "")}”`}</div>`);
   for (const x of ls) out.push(`<a class="lk-row ${x.deal ? "" : "no"}" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">
     <img src="${esc(x.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">
     <div><div class="t">${esc(x.title)}</div><div class="m">${esc(x.condition)}${x.max_buy != null ? ` · max pay ${money(x.max_buy)}` : ""}${x.too_cheap ? " · suspiciously cheap" : ""}${x.ships_from ? ` · ships from ${esc(x.ships_from)}, import fees counted` : ""}</div></div>

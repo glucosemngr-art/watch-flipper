@@ -142,9 +142,9 @@ def _parse_summaries(d, keep_parts=False):
     return out
 
 
-def ebay_search_by_image(token, image_b64, limit=50):
+def ebay_search_by_image(token, image_b64, limit=50, category=EBAY_WATCH_CATEGORY):
     """eBay's visual search: listings that look like the photo (any price, Buy It Now or auction)."""
-    q = urllib.parse.urlencode({"category_ids": EBAY_WATCH_CATEGORY, "limit": str(limit),
+    q = urllib.parse.urlencode({"category_ids": category, "limit": str(limit),
                                 "filter": "priceCurrency:USD,itemLocationCountry:US"})
     d = _request(f"https://api.ebay.com/buy/browse/v1/item_summary/search_by_image?{q}",
                  {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US", "Content-Type": "application/json"},
@@ -168,9 +168,9 @@ def ebay_search(token, model, limit=50, international=True):
     return _parse_summaries(d)
 
 
-def ebay_search_any(token, query, min_price, max_price, limit=200):
-    """Newest Buy It Now listings in any category, sold from the US (gold & silver scrap, jewelry, coins)."""
-    q = urllib.parse.urlencode({
+def ebay_search_any(token, query, min_price, max_price, limit=200, category=None):
+    """Newest Buy It Now listings in any category (or one), sold from the US (gold & silver scrap, jewelry, coins)."""
+    q = urllib.parse.urlencode({**({"category_ids": category} if category else {}),
         "q": query,
         "filter": f"buyingOptions:{{FIXED_PRICE}},price:[{int(min_price)}..{int(max_price)}],priceCurrency:USD,"
                   "itemLocationCountry:US",

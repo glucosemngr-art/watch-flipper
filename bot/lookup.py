@@ -17,6 +17,7 @@ import urllib.request
 
 import yaml
 
+import coins
 import scan
 import sources
 from vault import Vault
@@ -100,7 +101,27 @@ def price_listings(listings, sale, s):
     return out
 
 
+def run_coin(req, s, tok):
+    """Lookup tab, coin mode: photo and/or 'year type grade' -> what it is, each grade's price, listings that pay."""
+    keywords = re.sub(r"\s+", " ", (req.get("keywords") or "")).strip()[:120]
+    images = [i for i in (req.get("images") or []) if i][:4]
+    similar, seen = [], set()
+    for img in images:
+        base64.b64decode(img, validate=True)
+        for x in sources.ebay_search_by_image(tok, img, 40, category=coins.EBAY_COIN_CATEGORY):
+            if x["id"] not in seen:
+                seen.add(x["id"])
+                similar.append(x)
+    result = coins.lookup(tok, keywords, [x["title"] for x in similar], s)
+    result.update({"keywords": keywords, "photos": len(images),
+                   "similar": [{"title": x["title"][:120], "price": round(x["price"]), "url": x["url"], "image": x["image"]}
+                               for x in similar[:8]]})
+    return result
+
+
 def run(req, data_dir, cfg, s, tok):
+    if req.get("kind") == "coin":
+        return run_coin(req, s, tok)
     models = cfg["models"]
     exclude = cfg.get("exclude", [])
     keywords = re.sub(r"\s+", " ", (req.get("keywords") or "")).strip()[:120]

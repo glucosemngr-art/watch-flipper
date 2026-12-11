@@ -1,0 +1,345 @@
+"""Coins: PCGS / NGC graded US coins listed under what the same coin in the same grade goes for ($20 - $80,000).
+
+A list of liquid coins, each one date + mint mark (settings.coins.items), is searched in turn, the longest-waiting
+first. One eBay search per coin gives both the market and the deals: listings are grouped by grader + grade
+(PCGS MS65, NGC PF70 Ultra Cameo, PCGS MS64 DMPL...), the market of a group is the median asking price x ask_to_sale,
+capped at the 3rd-cheapest ask (you can't sell above the competition), and a listing is a deal when
+
+  profit = market - eBay's coin fee - insured shipping - price - sales tax  >=  min_profit
+
+Raw coins, "details" / Genuine / cleaned grades, replicas, lots, rolls and sets are skipped. Anything far below the
+market is shown but never alerted (fake slabs are common), and the best new finds get their full listing read.
+Also used by the Lookup tab (lookup.py) to price any coin you type or photograph.
+"""
+import collections
+import re
+
+import sources
+
+DAY = 86400
+EBAY_COIN_CATEGORY = "11116"  # Coins & Paper Money
+
+DEFAULTS = {
+    "enabled": True,
+    "min_profit": 30,
+    "min_price": 20,
+    "max_price": 80000,
+    "ask_to_sale": 0.85,
+    "fee_tiers": [[7500, 0.1325], [None, 0.0235]],  # eBay coins & paper money: 13.25% up to $7,500, 2.35% above
+    "ship": [[300, 6], [2000, 15], [None, 40]],     # bubble mailer / insured box / registered + insurance
+    "min_samples": 4,
+    "suspicious_below": 0.40,  # under 40% of market: fake slab or typo. Shown, never alerted
+    "searches_per_scan": 3,
+    "checks_per_scan": 2,
+    "max_alerts": 3,
+    "keep_days": 7,
+    # [name, eBay search, words that must all be in the title (regex, "a|b" = either)]
+    "items": [
+        # Morgan dollars
+        ["1881-S Morgan Dollar", "1881-s morgan dollar pcgs ngc", [r"1881[\s-]*s", "morgan"]],
+        ["1921 Morgan Dollar", "1921 morgan dollar pcgs ngc", [r"1921(?![\s-]*[ds]\b)", "morgan"]],
+        ["1885-O Morgan Dollar", "1885-o morgan dollar pcgs ngc", [r"1885[\s-]*o", "morgan"]],
+        ["1904-O Morgan Dollar", "1904-o morgan dollar pcgs ngc", [r"1904[\s-]*o", "morgan"]],
+        ["1882-CC Morgan Dollar", "1882-cc morgan dollar pcgs ngc", [r"1882[\s-]*cc", "morgan"]],
+        ["1884-CC Morgan Dollar", "1884-cc morgan dollar pcgs ngc", [r"1884[\s-]*cc", "morgan"]],
+        ["1878 8TF Morgan Dollar", "1878 8tf morgan dollar pcgs ngc", [r"1878", r"8\s*tf|8\s*tail", "morgan"]],
+        ["1893-S Morgan Dollar", "1893-s morgan dollar pcgs ngc", [r"1893[\s-]*s", "morgan"]],
+        ["1889-CC Morgan Dollar", "1889-cc morgan dollar pcgs ngc", [r"1889[\s-]*cc", "morgan"]],
+        ["1895 Morgan Dollar (proof)", "1895 morgan dollar proof pcgs ngc", [r"1895(?![\s-]*[os]\b)", "morgan"]],
+        # Peace dollars
+        ["1922 Peace Dollar", "1922 peace dollar pcgs ngc", [r"1922(?![\s-]*[ds]\b)", "peace"]],
+        ["1923 Peace Dollar", "1923 peace dollar pcgs ngc", [r"1923(?![\s-]*[ds]\b)", "peace"]],
+        ["1921 Peace Dollar (high relief)", "1921 peace dollar pcgs ngc", [r"1921(?![\s-]*[ds]\b)", "peace"]],
+        ["1928 Peace Dollar", "1928 peace dollar pcgs ngc", [r"1928(?![\s-]*[ds]\b)", "peace"]],
+        # halves, quarters, dimes, nickels, cents
+        ["1943 Walking Liberty Half", "1943 walking liberty half pcgs ngc", [r"1943(?![\s-]*[ds]\b)", "walking liberty"]],
+        ["1916 Walking Liberty Half", "1916 walking liberty half pcgs ngc", [r"1916(?![\s-]*[ds]\b)", "walking liberty"]],
+        ["1963 Franklin Half", "1963 franklin half pcgs ngc", [r"1963(?![\s-]*[ds]\b)", "franklin"]],
+        ["1964 Kennedy Half", "1964 kennedy half pcgs ngc", [r"1964(?![\s-]*[ds]\b)", "kennedy"]],
+        ["1932-D Washington Quarter", "1932-d washington quarter pcgs ngc", [r"1932[\s-]*d", "washington"]],
+        ["1945 Mercury Dime", "1945 mercury dime pcgs ngc", [r"1945(?![\s-]*[ds]\b)", "mercury"]],
+        ["1916-D Mercury Dime", "1916-d mercury dime pcgs ngc", [r"1916[\s-]*d", "mercury"]],
+        ["1937 Buffalo Nickel", "1937 buffalo nickel pcgs ngc", [r"1937(?![\s-]*[ds]\b)", "buffalo"]],
+        ["1937-D 3-Legged Buffalo Nickel", "1937-d 3 legged buffalo nickel pcgs ngc", [r"1937[\s-]*d", r"3[\s-]*leg", "buffalo"]],
+        ["1909 Indian Head Cent", "1909 indian head cent pcgs ngc", [r"1909(?![\s-]*s\b)", "indian"]],
+        ["1909-S VDB Lincoln Cent", "1909-s vdb lincoln cent pcgs ngc", [r"1909[\s-]*s", "vdb"]],
+        ["1955 Doubled Die Lincoln Cent", "1955 doubled die lincoln cent pcgs ngc", [r"1955", r"doubled\s*die|ddo|double\s*die"]],
+        ["1914-D Lincoln Cent", "1914-d lincoln cent pcgs ngc", [r"1914[\s-]*d", "lincoln|wheat"]],
+        # modern bullion graded
+        ["1986 American Silver Eagle", "1986 american silver eagle pcgs ngc", [r"1986", "silver eagle|\\base\\b"]],
+        ["1995-W American Silver Eagle (proof)", "1995-w silver eagle proof pcgs ngc", [r"1995[\s-]*w", "silver eagle|\\base\\b"]],
+        ["2021 Type 2 American Silver Eagle", "2021 silver eagle type 2 pcgs ngc", [r"2021", "silver eagle|\\base\\b", r"type\s*2|t-?2\b"]],
+        ["2024 American Silver Eagle", "2024 american silver eagle pcgs ngc", [r"2024", "silver eagle|\\base\\b"]],
+        ["1/10 oz American Gold Eagle", "1/10 oz american gold eagle pcgs ngc", [r"1/10", "gold eagle|\\bage\\b|\\$5"]],
+        ["1 oz American Gold Eagle", "1 oz american gold eagle pcgs ngc", [r"\b1\s*oz|\$50", "gold eagle|\\bage\\b"]],
+        # classic gold
+        ["$20 Saint-Gaudens Double Eagle", "saint gaudens $20 gold double eagle pcgs ngc", [r"saint|st\.?\s*gaudens", r"\$20|double\s*eagle|twenty"]],
+        ["$20 Liberty Double Eagle", "liberty $20 gold double eagle pcgs ngc", [r"liberty", r"\$20|double\s*eagle|twenty"]],
+        ["$10 Indian Head Eagle", "indian head $10 gold eagle pcgs ngc", [r"indian", r"\$10|ten\s*dollar"]],
+        ["$5 Indian Head Half Eagle", "indian head $5 gold half eagle pcgs ngc", [r"indian", r"\$5|half\s*eagle|five\s*dollar"]],
+        ["$2.5 Indian Head Quarter Eagle", "indian head $2.5 gold quarter eagle pcgs ngc", [r"indian", r"\$2\.?50?|quarter\s*eagle"]],
+        ["$5 Liberty Half Eagle", "liberty $5 gold half eagle pcgs ngc", [r"liberty", r"\$5|half\s*eagle|five\s*dollar"]],
+        ["1907 High Relief Saint-Gaudens", "1907 high relief saint gaudens pcgs ngc", [r"1907", r"high\s*relief"]],
+    ],
+}
+
+GRADE_RX = re.compile(r"\b(PCGS|NGC|ANACS|CACG|ICG)\b.{0,25}?\b(MS|PR|PF|SP|AU|XF|EF|VF|F|VG|G|AG)[\s-]?(\d{1,2})(\+?)(?!\d)", re.I)
+GRADE_FIRST_RX = re.compile(r"\b(MS|PR|PF|SP|AU|XF|EF|VF|VG|AG)[\s-]?(\d{1,2})(\+?)(?!\d).{0,25}?\b(PCGS|NGC|ANACS|CACG|ICG)\b", re.I)
+EXTRA_RX = [(re.compile(r"(?<![a-z])D\s*CAM(?![a-z])|deep\s*cameo", re.I), "DCAM"), (re.compile(r"ultra\s*cameo|\bUCAM\b", re.I), "UC"),
+            (re.compile(r"(?<![a-z])DMPL(?![a-z])|deep\s*mirror", re.I), "DMPL"), (re.compile(r"(?<!D)\bPL\b|proof[\s-]*like", re.I), "PL"),
+            (re.compile(r"(?<![a-z])FBL(?![a-z])|full\s*bell", re.I), "FBL"), (re.compile(r"(?<![a-z])FB(?![a-z])|full\s*bands", re.I), "FB"),
+            (re.compile(r"(?<![a-z])FS(?![a-z])|full\s*steps", re.I), "FS"), (re.compile(r"(?<![a-z])RD(?![a-z])|\bred\b(?!\s*book)", re.I), "RD"),
+            (re.compile(r"(?<![a-z])RB(?![a-z])|red[\s-]*brown", re.I), "RB"), (re.compile(r"\bCAC\b", re.I), "CAC"),
+            (re.compile(r"first\s*(?:day\s*of\s*issue|strike)|early\s*releases?", re.I), "FS-label")]
+# not one real graded coin
+JUNK_RX = re.compile(
+    r"replica|\bcopy\b|tribute|novelty|\btoken\b|\bmedal\b|colori[sz]ed|painted|gold[\s-]*plated|gilded|layered|clad\s*copy|"
+    r"(?:unc|au|xf|vf|bu|ms|proof|pf|pr)\s*details|details\s*grade|(?:pcgs|ngc)\s*genuine|cleaned|damaged|holed|\bbent\b|scratched|altered|corroded|environmental|polished|tooled|"
+    r"\blots?\b|\brolls?\b|\bset\b|\bx\s?[2-9]\b|\b[2-9]\s?x\b|you\s*pick|choose|random|mystery|\bbag\b|"
+    r"\braw\b|ungraded|not\s*graded|slab\s*only|empty\s*slab|holder\s*only|label\s*only|\bbox\s*only|coa\s*only|"
+    r"chinese|fantasy|restrike|reproduction|\bpattern\b", re.I)
+DESC_RX = re.compile(r"replica|\bcopy\b|not\s*authentic|counterfeit|fake|cleaned|damaged|details|cracked\s*(?:slab|holder)|"
+                     r"tamper|regrade|crack(?:ed)?\s*out", re.I)
+TYPES = ["morgan", "peace", "walking liberty", "franklin", "kennedy", "mercury", "barber", "seated liberty", "standing liberty",
+         "washington", "buffalo", "jefferson", "indian head", "lincoln", "wheat", "flying eagle", "silver eagle", "gold eagle",
+         "saint gaudens", "st gaudens", "double eagle", "half eagle", "quarter eagle", "trade dollar", "eisenhower", "ike",
+         "maple leaf", "krugerrand", "britannia", "panda", "libertad", "philharmonic", "buffalo gold", "commemorative"]
+YEAR_RX = re.compile(r"\b(1[789]\d\d|20[0-3]\d)(?:[\s-]*(cc|[pdsow]))?\b", re.I)
+
+
+def item_matches(title, words):
+    t = title.lower()
+    return all(re.search(r"(?<![a-z0-9])(?:" + w + r")(?![a-z0-9])", t) for w in words)
+
+
+def grade_of(title):
+    """'PCGS MS65', 'NGC PF70 UC', 'PCGS MS64 DMPL CAC'... or None (raw, problem coin, or unclear)."""
+    if JUNK_RX.search(title):
+        return None
+    found = GRADE_RX.findall(title) + [(g, k, n, plus) for k, n, plus, g in GRADE_FIRST_RX.findall(title)]
+    grades = {(g.upper(), ("PR" if k.upper() == "PF" else "XF" if k.upper() == "EF" else k.upper()) + n + plus)
+              for g, k, n, plus in found if 1 <= int(n) <= 70}
+    if len(grades) != 1:
+        return None  # not graded, or two grades named ("PCGS MS65 or NGC MS66")
+    grader, grade = grades.pop()
+    extras = []
+    for rx, tag in EXTRA_RX:
+        if tag in ("FS-label",):
+            continue  # first-strike labels are marketing: priced with the plain grade
+        if rx.search(title) and not (tag == "PL" and "DMPL" in extras) and not (tag == "FB" and "FBL" in extras):
+            extras.append(tag)
+    return " ".join([grader, grade] + extras)
+
+
+def tiered(amount, tiers):
+    total, lo = 0.0, 0.0
+    for hi, rate in tiers:
+        top = amount if hi is None else min(amount, hi)
+        if top > lo:
+            total += (top - lo) * rate
+        if hi is None or amount <= hi:
+            break
+        lo = hi
+    return total
+
+
+def ship_cost(sale, c):
+    return next(cost for hi, cost in c["ship"] if hi is None or sale <= hi)
+
+
+def floor(price, normal, s):
+    """Deals you can buy for under small_deal_max ($100) need only small_deal_profit ($15)."""
+    return min(normal, s.get("small_deal_profit", 15)) if price <= s.get("small_deal_max", 100) else normal
+
+
+def build_market(rows, c, min_samples=None):
+    """rows: [(listing, group)] -> {group: {n, median, low, floor3}} for groups with enough prices."""
+    by = collections.defaultdict(list)
+    for it, g in rows:
+        by[g].append(it["price"])
+    mk = {}
+    for g, v in by.items():
+        m = sources.median(v)
+        v = sorted(p for p in v if m * 0.4 <= p <= m * 2.5)  # the $5 "Morgan" that is a copy, the $9000 one in a lot
+        if len(v) >= (min_samples or c["min_samples"]):
+            mk[g] = {"n": len(v), "median": sources.median(v), "low": v[0], "floor3": v[min(2, len(v) - 1)]}
+    return mk
+
+
+def resale(g, c):
+    """What it should sell for: the median ask x ask_to_sale, never above the 3rd-cheapest competing ask."""
+    return min(g["median"] * c["ask_to_sale"], g.get("floor3") or 1e12)
+
+
+def evaluate(it, item_name, group, mk, s, c):
+    """A deal dict, or None."""
+    g = (mk or {}).get(group)
+    if not g or not (c["min_price"] <= it["price"] <= c["max_price"]):
+        return None
+    sale = resale(g, c)
+    fee = tiered(sale * (1 + s["resale_tax_rate"]), c["fee_tiers"]) + 0.40
+    cost = fee + ship_cost(sale, c)
+    net = sale - cost
+    profit = net - it["price"] * (1 + s["buy_tax_rate"])
+    bar = floor(it["price"], c["min_profit"], s)
+    if profit < bar:
+        return None
+    return {
+        "id": it["id"], "kind": "coin", "item": item_name, "group": group, "title": it["title"],
+        "url": it["url"], "image": it.get("image", ""), "price": round(it["price"], 2), "seller": it.get("seller", ""),
+        "seller_score": it.get("seller_score"), "condition": it.get("condition", ""), "posted": it.get("posted"),
+        "market": round(sale), "ask_median": round(g["median"]), "n": g["n"], "fees": round(cost),
+        "profit": round(profit), "pct_of_market": round(it["price"] / sale, 3),
+        "max_pay": round(max(0, (net - bar) / (1 + s["buy_tax_rate"]))),
+        "suspicious": it["price"] < sale * c["suspicious_below"],
+    }
+
+
+def judge(l, d):
+    """Cert number and grade in the item specifics, 'cleaned' / 'details' / 'copy' in the description."""
+    aspects = d.get("aspects") or {}
+    text = " ".join([d.get("condition_note") or "", (d.get("description") or "")[:4000]])
+    hit = DESC_RX.search(" " + text + " ")
+    cert = next((v for k, v in aspects.items() if re.search(r"cert", k, re.I)), "")
+    grade = " ".join(v for k, v in aspects.items() if re.search(r"^grade$", k, re.I))
+    want = l["group"].split()[1]
+    if grade and not re.search(re.escape(re.sub(r"^(MS|PR|PF|SP|AU|XF|VF|F|VG|G|AG)", "", want).rstrip("+")) + r"\b", grade):
+        l["check"], l["check_note"] = "warn", f"Item specifics say grade {grade[:30]}: check it"
+    elif hit:
+        l["check"], l["check_note"] = "warn", f"Listing mentions \"{hit.group(0).strip()}\": read it before buying"
+    else:
+        l["check"], l["check_note"] = "ok", ""
+    if cert:
+        l["cert"] = re.sub(r"[^0-9A-Za-z-]", "", str(cert))[:20]
+
+
+def search(tok, query, c):
+    return sources.ebay_search_any(tok, query, c["min_price"] * 0.4, c["max_price"] * 2.5, category=EBAY_COIN_CATEGORY)
+
+
+def identify(titles):
+    """Best guess at the coin from eBay titles (photo search): '1881-S Morgan', or None."""
+    low = [t.lower().replace("st.", "st").replace("saint-", "saint ") for t in titles]
+    types = collections.Counter(next((ty for ty in TYPES if ty in t), None) for t in low)
+    types.pop(None, None)
+    if not types:
+        return None, 0
+    ty, n = types.most_common(1)[0]
+    years = collections.Counter()
+    for t in low:
+        if ty in t:
+            m = YEAR_RX.search(t)
+            if m:
+                years[m.group(1) + ("-" + m.group(2).upper() if m.group(2) and m.group(2).lower() != "p" else "")] += 1
+    year = next((y for y, k in years.most_common(1) if k >= max(2, 0.3 * n)), "")
+    return (f"{year} {ty.title()}".strip(), n)
+
+
+def scan(state, s, now, tok, calls, today, errors, touched):
+    """One coins pass. Returns (leads for the dashboard, new leads to alert on, info for the dashboard)."""
+    c = {**DEFAULTS, **(s.get("coins") or {})}
+    items = {it[0]: it for it in c["items"]}
+    st = state.setdefault("coins", {})
+    leads, seen, markets = st.setdefault("leads", {}), st.setdefault("seen", {}), st.setdefault("markets", {})
+    new = []
+    if c["enabled"] and tok:
+        order = sorted(items, key=lambda name: (markets.get(name, {}).get("t", 0), list(items).index(name)))
+        for name in order[: c["searches_per_scan"]]:
+            item = items[name]
+            try:
+                found = search(tok, item[1], c)
+            except sources.SourceError as e:
+                errors.append(f"eBay coins ({name}): {e}")
+                calls[today] = calls.get(today, 0) + 1
+                continue
+            calls[today] = calls.get(today, 0) + 1
+            rows = []
+            for it in found:
+                if it.get("auction") or not item_matches(it["title"], item[2]):
+                    continue
+                g = grade_of(it["title"])
+                if g:
+                    rows.append((it, g))
+            mk = build_market(rows, c)
+            markets[name] = {"t": now, "groups": mk, "seen": len(rows)}
+            for it, g in rows:
+                if it["id"] in seen:
+                    continue
+                seen[it["id"]] = now
+                lead = evaluate(it, name, g, mk, s, c)
+                if lead:
+                    lead["found"] = now
+                    leads[lead["id"]] = lead
+                    new.append(lead)
+        sources.check_listings(tok, leads, c["checks_per_scan"], judge, errors, calls, today, "coin")
+
+    for lid, l in list(leads.items()):
+        if lid in touched:
+            continue
+        still = l["item"] in items and grade_of(l["title"]) == l["group"]
+        again = evaluate(l, l["item"], l["group"], markets.get(l["item"], {}).get("groups"), s, c) if still else None
+        if not again or l.get("check") == "gone" or now - l["found"] > c["keep_days"] * DAY:
+            del leads[lid]
+            continue
+        for k in ("market", "ask_median", "n", "fees", "profit", "pct_of_market", "max_pay", "suspicious"):
+            l[k] = again[k]
+    out, alerts = sources.wrap_up(leads, new, seen, now, c["max_alerts"])
+    rows = []
+    for name in items:
+        mk = markets.get(name)
+        if not mk or not mk["groups"]:
+            continue
+        groups = sorted(mk["groups"].items(), key=lambda kv: -kv[1]["n"])[:4]
+        rows.append({"item": name, "t": mk["t"], "groups": [{"group": g, "n": v["n"], "market": round(resale(v, c))} for g, v in groups]})
+    info = {"enabled": c["enabled"], "min_profit": c["min_profit"], "fee_tiers": c["fee_tiers"], "ship": c["ship"],
+            "items": rows, "tracked": len(items)}
+    return out, alerts, info
+
+
+def lookup(tok, keywords, image_titles, s):
+    """Lookup tab, coins: what the coin is, what each grade sells for, and the Buy It Now listings that pay."""
+    c = {**DEFAULTS, **(s.get("coins") or {})}
+    name, n = (keywords, 0) if keywords else identify(image_titles)
+    if not name:
+        return {"identified": {"name": None, "confidence": 0, "how": "couldn't tell the coin from the photo; add the year and type"},
+                "listings": [], "market": None, "query": ""}
+    how = "searching your keywords as typed" if keywords else f"{n} of {len(image_titles)} similar eBay listings are {name}"
+    want = grade_of(keywords) if keywords else None  # "1881-S morgan pcgs ms65" -> only that grade
+    plain = GRADE_FIRST_RX.sub(" ", GRADE_RX.sub(" ", keywords or name))
+    plain = re.sub(r"\b(?:ms|pr|pf|au|xf|vf)[\s-]?\d{1,2}\+?\b", " ", plain, flags=re.I)  # a grade typed without a grader
+    query = re.sub(r"\s+", " ", plain).strip() + ("" if re.search(r"pcgs|ngc", plain, re.I) else " pcgs ngc")
+    words = [w for w in re.findall(r"[a-z]{4,}", plain.lower()) if w not in ("pcgs", "graded", "coin", "dollar", "cent", "half")][:2]
+    yr = YEAR_RX.search(plain)
+    found = [x for x in search(tok, query, c) if not x.get("auction")]
+    rows = []
+    for it in found:
+        t = it["title"].lower()
+        if words and not all(w in t for w in words):
+            continue
+        if yr and yr.group(1) not in t:
+            continue
+        g = grade_of(it["title"])
+        if g:
+            rows.append((it, g))
+    mk = build_market(rows, c, min_samples=3)
+    grades = sorted(({"group": g, "n": v["n"], "market": round(resale(v, c))} for g, v in mk.items()),
+                    key=lambda r: -r["n"])
+    main = want if want in mk else (grades[0]["group"] if grades else None)
+    listings = []
+    for it, g in rows:
+        if want and g != want:
+            continue
+        lead = evaluate(it, name, g, mk, s, {**c, "min_profit": -1e9, "min_price": 0})  # price every listing
+        gm = mk.get(g)
+        listings.append({"title": it["title"][:140], "price": round(it["price"]), "url": it["url"], "image": it.get("image", ""),
+                         "condition": g, "profit": lead["profit"] if lead else None,
+                         "max_buy": lead["max_pay"] if lead else None,
+                         "deal": bool(lead) and lead["profit"] >= floor(it["price"], c["min_profit"], s) and not lead["suspicious"],
+                         "too_cheap": bool(lead and lead["suspicious"]), "ships_from": None,
+                         "no_market": not gm})
+    listings.sort(key=lambda x: (not x["deal"], -(x["profit"] if x["profit"] is not None else -1e9)))
+    market = ({"sale": round(resale(mk[main], c)), "basis": f"{main}: {int(c['ask_to_sale'] * 100)}% of the median ask, "
+               "capped at the 3rd-cheapest", "n": mk[main]["n"]} if main else None)
+    return {"kind": "coin", "identified": {"name": name, "confidence": 1.0 if keywords else round(n / max(1, len(image_titles)), 2), "how": how},
+            "query": query, "market": market, "grades": grades[:8], "grade": want, "listings": listings[:30],
+            "min_profit": c["min_profit"]}
