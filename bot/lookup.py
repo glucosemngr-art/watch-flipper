@@ -150,7 +150,9 @@ def run(req, data_dir, cfg, s, tok):
         else:
             r = (anylookup.lookup_card if kind == "card" else anylookup.lookup_luxe)(tok, name, how, alts, s)
         r["similar"] = _strip(similar)
-    r.update({"kind": kind, "keywords": keywords, "photos": len(images), "photo_text": ocr, "detected": detected})
+    titles = [x["title"] for x in (r.get("similar") or [])] + [x["title"] for x in r.get("listings") or []]
+    r.update({"kind": kind, "keywords": keywords, "photos": len(images), "photo_text": anylookup.photo_words(ocr, titles),
+              "detected": detected})
     name = (r.get("identified") or {}).get("name")
     if name:
         r.update(anylookup.item_facts(tok, r))

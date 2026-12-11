@@ -109,6 +109,16 @@ TYPES = ["morgan", "peace", "walking liberty", "franklin", "kennedy", "mercury",
          "washington", "buffalo", "jefferson", "indian head", "lincoln", "wheat", "flying eagle", "silver eagle", "gold eagle",
          "saint gaudens", "st gaudens", "double eagle", "half eagle", "quarter eagle", "trade dollar", "eisenhower", "ike",
          "maple leaf", "krugerrand", "britannia", "panda", "libertad", "philharmonic", "buffalo gold", "commemorative"]
+TYPE_WORDS = {w for t in TYPES for w in t.split()} | {"eagle", "liberty", "silver", "gold", "platinum", "privy", "proof",
+                                                    "bicentennial", "statehood", "kookaburra", "koala", "dime", "nickel", "quarter"}
+GRADER_PHRASES = [(re.compile(r"numismatic\s+guaranty", re.I), "NGC"), (re.compile(r"professional\s+coin\s+grading", re.I), "PCGS")]
+
+
+def type_words(text):
+    """Coin-type words in some text ('2009 EAGLE 69 NUMISMATIC...' -> ['eagle'])."""
+    return [w for w in dict.fromkeys(re.findall(r"[a-z]{4,}", (text or "").lower())) if w in TYPE_WORDS]
+
+
 YEAR_RX = re.compile(r"\b(1[789]\d\d|20[0-3]\d)(?:[\s-]*(cc|[pdsow]))?\b", re.I)
 
 
@@ -430,6 +440,12 @@ def lookup(tok, keywords, image_titles, s, ocr=""):
     alts, label = [], grade_of(ocr) if ocr else None  # a PCGS / NGC label in the photo gives the grade
     if keywords:
         name, how = keywords, "searching your keywords as typed"
+        # "1991 ms69" says only the year and grade: add what kind of coin it is from the photo, or from the look-alikes
+        if not type_words(keywords) and not [w for w in re.findall(r"[a-z]{4,}", keywords.lower()) if w not in FILLER]:
+            extra = type_words(ocr) or type_words(name_from_titles(image_titles)[0] or "")
+            if extra:
+                name = keywords = f"{keywords} {' '.join(extra[:3])}"
+                how = f"your words, plus “{' '.join(extra[:3])}” from {'your photo' if type_words(ocr) else 'look-alike listings'}"
     else:
         name, n, alts = name_from_titles(image_titles, boost=ocr.split())
         how = f"{n} of {len(image_titles)} look-alike listings on eBay share this name" if name else ""

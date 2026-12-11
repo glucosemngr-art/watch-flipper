@@ -95,6 +95,32 @@ def ocr_text(images):
 
 # ---------------------------------------------------------------- what is it
 
+PHOTO_VOCAB = {"liberty", "trust", "america", "united", "states", "dollar", "cent", "cents", "half", "quarter", "dime",
+               "fine", "silver", "gold", "proof", "privy", "first", "strike", "release", "releases", "early", "delivery",
+               "ngc", "pcgs", "anacs", "cacg", "cac", "psa", "bgs", "cgc", "beckett", "pokemon", "tiffany", "rolex", "omega",
+               "seiko", "casio", "automatic", "swiss", "made", "japan", "sterling", "925", "14k", "18k", "10k"}
+
+
+def photo_words(ocr, titles=()):
+    """The words from the photo worth showing: years, grades, known words, words that also appear in look-alike
+    listings. Drops the gibberish OCR reads off textures and holograms."""
+    import coins
+    low = (ocr or "").lower()
+    out = [g for rx, g in coins.GRADER_PHRASES if rx.search(low)]
+    seen_titles = set(re.findall(r"[a-z0-9]+", " ".join(titles).lower()))
+    for tok in (ocr or "").split():
+        l = tok.lower().strip(".,")
+        if l in ("numismatic", "guaranty", "corporation", "company", "professional", "coin", "grading", "service"):
+            continue
+        keep = (re.fullmatch(r"(1[6-9]\d\d|20[0-3]\d)(-?[a-z]{1,2})?", l) or re.fullmatch(r"(ms|pr|pf|sp|au|xf|vf)-?\d{1,2}", l)
+                or (l.isdigit() and 60 <= int(l) <= 70 and out)  # a grade number on a slab
+                or l in PHOTO_VOCAB or l in coins.TYPE_WORDS or (len(l) >= 4 and l in seen_titles)
+                or re.fullmatch(r"[a-z]{1,5}\d[a-z0-9.-]{2,}", l) and l in seen_titles)  # a model / card number also in listings
+        if keep and tok not in out:
+            out.append(tok)
+    return " ".join(out)
+
+
 def detect(text, titles):
     """Kind of item from your keywords + the photo's words (strong) and the look-alike listings' titles."""
     score = {k: 3 * len(p.findall(text or "")) for k, p in PATTERNS.items()}

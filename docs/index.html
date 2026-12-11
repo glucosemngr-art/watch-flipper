@@ -17,7 +17,7 @@
 <script>addEventListener("error", e => { const u = document.getElementById("unlock"), a = document.getElementById("app");
   if (u && a && u.classList.contains("hidden") && a.classList.contains("hidden")) { u.classList.remove("hidden");
     const m = document.getElementById("unlockErr") || u; m.insertAdjacentText("beforeend", " Something broke loading the app: " + (e.message || "error") + ". Reload, or tell Claude."); } });</script>
-<meta name="build" content="202612111700">
+<meta name="build" content="202612111800">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -229,7 +229,7 @@ header h1{font:700 34px/1.15 -apple-system,BlinkMacSystemFont,"SF Pro Display","
 .lk-line{display:grid;grid-template-columns:1fr auto;gap:8px} .lk-line select{background:var(--card)}
 .lk-load{display:grid;place-items:center;gap:10px;padding:34px 0;color:var(--muted);font-size:14px;text-align:center}
 .lk-load img{width:120px;height:120px;animation:lkspin 1.6s linear infinite;filter:drop-shadow(0 6px 14px #0003)}
-@keyframes lkspin{from{transform:perspective(500px) rotateY(0)}to{transform:perspective(500px) rotateY(360deg)}}
+@keyframes lkspin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.lk-load img{animation-duration:6s}}
 .lk-hero{display:grid;grid-template-columns:88px 1fr;gap:14px;align-items:center;background:var(--card);border-radius:var(--radius);padding:14px;margin-bottom:12px}
 .lk-hero img{width:88px;height:88px;border-radius:14px;object-fit:cover;background:var(--soft)}
