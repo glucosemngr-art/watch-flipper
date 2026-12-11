@@ -8,7 +8,10 @@ and say what the scanner should start tracking.
 """
 import base64
 import io
+import json
 import re
+import urllib.parse
+import urllib.request
 
 import cards
 import coins
@@ -177,7 +180,7 @@ def _grouped_lookup(tok, name, how, alts, s, kind):
     for it, g in rows:
         gm = mk.get(g)
         if not gm:
-            listings.append({"title": it["title"][:140], "price": round(it["price"]), "url": it["url"], "image": it.get("image", ""),
+            listings.append({"id": it["id"], "title": it["title"][:140], "price": round(it["price"]), "url": it["url"], "image": it.get("image", ""),
                              "condition": g, "profit": None, "max_buy": None, "deal": False, "too_cheap": False, "ships_from": None})
             continue
         sale = coins.resale(gm, {"ask_to_sale": c["ask_to_sale"]})
@@ -185,7 +188,7 @@ def _grouped_lookup(tok, name, how, alts, s, kind):
         bar = coins.floor(it["price"], min_profit, s)
         profit = net - it["price"] * (1 + s["buy_tax_rate"])
         too_cheap = it["price"] < sale * 0.4
-        listings.append({"title": it["title"][:140], "price": round(it["price"]), "url": it["url"], "image": it.get("image", ""),
+        listings.append({"id": it["id"], "title": it["title"][:140], "price": round(it["price"]), "url": it["url"], "image": it.get("image", ""),
                          "condition": g, "profit": round(profit), "max_buy": round(max(0, (net - bar) / (1 + s["buy_tax_rate"]))),
                          "deal": profit >= bar and not too_cheap, "too_cheap": too_cheap, "ships_from": None})
     listings.sort(key=lambda x: (not x["deal"], -(x["profit"] if x["profit"] is not None else -1e9)))
@@ -202,6 +205,60 @@ def lookup_card(tok, name, how, alts, s):
 
 def lookup_luxe(tok, name, how, alts, s):
     return _grouped_lookup(tok, name, how, alts, s, "luxe")
+
+
+# ---------------------------------------------------------------- what it is: facts from the internet
+
+SKIP_SPECS = re.compile(r"bundle|modified|prop 65|non-domestic|unit (?:type|quantity)|^upc$|^ean$|^isbn$|^mpn$|return|"
+                        r"california|warning|handmade|personali[sz]e|signed|^theme$|^features?$|^department$|"
+                        r"^seller|^country/region of manufacture$", re.I)
+
+
+def item_facts(tok, result):
+    """Item specifics of the listing closest to the market price (eBay's own fields: year, composition, size,
+    movement...), plus eBay's catalog name for it when the seller picked one."""
+    ls = [x for x in result.get("listings") or [] if x.get("id") and not x.get("too_cheap")]
+    if not ls:
+        return {}
+    sale = (result.get("market") or {}).get("sale")
+    pick = min(ls, key=lambda x: abs(x["price"] - sale)) if sale else ls[0]
+    try:
+        d = sources.ebay_item_details(tok, pick["id"])
+    except sources.SourceError:
+        return {}
+    specs = [[k, v] for k, v in (d.get("aspects") or {}).items()
+             if k and v and len(str(v)) <= 60 and not SKIP_SPECS.search(k)][:10]
+    cat = d.get("catalog") or {}
+    return {"specs": specs, "catalog_title": cat.get("title") or "", "catalog_image": cat.get("image") or ""}
+
+
+def wiki(name):
+    """A short Wikipedia summary of what the item is, when Wikipedia has a page that clearly matches."""
+    words = [w for w in re.findall(r"[a-z]{3,}", name.lower()) if w not in coins.FILLER]
+    if not words:
+        return None
+    hdr = {"User-Agent": "LowBuy/1.0 (item lookup)", "Accept": "application/json"}
+    try:
+        q = urllib.parse.urlencode({"action": "query", "list": "search", "srsearch": name, "srlimit": 3, "format": "json"})
+        with urllib.request.urlopen(urllib.request.Request(f"https://en.wikipedia.org/w/api.php?{q}", headers=hdr), timeout=10) as r:
+            hits = json.load(r).get("query", {}).get("search", [])
+        for h in hits:
+            title = h["title"]
+            tw = set(re.findall(r"[a-z]{3,}", title.lower()))
+            if len(tw & set(words)) < min(2, len(tw)) or re.search(r"\(disambiguation\)|^list of", title, re.I):
+                continue
+            url = "https://en.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(title.replace(" ", "_"))
+            with urllib.request.urlopen(urllib.request.Request(url, headers=hdr), timeout=10) as r:
+                s = json.load(r)
+            text = (s.get("extract") or "").strip()
+            if s.get("type") == "disambiguation" or len(text) < 40:
+                continue
+            sentences = re.split(r"(?<=[.!?])\s+", text)
+            return {"title": s.get("title") or title, "summary": " ".join(sentences[:3])[:600],
+                    "url": (s.get("content_urls") or {}).get("mobile", {}).get("page") or f"https://en.wikipedia.org/wiki/{title}"}
+    except Exception:
+        return None
+    return None
 
 
 # ---------------------------------------------------------------- start tracking what you looked up

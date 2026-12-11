@@ -428,7 +428,7 @@ def lookup(tok, keywords, image_titles, s, ocr=""):
             continue
         lead = evaluate(it, name, g, mk, s, {**c, "min_profit": -1e9, "min_price": 0})  # price every listing
         gm = mk.get(g)
-        listings.append({"title": it["title"][:140], "price": round(it["price"]), "url": it["url"], "image": it.get("image", ""),
+        listings.append({"id": it["id"], "title": it["title"][:140], "price": round(it["price"]), "url": it["url"], "image": it.get("image", ""),
                          "condition": g, "profit": lead["profit"] if lead else None,
                          "max_buy": lead["max_pay"] if lead else None,
                          "deal": bool(lead) and lead["profit"] >= floor(it["price"], c["min_profit"], s) and not lead["suspicious"],

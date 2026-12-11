@@ -17,7 +17,7 @@
 <script>addEventListener("error", e => { const u = document.getElementById("unlock"), a = document.getElementById("app");
   if (u && a && u.classList.contains("hidden") && a.classList.contains("hidden")) { u.classList.remove("hidden");
     const m = document.getElementById("unlockErr") || u; m.insertAdjacentText("beforeend", " Something broke loading the app: " + (e.message || "error") + ". Reload, or tell Claude."); } });</script>
-<meta name="build" content="202612111300">
+<meta name="build" content="202612111500">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -221,6 +221,24 @@ header h1{font:700 34px/1.15 -apple-system,BlinkMacSystemFont,"SF Pro Display","
 .health details div{margin-top:4px}
 
 /* lookup */
+.lk-drop{border:2px dashed var(--line);border-radius:var(--radius);background:var(--card);min-height:170px;display:grid;place-items:center;align-content:center;gap:6px;
+  text-align:center;padding:20px;cursor:pointer;position:relative;color:var(--muted);transition:border-color .15s,background .15s}
+.lk-drop.over{border-color:var(--accent);background:var(--soft)}
+.lk-drop svg{width:38px;height:38px;color:var(--accent)} .lk-drop b{color:var(--text);font-size:17px} .lk-drop span{font-size:13px}
+.lk-drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.lk-line{display:grid;grid-template-columns:1fr auto;gap:8px} .lk-line select{background:var(--card)}
+.lk-load{display:grid;place-items:center;gap:10px;padding:34px 0;color:var(--muted);font-size:14px;text-align:center}
+.lk-load img{width:120px;height:120px;animation:lkspin 1.6s linear infinite;filter:drop-shadow(0 6px 14px #0003)}
+@keyframes lkspin{from{transform:perspective(500px) rotateY(0)}to{transform:perspective(500px) rotateY(360deg)}}
+@media (prefers-reduced-motion:reduce){.lk-load img{animation-duration:6s}}
+.lk-hero{display:grid;grid-template-columns:88px 1fr;gap:14px;align-items:center;background:var(--card);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.lk-hero img{width:88px;height:88px;border-radius:14px;object-fit:cover;background:var(--soft)}
+.lk-hero h2{margin:2px 0 4px;font-size:21px;line-height:1.2} .lk-hero .kind{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.lk-hero .sell{font-size:15px} .lk-hero .sell b{font-size:22px}
+.lk-specs{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px} .lk-specs dt{color:var(--muted)} .lk-specs dd{margin:0}
+.lk-small{font-size:12px;color:var(--muted)}
+.lk-wanted{margin-top:22px} .lk-wanted summary{cursor:pointer;list-style:none} .lk-wanted summary::after{content:" ›";color:var(--muted)}
+.lk-wanted[open] summary::after{content:" ⌄"}
 .lk-form{display:grid;gap:10px;margin-bottom:18px}
 .lk-photo{background:var(--card);border-radius:var(--radius);min-height:72px;display:grid;place-items:center;cursor:pointer;position:relative;overflow:hidden;font-size:15px;font-weight:600;color:var(--accent);text-align:center;padding:12px}
 .lk-photo input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
@@ -409,19 +427,23 @@ section:not(.hidden){animation:fade .35s ease-out}
 
   <section id="lookupTab" class="hidden">
     <form id="lkForm" class="lk-form">
-      <div class="cats lk-kind" id="lkKind" style="margin:0"><button type="button" data-kind="auto" aria-pressed="true">Auto</button><button type="button" data-kind="watch" aria-pressed="false">Watch</button><button type="button" data-kind="coin" aria-pressed="false">Coin</button><button type="button" data-kind="card" aria-pressed="false">Cards</button><button type="button" data-kind="luxe" aria-pressed="false">Bags &amp; jewelry</button></div>
-      <div class="lk-photo">
+      <label class="lk-drop" id="lkDrop">
         <input type="file" id="lkFile" accept="image/*" multiple aria-label="Add photos">
-        <span id="lkPhotoText">＋ Add photos (up to 4)</span>
-      </div>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>
+        <b id="lkPhotoText">Drop a photo here</b>
+        <span id="lkPhotoSub">or tap to take / choose one · up to 4</span>
+      </label>
       <div class="lk-thumbs" id="lkThumbs"></div>
-      <input type="search" id="lkKeywords" placeholder="Model or ref (optional): seiko spb143" autocomplete="off">
-      <label class="lk-lot"><input type="checkbox" id="lkLot"> Lot: one photo per watch (up to 10)</label>
-      <button type="submit" id="lkGo">Identify &amp; find leads</button>
+      <div class="lk-line">
+        <input type="search" id="lkKeywords" placeholder="Add words (optional)" autocomplete="off" aria-label="Words">
+        <select id="lkType" aria-label="What is it"><option value="auto">Auto</option><option value="watch">Watch</option><option value="coin">Coin</option><option value="card">Card</option><option value="luxe">Bag / jewelry</option></select>
+      </div>
+      <label class="lk-lot hidden"><input type="checkbox" id="lkLot"> Lot: one photo per watch (up to 10)</label>
+      <button type="submit" id="lkGo">Look it up</button>
       <div class="lk-status" id="lkStatus"></div>
     </form>
     <div id="lkResult"></div>
-    <div class="mk-h" id="wanted">Wanted <span id="wnCount"></span></div>
+    <details class="lk-wanted" id="wantedBox"><summary class="mk-h" id="wanted">Wanted list <span id="wnCount"></span></summary>
     <form id="wnForm" class="lk-form">
       <input id="wnQ" type="text" placeholder="What's wanted? e.g. arcteryx beta ar jacket" autocomplete="off" aria-label="What's wanted">
       <div class="wn-row"><input id="wnMax" type="number" inputmode="decimal" min="1" placeholder="Top price (USD)" aria-label="Top price">
@@ -432,6 +454,7 @@ section:not(.hidden){animation:fade .35s ease-out}
       <div class="lk-status" id="wnStatus"></div>
     </form>
     <div class="mlist" id="wnList"></div>
+    </details>
   </section>
   <div class="sync" id="sync" style="text-align:center;margin-top:18px"></div>
 </div>
@@ -1209,19 +1232,16 @@ const LK_KINDS = ["auto", "watch", "coin", "card", "luxe"];
 let lkKind = LK_KINDS.includes(localStorage.getItem("wl.lkKind2")) ? localStorage.getItem("wl.lkKind2") : "auto";
 const lkMax = () => lkKind === "watch" && $("lkLot").checked ? 10 : 4;
 function setKind(k){
-  lkKind = k; localStorage.setItem("wl.lkKind2", k);
-  $("lkKind").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.kind === k));
-  $("lkKeywords").placeholder = {auto: "Anything (optional): the words on it, a name, a ref…", coin: "Year, type, grade (optional): 1881-s morgan pcgs ms65",
-    card: "Card or product (optional): umbreon vmax 215 psa 10", luxe: "Brand and piece (optional): coach tabby 26"}[k] || "Model or ref (optional): seiko spb143";
+  lkKind = k; localStorage.setItem("wl.lkKind2", k); $("lkType").value = k;
+  $("lkKeywords").placeholder = {coin: "Add words (optional): 1881-s morgan ms65", card: "Add words (optional): umbreon vmax 215",
+    luxe: "Add words (optional): coach tabby 26", watch: "Add words (optional): seiko spb143"}[k] || "Add words (optional)";
   $("lkLot").closest("label").classList.toggle("hidden", k !== "watch");
   if (k !== "watch") $("lkLot").checked = false;
   if (lkImages.length > lkMax()) lkImages = lkImages.slice(0, lkMax());
-  $("lkGo").textContent = $("lkLot").checked ? "Price each watch" : "Identify & find leads";
+  $("lkGo").textContent = $("lkLot").checked ? "Price each watch" : "Look it up";
   drawThumbs();
 }
-$("lkKind").addEventListener("click", e => { const b = e.target.closest("[data-kind]"); if (b) setKind(b.dataset.kind); });
-$("lkResult").addEventListener("click", e => { const b = e.target.closest("[data-lksearch]"); if (!b) return;
-  $("lkKeywords").value = b.dataset.lksearch; $("lkKeywords").scrollIntoView({block: "center"}); $("lkStatus").textContent = "Tap “Identify & find leads” to search these words."; });
+$("lkType").addEventListener("change", () => setKind($("lkType").value));
 async function shrinkImage(file, max = 800){
   // createImageBitmap reads more phone formats and respects the photo's rotation; fall back to <img>
   let src, w, h;
@@ -1241,16 +1261,20 @@ async function shrinkImage(file, max = 800){
 }
 function drawThumbs(){
   $("lkThumbs").innerHTML = lkImages.map((d, i) => `<div><img src="${d}" alt="Photo ${i + 1}"><button type="button" data-rm="${i}" aria-label="Remove photo">×</button></div>`).join("");
-  $("lkPhotoText").textContent = lkImages.length >= lkMax() ? `${lkMax()} photos added (remove one to add another)`
-    : lkImages.length ? `＋ Add more (${lkImages.length} of ${lkMax()})` : `＋ Add photos (up to ${lkMax()})`;
+  $("lkPhotoText").textContent = lkImages.length >= lkMax() ? `${lkMax()} photos added` : lkImages.length ? "Add another angle" : "Drop a photo here";
+  $("lkPhotoSub").textContent = lkImages.length >= lkMax() ? "remove one to add another" : `or tap to take / choose one · ${lkImages.length} of ${lkMax()}`;
 }
 $("lkLot").addEventListener("change", () => {
   if (lkImages.length > lkMax()) { lkImages = lkImages.slice(0, lkMax()); $("lkStatus").textContent = "Kept the first 4 photos."; }
-  $("lkGo").textContent = $("lkLot").checked ? "Price each watch" : "Identify & find leads"; drawThumbs(); });
+  $("lkGo").textContent = $("lkLot").checked ? "Price each watch" : "Look it up"; drawThumbs(); });
 $("lkThumbs").addEventListener("click", e => { const b = e.target.closest("[data-rm]"); if (!b) return;
   lkImages.splice(+b.dataset.rm, 1); drawThumbs(); });
-$("lkFile").addEventListener("change", async () => {
-  const files = [...$("lkFile").files]; $("lkFile").value = "";
+$("lkFile").addEventListener("change", () => { const files = [...$("lkFile").files]; $("lkFile").value = ""; addPhotos(files); });
+const drop = $("lkDrop");
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove("over")));
+drop.addEventListener("drop", e => { e.preventDefault(); addPhotos([...e.dataTransfer.files].filter(f => f.type.startsWith("image/"))); });
+async function addPhotos(files){
   if (!files.length) return;
   const room = lkMax() - lkImages.length;
   $("lkStatus").textContent = room <= 0 ? `Up to ${lkMax()} photos. Remove one first.` : "Reading photo…";
@@ -1259,7 +1283,7 @@ $("lkFile").addEventListener("change", async () => {
     catch (e) { $("lkStatus").textContent = e.message; return; }
   }
   $("lkStatus").textContent = files.length > room && room > 0 ? `Only the first ${room} added (max ${lkMax()}).` : "";
-});
+}
 setKind(lkKind);
 const lkSleep = ms => new Promise(r => setTimeout(r, ms));
 $("lkForm").addEventListener("submit", async ev => {
@@ -1270,8 +1294,10 @@ $("lkForm").addEventListener("submit", async ev => {
   if (!creds.token) { showUnlock("Lookup runs on GitHub, so this device needs your GitHub token once. Paste it below (Contents: read and write)."); return; }
   const id = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
   const btn = $("lkGo"), status = $("lkStatus"); btn.disabled = true;
+  $("lkResult").innerHTML = `<div class="lk-load"><img src="ring.png" alt=""><div id="lkLoadText">Uploading…</div></div>`;
+  status.textContent = "";
+  $("lkResult").scrollIntoView({behavior: "smooth", block: "start"});
   try {
-    status.textContent = "Uploading…";
     await gh(`lookup/req-${id}.json`, {method: "PUT", body: {message: `lookup request ${id}`, branch: BRANCH,
       content: utf8b64(JSON.stringify({keywords, kind: lkKind, mode: lot ? "lot" : "", images: lkImages.map(d => d.split(",")[1]), t: Math.floor(Date.now() / 1000)}))}});
     const r = await fetch(`${API}/repos/${creds.repo}/dispatches`, {method: "POST",
@@ -1280,14 +1306,17 @@ $("lkForm").addEventListener("submit", async ev => {
     if (!r.ok) throw new GhError(r.status, "couldn't start the lookup");
     const t0 = Date.now();
     while (Date.now() - t0 < 4 * 60 * 1000) {
-      status.textContent = `${lot ? "Pricing each watch" : "Identifying and searching eBay"}… ${Math.round((Date.now() - t0) / 1000)}s (usually about a minute)`;
+      const sec = Math.round((Date.now() - t0) / 1000), lt = $("lkLoadText");
+      if (lt) lt.textContent = lot ? `Pricing each watch… ${sec}s` : sec < 20 ? `Reading your photo… ${sec}s` : sec < 45 ? `Finding out what it is… ${sec}s` : `Pricing it… ${sec}s`;
       await lkSleep(4000);
       const f = await getFile(`lookup/${id}.json`);
       if (f) { const res = JSON.parse(f.text); localStorage.setItem("wl.lastLookup", f.text); renderLookup(res, lkImages);
-               status.textContent = res.error ? "" : `Done in ${Math.round((Date.now() - t0) / 1000)}s.`; return; }
+               return; }
     }
+    $("lkResult").innerHTML = "";
     status.textContent = "Still waiting after 4 minutes. GitHub may be busy: check the repo's Actions tab for a \"lookup\" run.";
   } catch (e) {
+    $("lkResult").innerHTML = "";
     status.textContent = e instanceof GhError
       ? (e.status === 401 || e.status === 403 || e.status === 404 ? "GitHub refused. The token needs Contents: read and write on this repo." : `GitHub error ${e.status}: ${e.message}`)
       : (e.message || String(e));
@@ -1366,46 +1395,44 @@ $("wnList").addEventListener("click", e => {
 });
 $("lkResult").addEventListener("click", e => {
   const b = e.target.closest("[data-want]"); if (!b) return;
-  $("wnQ").value = b.dataset.want; $("wanted").scrollIntoView({behavior: "smooth"}); $("wnMax").focus({preventScroll: true});
+  $("wantedBox").open = true; $("wnQ").value = b.dataset.want; $("wanted").scrollIntoView({behavior: "smooth"}); $("wnMax").focus({preventScroll: true});
 });
+const KIND_LABEL = {watch: "Watch", coin: "Coin", card: "Trading card", luxe: "Bag / jewelry"};
 function renderLookup(r, imgs){
-  const out = [];
   if (r.error) { $("lkResult").innerHTML = `<div class="lk-id"><b>Lookup failed</b><div>${esc(r.error)}</div></div>`; return; }
   if (r.mode === "lot") return renderLot(r, imgs);
-  const id = r.identified || {};
-  const extra = [];
-  if (r.detected) extra.push(`<div><span class="k">Detected</span> ${esc(r.detected)}</div>`);
-  if (r.photo_text) extra.push(`<div><span class="k">Words in your photo</span> ${esc(r.photo_text)} <button type="button" class="btn" data-lksearch="${esc(r.photo_text.split(" ").slice(0, 8).join(" "))}">Search these words</button></div>`);
-  else if (r.photos) extra.push(`<div style="font-size:12px;color:var(--muted)">No readable words in the photo: a sharp, close, straight-on shot of the label or text helps.</div>`);
-  if ((id.alts || []).length) extra.push(`<div><span class="k">Also called</span> ${id.alts.map(a => `<button type="button" class="btn" data-lksearch="${esc(a)}">${esc(a)}</button>`).join(" ")}</div>`);
-  if (r.track) extra.push(`<div style="font-size:12px;color:var(--good)">Added to your scans: LowBuy now watches eBay for “${esc(r.track.name)}” deals.</div>`);
-  if (id.name) extra.push(`<div><a class="btn" href="https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(id.name)}&LH_Sold=1&LH_Complete=1" target="_blank" rel="noopener noreferrer">Sold prices on eBay ↗</a></div>`);
-  out.push(`<div class="lk-id"><span class="lk-cap">Looks like</span>
-    <h3>${esc(id.name || "Not sure")}</h3>
-    ${id.name ? `<button type="button" class="btn" data-want="${esc(id.name)}" style="justify-self:start">Watch for this</button>` : ""}
-    <div style="font-size:12px;color:var(--muted)">${esc(id.how || "")}${r.model_id ? " · tracked model" : ""}</div>
-    ${extra.join("")}
-    ${r.series ? `<div><span class="k">Series</span> ${esc(r.series)}</div>` : ""}
-    ${r.oem ? `<div><span class="k">Factory</span> ${esc(r.oem)}</div>` : ""}
-    ${r.retail || r.retail_note ? `<div><span class="k">Retail</span> ${r.retail ? money(r.retail) : ""}${r.retail && r.retail_note ? " · " : ""}${esc(r.retail_note || "")}</div>` : ""}
-    ${(r.similar || []).length ? `<div><span class="k">Similar on eBay</span></div><div class="lk-strip">${r.similar.map(x =>
-      `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener"><img src="${esc(x.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">${money(x.price)}</a>`).join("")}</div>` : ""}
-    <div>${r.market ? `<span class="k">Sells for</span> <b>${money(r.market.sale)}</b> <span style="color:var(--muted);font-size:12px">(${esc(r.market.basis)}, ${r.market.n} prices)</span>`
-                   : `<span style="color:var(--warn)">Not enough listings to price this one yet.</span>`}</div>
-  </div>`);
-  if (r.kind && r.kind !== "watch" && (r.grades || []).length) out.push(`<div class="lk-id"><span class="lk-cap">Sells for, by grade</span>${r.grades.map(g =>
-    `<div><span class="k">${esc(g.group)}</span> <b>${money(g.market)}</b> <span style="color:var(--muted);font-size:12px">${g.n} listed</span></div>`).join("")}
-    <div style="font-size:12px;color:var(--muted)">${r.kind === "coin" ? "Graded coins by grade; “Ungraded” is rough (condition varies). Always check the cert number on the grader's site."
-      : r.kind === "card" ? "Graded cards by grade; “Ungraded” is rough (condition varies)." : "By condition. Buy with eBay's Authenticity Guarantee or verify in person."}</div></div>`);
-  if (id.name && (!r.kind || r.kind === "watch")) out.push(realBlock(r, (imgs || [])[0]));
-  const ls = r.listings || [];
-  const deals = ls.filter(x => x.deal).length;
-  out.push(`<div class="lk-cap">${
-    ls.length ? `${deals} lead${deals === 1 ? "" : "s"} with ${money(r.kind === "coin" ? r.min_profit : (data && data.settings || {}).min_profit || 100)}+ profit${r.grade ? " in " + esc(r.grade) : ""} · ${ls.length} Buy It Now listings for “${esc(r.query)}”` : `No Buy It Now listings found for “${esc(r.query || "")}”`}</div>`);
-  for (const x of ls) out.push(`<a class="lk-row ${x.deal ? "" : "no"}" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">
+  const id = r.identified || {}, out = [];
+  const name = r.catalog_title && r.kind !== "coin" ? r.catalog_title : id.name;
+  const pic = (imgs || [])[0] || safeUrl(r.catalog_image) || "";
+  out.push(`<div class="lk-hero">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : `<div></div>`}<div>
+    <div class="kind">${esc(KIND_LABEL[r.kind] || "Item")}</div>
+    <h2>${esc(name || "Couldn't tell what this is")}</h2>
+    ${r.market ? `<div class="sell">Sells for <b>${money(r.market.sale)}</b></div>` : name ? `<div class="lk-small">Not enough listings to price it yet</div>` : `<div class="lk-small">${esc(id.how || "Try a closer photo of the label or the words on it, or add a few words.")}</div>`}
+  </div></div>`);
+  if (!name) { $("lkResult").innerHTML = out.join(""); return; }
+  // what it is
+  const about = [];
+  if (r.about) about.push(`<div>${esc(r.about.summary)} <a href="${esc(safeUrl(r.about.url))}" target="_blank" rel="noopener noreferrer">Wikipedia ↗</a></div>`);
+  const specs = [...(r.series ? [["Series", r.series]] : []), ...(r.oem ? [["Factory specs", r.oem]] : []),
+                 ...(r.retail ? [["Retail", money(r.retail)]] : []), ...(r.specs || [])];
+  if (specs.length) about.push(`<dl class="lk-specs">${specs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${k === "Retail" ? v : esc(v)}</dd>`).join("")}</dl>`);
+  if ((r.tells || []).length) about.push(`<details><summary>What to check before buying</summary><ul>${r.tells.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>`);
+  if ((r.grades || []).length > 1) about.push(`<div><div class="lk-cap">Price by ${r.kind === "luxe" ? "condition" : "grade"}</div><dl class="lk-specs">${r.grades.map(g =>
+    `<dt>${esc(g.group)}</dt><dd><b>${money(g.market)}</b> <span class="lk-small">${g.n} listed</span></dd>`).join("")}</dl></div>`);
+  if (r.photo_text) about.push(`<div class="lk-small">Read from your photo: ${esc(r.photo_text)}</div>`);
+  if (about.length) out.push(`<div class="lk-id"><span class="lk-cap">What it is</span>${about.join("")}</div>`);
+  // sold listings
+  out.push(`<div class="lk-id"><span class="lk-cap">Sold listings</span>
+    <a class="btn primary" style="justify-self:start" href="https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(name)}&LH_Sold=1&LH_Complete=1&_sop=13" target="_blank" rel="noopener noreferrer">See what it sold for on eBay ↗</a>
+    <div class="lk-small">Recent sales, newest first. ${r.market ? `LowBuy prices it at ${money(r.market.sale)} from ${r.market.n} current listings.` : ""}</div></div>`);
+  // deals for sale now (only the ones that pay)
+  const deals = (r.listings || []).filter(x => x.deal);
+  out.push(`<div class="lk-cap">${deals.length ? `${deals.length} for sale under market now` : "Nothing for sale under market right now"}</div>`);
+  for (const x of deals.slice(0, 8)) out.push(`<a class="lk-row" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">
     <img src="${esc(x.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">
-    <div><div class="t">${esc(x.title)}</div><div class="m">${esc(x.condition)}${x.max_buy != null ? ` · max pay ${money(x.max_buy)}` : ""}${x.too_cheap ? " · suspiciously cheap" : ""}${x.ships_from ? ` · ships from ${esc(x.ships_from)}, import fees counted` : ""}</div></div>
-    <div class="p">${money(x.price)}<div class="m" style="color:${x.deal ? "var(--good)" : "var(--muted)"}">${x.profit == null ? "" : (x.profit >= 0 ? "+" : "−") + money(Math.abs(x.profit))}</div></div></a>`);
+    <div><div class="t">${esc(x.title)}</div><div class="m">${esc(x.condition)}${x.max_buy != null ? ` · pay up to ${money(x.max_buy)}` : ""}</div></div>
+    <div class="p">${money(x.price)}<div class="m" style="color:var(--good)">+${money(x.profit)}</div></div></a>`);
+  if (r.track || r.model_id) out.push(`<div class="lk-small" style="margin-top:8px">✓ LowBuy is watching eBay for this and will alert you when one is under market.</div>`);
   $("lkResult").innerHTML = out.join("");
 }
 try { const last = localStorage.getItem("wl.lastLookup"); if (last) renderLookup(JSON.parse(last)); } catch {}

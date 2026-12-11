@@ -93,7 +93,7 @@ def price_listings(listings, sale, s):
         profit = scan.net_after_resale(sale, s) - price * (1 + tax) - fixed if sale else None
         max_buy = (scan.net_after_resale(sale, s) - s["min_profit"] - fixed) / (1 + tax) if sale else None
         too_cheap = bool(sale) and price < sale * s["too_good_floor"]
-        out.append({"title": it["title"][:140], "price": round(price), "url": it["url"], "image": it.get("image", ""),
+        out.append({"id": it["id"], "title": it["title"][:140], "price": round(price), "url": it["url"], "image": it.get("image", ""),
                     "condition": it.get("condition", ""), "ships_from": it.get("country") if abroad else None, "profit": round(profit) if profit is not None else None,
                     "max_buy": round(min(max_buy, s["budget"])) if max_buy is not None else None,
                     "deal": bool(sale) and profit >= s["min_profit"] and price <= s["budget"] and not too_cheap,
@@ -151,6 +151,10 @@ def run(req, data_dir, cfg, s, tok):
             r = (anylookup.lookup_card if kind == "card" else anylookup.lookup_luxe)(tok, name, how, alts, s)
         r["similar"] = _strip(similar)
     r.update({"kind": kind, "keywords": keywords, "photos": len(images), "photo_text": ocr, "detected": detected})
+    name = (r.get("identified") or {}).get("name")
+    if name:
+        r.update(anylookup.item_facts(tok, r))
+        r["about"] = anylookup.wiki(r.get("catalog_title") or name)
     r["track"] = anylookup.track_entry(r)
     return r
 
