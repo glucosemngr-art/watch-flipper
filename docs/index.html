@@ -17,7 +17,7 @@
 <script>addEventListener("error", e => { const u = document.getElementById("unlock"), a = document.getElementById("app");
   if (u && a && u.classList.contains("hidden") && a.classList.contains("hidden")) { u.classList.remove("hidden");
     const m = document.getElementById("unlockErr") || u; m.insertAdjacentText("beforeend", " Something broke loading the app: " + (e.message || "error") + ". Reload, or tell Claude."); } });</script>
-<meta name="build" content="202612111200">
+<meta name="build" content="202612111300">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -567,6 +567,7 @@ function guessRepo(){
 }
 function showUnlock(msg, needPass){ $("app").classList.add("hidden"); $("unlock").classList.remove("hidden");
   $("fRepo").value = guessRepo() || (creds && creds.repo) || localStorage.getItem("wl.repo") || "";
+  $("fToken").placeholder = localStorage.getItem("wl.token") ? "Saved on this device ✓ (paste a new one to replace it)" : "github_pat_…";
   if (needPass) passMode(true);
   $("moreConn").open = !$("fRepo").value;
   $("unlockErr").textContent = msg || ""; }
@@ -606,7 +607,9 @@ $("passWrap").addEventListener("paste", e => {
 
 $("unlockForm").addEventListener("submit", async ev => {
   ev.preventDefault();
-  const c = {repo: $("fRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/$/, ""), token: $("fToken").value.trim()};
+  // an empty token box means "keep the token this device already has" (it is never shown again once saved)
+  const c = {repo: $("fRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/$/, ""),
+             token: $("fToken").value.trim() || localStorage.getItem("wl.token") || ""};
   const btn = $("unlockBtn"), go = $("passGo"); btn.disabled = go.disabled = true; btn.textContent = "Connecting…"; $("unlockErr").textContent = "";
   try {
     const metaFile = await getFile("meta.json", c);
@@ -622,7 +625,7 @@ $("unlockForm").addEventListener("submit", async ev => {
     }
     creds = c; key = k;
     localStorage.setItem("wl.repo", c.repo);
-    if (c.token) localStorage.setItem("wl.token", c.token); else localStorage.removeItem("wl.token");
+    if (c.token) localStorage.setItem("wl.token", c.token);
     if (!ALWAYS_PIN) await kv("put", "key", k);
     clearPins(); $("fToken").value = "";
     start();
