@@ -17,7 +17,7 @@
 <script>addEventListener("error", e => { const u = document.getElementById("unlock"), a = document.getElementById("app");
   if (u && a && u.classList.contains("hidden") && a.classList.contains("hidden")) { u.classList.remove("hidden");
     const m = document.getElementById("unlockErr") || u; m.insertAdjacentText("beforeend", " Something broke loading the app: " + (e.message || "error") + ". Reload, or tell Claude."); } });</script>
-<meta name="build" content="202612111000">
+<meta name="build" content="202612111200">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -409,7 +409,7 @@ section:not(.hidden){animation:fade .35s ease-out}
 
   <section id="lookupTab" class="hidden">
     <form id="lkForm" class="lk-form">
-      <div class="cats lk-kind" id="lkKind" style="margin:0"><button type="button" data-kind="watch" aria-pressed="true">Watch</button><button type="button" data-kind="coin" aria-pressed="false">Coin</button></div>
+      <div class="cats lk-kind" id="lkKind" style="margin:0"><button type="button" data-kind="auto" aria-pressed="true">Auto</button><button type="button" data-kind="watch" aria-pressed="false">Watch</button><button type="button" data-kind="coin" aria-pressed="false">Coin</button><button type="button" data-kind="card" aria-pressed="false">Cards</button><button type="button" data-kind="luxe" aria-pressed="false">Bags &amp; jewelry</button></div>
       <div class="lk-photo">
         <input type="file" id="lkFile" accept="image/*" multiple aria-label="Add photos">
         <span id="lkPhotoText">＋ Add photos (up to 4)</span>
@@ -1202,19 +1202,23 @@ document.addEventListener("visibilitychange", () => {
 let timer = null;
 /* ---------- lookup: photo / keywords -> identify -> eBay leads (runs on GitHub, ~1 min) ---------- */
 let lkImages = [];  // data URLs: 4 for one watch, 10 for a lot (one photo per watch)
-let lkKind = localStorage.getItem("wl.lkKind") === "coin" ? "coin" : "watch";
+const LK_KINDS = ["auto", "watch", "coin", "card", "luxe"];
+let lkKind = LK_KINDS.includes(localStorage.getItem("wl.lkKind2")) ? localStorage.getItem("wl.lkKind2") : "auto";
 const lkMax = () => lkKind === "watch" && $("lkLot").checked ? 10 : 4;
 function setKind(k){
-  lkKind = k; localStorage.setItem("wl.lkKind", k);
+  lkKind = k; localStorage.setItem("wl.lkKind2", k);
   $("lkKind").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.kind === k));
-  $("lkKeywords").placeholder = k === "coin" ? "Year, type, grade (optional): 1881-s morgan pcgs ms65" : "Model or ref (optional): seiko spb143";
-  $("lkLot").closest("label").classList.toggle("hidden", k === "coin");
-  if (k === "coin") $("lkLot").checked = false;
+  $("lkKeywords").placeholder = {auto: "Anything (optional): the words on it, a name, a ref…", coin: "Year, type, grade (optional): 1881-s morgan pcgs ms65",
+    card: "Card or product (optional): umbreon vmax 215 psa 10", luxe: "Brand and piece (optional): coach tabby 26"}[k] || "Model or ref (optional): seiko spb143";
+  $("lkLot").closest("label").classList.toggle("hidden", k !== "watch");
+  if (k !== "watch") $("lkLot").checked = false;
   if (lkImages.length > lkMax()) lkImages = lkImages.slice(0, lkMax());
-  $("lkGo").textContent = k === "coin" ? "Identify & price coin" : $("lkLot").checked ? "Price each watch" : "Identify & find leads";
+  $("lkGo").textContent = $("lkLot").checked ? "Price each watch" : "Identify & find leads";
   drawThumbs();
 }
 $("lkKind").addEventListener("click", e => { const b = e.target.closest("[data-kind]"); if (b) setKind(b.dataset.kind); });
+$("lkResult").addEventListener("click", e => { const b = e.target.closest("[data-lksearch]"); if (!b) return;
+  $("lkKeywords").value = b.dataset.lksearch; $("lkKeywords").scrollIntoView({block: "center"}); $("lkStatus").textContent = "Tap “Identify & find leads” to search these words."; });
 async function shrinkImage(file, max = 800){
   // createImageBitmap reads more phone formats and respects the photo's rotation; fall back to <img>
   let src, w, h;
@@ -1248,7 +1252,7 @@ $("lkFile").addEventListener("change", async () => {
   const room = lkMax() - lkImages.length;
   $("lkStatus").textContent = room <= 0 ? `Up to ${lkMax()} photos. Remove one first.` : "Reading photo…";
   for (const f of files.slice(0, Math.max(0, room))) {
-    try { lkImages.push(await shrinkImage(f)); drawThumbs(); }
+    try { lkImages.push(await shrinkImage(f, 1400)); drawThumbs(); }  // big enough for the server to read the words on it
     catch (e) { $("lkStatus").textContent = e.message; return; }
   }
   $("lkStatus").textContent = files.length > room && room > 0 ? `Only the first ${room} added (max ${lkMax()}).` : "";
@@ -1366,10 +1370,18 @@ function renderLookup(r, imgs){
   if (r.error) { $("lkResult").innerHTML = `<div class="lk-id"><b>Lookup failed</b><div>${esc(r.error)}</div></div>`; return; }
   if (r.mode === "lot") return renderLot(r, imgs);
   const id = r.identified || {};
+  const extra = [];
+  if (r.detected) extra.push(`<div><span class="k">Detected</span> ${esc(r.detected)}</div>`);
+  if (r.photo_text) extra.push(`<div><span class="k">Words in your photo</span> ${esc(r.photo_text)} <button type="button" class="btn" data-lksearch="${esc(r.photo_text.split(" ").slice(0, 8).join(" "))}">Search these words</button></div>`);
+  else if (r.photos) extra.push(`<div style="font-size:12px;color:var(--muted)">No readable words in the photo: a sharp, close, straight-on shot of the label or text helps.</div>`);
+  if ((id.alts || []).length) extra.push(`<div><span class="k">Also called</span> ${id.alts.map(a => `<button type="button" class="btn" data-lksearch="${esc(a)}">${esc(a)}</button>`).join(" ")}</div>`);
+  if (r.track) extra.push(`<div style="font-size:12px;color:var(--good)">Added to your scans: LowBuy now watches eBay for “${esc(r.track.name)}” deals.</div>`);
+  if (id.name) extra.push(`<div><a class="btn" href="https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent(id.name)}&LH_Sold=1&LH_Complete=1" target="_blank" rel="noopener noreferrer">Sold prices on eBay ↗</a></div>`);
   out.push(`<div class="lk-id"><span class="lk-cap">Looks like</span>
     <h3>${esc(id.name || "Not sure")}</h3>
     ${id.name ? `<button type="button" class="btn" data-want="${esc(id.name)}" style="justify-self:start">Watch for this</button>` : ""}
     <div style="font-size:12px;color:var(--muted)">${esc(id.how || "")}${r.model_id ? " · tracked model" : ""}</div>
+    ${extra.join("")}
     ${r.series ? `<div><span class="k">Series</span> ${esc(r.series)}</div>` : ""}
     ${r.oem ? `<div><span class="k">Factory</span> ${esc(r.oem)}</div>` : ""}
     ${r.retail || r.retail_note ? `<div><span class="k">Retail</span> ${r.retail ? money(r.retail) : ""}${r.retail && r.retail_note ? " · " : ""}${esc(r.retail_note || "")}</div>` : ""}
@@ -1378,10 +1390,11 @@ function renderLookup(r, imgs){
     <div>${r.market ? `<span class="k">Sells for</span> <b>${money(r.market.sale)}</b> <span style="color:var(--muted);font-size:12px">(${esc(r.market.basis)}, ${r.market.n} prices)</span>`
                    : `<span style="color:var(--warn)">Not enough listings to price this one yet.</span>`}</div>
   </div>`);
-  if (r.kind === "coin" && (r.grades || []).length) out.push(`<div class="lk-id"><span class="lk-cap">Sells for, by grade</span>${r.grades.map(g =>
+  if (r.kind && r.kind !== "watch" && (r.grades || []).length) out.push(`<div class="lk-id"><span class="lk-cap">Sells for, by grade</span>${r.grades.map(g =>
     `<div><span class="k">${esc(g.group)}</span> <b>${money(g.market)}</b> <span style="color:var(--muted);font-size:12px">${g.n} listed</span></div>`).join("")}
-    <div style="font-size:12px;color:var(--muted)">Only PCGS / NGC / ANACS / CACG graded coins are priced. Always check the cert number on the grader's site.</div></div>`);
-  if (id.name && r.kind !== "coin") out.push(realBlock(r, (imgs || [])[0]));
+    <div style="font-size:12px;color:var(--muted)">${r.kind === "coin" ? "Graded coins by grade; “Ungraded” is rough (condition varies). Always check the cert number on the grader's site."
+      : r.kind === "card" ? "Graded cards by grade; “Ungraded” is rough (condition varies)." : "By condition. Buy with eBay's Authenticity Guarantee or verify in person."}</div></div>`);
+  if (id.name && (!r.kind || r.kind === "watch")) out.push(realBlock(r, (imgs || [])[0]));
   const ls = r.listings || [];
   const deals = ls.filter(x => x.deal).length;
   out.push(`<div class="lk-cap">${

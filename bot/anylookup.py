@@ -1,0 +1,260 @@
+"""Lookup for every category: read the words in the photos, decide what kind of thing it is, name it, price it,
+and say what the scanner should start tracking.
+
+  ocr_text(images)            words printed on the item (Tesseract, free; installed by lookup.yml)
+  detect(text, titles)        "watch" | "coin" | "card" | "luxe"
+  lookup_card / lookup_luxe   name + price by grade/condition + Buy It Now listings that pay (coins: coins.lookup)
+  track_entry(result)         what to add to the scanner's lists (scan.py reads it from the saved lookup results)
+"""
+import base64
+import io
+import re
+
+import cards
+import coins
+import luxe
+import sources
+
+KINDS = ("watch", "coin", "card", "luxe")
+CARD_CATEGORY = "2536"  # Toys & Hobbies > Collectible Card Games
+
+PATTERNS = {
+    "coin": re.compile(r"\bcoins?\b|pcgs|ngc|anacs|\bmint\b|\bdollars?\b|\bcents?\b|\bhalf\b|quarter|\bdimes?\b|nickel|penny|"
+                       r"morgan|peace|eagle|bullion|\boz\b|troy|\bmedals?\b|\btokens?\b|numismatic|commemorative|liberty|"
+                       r"sovereign|\bpesos?\b|\byen\b|francs?\b|rupee|\bin god we trust\b|e pluribus|\bunum\b|\bms ?[67]\d|\bp[rf] ?[67]\d", re.I),
+    "card": re.compile(r"pok[eé]mon|\bpsa\b|\bbgs\b|\bcgc\b|\bsgc\b|\bholo\b|\betb\b|elite trainer|booster|\bvmax\b|\bvstar\b|"
+                       r"\bgx\b|\bex\b|\bhp\s?\d|\b\d{1,3}/\d{2,3}\b|trading card|\btcg\b|\bpikachu|charizard|umbreon|"
+                       r"yu-?gi-?oh|magic the gathering|\bmtg\b|one piece card|topps|panini|rookie|\bauto\b|refractor|prizm", re.I),
+    "luxe": re.compile(r"louis vuitton|\blv\b|chanel|herm[eè]s|gucci|prada|\bdior\b|goyard|fendi|celine|balenciaga|bottega|"
+                       r"saint laurent|\bysl\b|coach|michael kors|kate spade|tiffany|cartier|van cleef|bvlgari|bulgari|"
+                       r"david yurman|\bhandbag|\bpurse\b|\btote\b|crossbody|shoulder bag|wallet|necklace|bracelet|"
+                       r"pendant|\bring\b|earrings?|\b(?:14|18|10)k\b|sterling|\b925\b", re.I),
+    "watch": re.compile(r"\bwatch(?:es)?\b|wristwatch|chronograph|\bchrono\b|automatic|quartz|\b\d{2}\s?mm\b|bezel|\bdial\b|"
+                        r"water resist|\b\d{2,3}\s?m\b|jewels|seiko|rolex|omega|casio|g-shock|citizen|tissot|hamilton|"
+                        r"tag heuer|fossil|bulova|invicta|timex|orient|shinola|longines|breitling|tudor|swatch", re.I),
+}
+
+
+# ---------------------------------------------------------------- photo text
+
+def _image(b64):
+    from PIL import Image, ImageOps
+    img = Image.open(io.BytesIO(base64.b64decode(b64)))
+    return ImageOps.exif_transpose(img).convert("RGB")
+
+
+def shrink_for_ebay(b64, max_side=800):
+    """eBay's photo search wants small photos; the dashboard sends bigger ones so the words can be read."""
+    try:
+        img = _image(b64)
+    except Exception:
+        return b64
+    if max(img.size) <= max_side:
+        return b64
+    img.thumbnail((max_side, max_side))
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=85)
+    return base64.b64encode(out.getvalue()).decode()
+
+
+def ocr_text(images):
+    """Words printed on the item: labels, slabs, card names and numbers, dial text, coin legends. '' when unavailable."""
+    try:
+        import pytesseract
+        from PIL import ImageOps
+    except ImportError:
+        return ""
+    words, seen = [], set()
+    for b64 in images[:4]:
+        try:
+            img = _image(b64)
+            g = ImageOps.autocontrast(ImageOps.grayscale(img))
+            if max(g.size) < 1600:
+                k = 1600 / max(g.size)
+                g = g.resize((int(g.size[0] * k), int(g.size[1] * k)))
+            text = " ".join(pytesseract.image_to_string(x, config="--psm 11", timeout=25)
+                            for x in (g, ImageOps.invert(g)))  # light-on-dark text too (slabs, dials, coins)
+        except Exception:
+            continue
+        for tok in re.findall(r"[A-Za-z0-9$][A-Za-z0-9$./&'-]*", text):
+            tok = tok.strip(".-'")
+            low = tok.lower()
+            if low in seen or len(tok) < 2:
+                continue
+            letters = sum(ch.isalpha() for ch in tok)
+            real_word = letters >= 3 and re.search(r"[aeiouy]", low) and not re.search(r"(.)\1\1", low) and letters >= len(tok) * 0.6
+            code = re.fullmatch(r"(1[6-9]\d\d|20[0-3]\d)(?:-?[a-z]{1,2})?|\d{1,3}/\d{2,3}|\$?\d+(?:\.\d+)?|[a-z]{1,5}\d[a-z0-9.-]{2,}", low)
+            if (real_word and len(tok) <= 20) or code:
+                seen.add(low)
+                words.append(tok)
+    return " ".join(words[:40])
+
+
+# ---------------------------------------------------------------- what is it
+
+def detect(text, titles):
+    """Kind of item from your keywords + the photo's words (strong) and the look-alike listings' titles."""
+    score = {k: 3 * len(p.findall(text or "")) for k, p in PATTERNS.items()}
+    for t in titles:
+        hits = {k: bool(p.search(t)) for k, p in PATTERNS.items()}
+        for k, h in hits.items():
+            score[k] += h
+    if re.search(r"\b(1[789]\d\d|20[0-3]\d)[\s-]*(?:cc|[pdsow])?\b", text or "") and not score["watch"] and not score["card"]:
+        score["coin"] += 2
+    kind = max(KINDS, key=lambda k: (score[k], -KINDS.index(k)))
+    return (kind if score[kind] else "watch"), score
+
+
+# ---------------------------------------------------------------- naming
+
+def best_name(keywords, ocr, titles):
+    """(name, how, other names). Your keywords win; then a phrase the look-alikes share, preferring the photo's words."""
+    if keywords:
+        return keywords, "searching your keywords as typed", []
+    boost = {w.lower() for w in ocr.split()}
+    picked = []
+    if titles:
+        name, n, alts = coins.name_from_titles(titles, boost=boost)
+        if name:
+            return name, f"{n} of {len(titles)} look-alike listings on eBay share this name" + (
+                " and it matches words in your photo" if any(w.lower() in boost for w in name.split()) else ""), alts
+    if ocr:
+        return " ".join(ocr.split()[:6]), "the words printed in your photo", []
+    return None, "couldn't tell from the photo; add a few words", picked
+
+
+def _filter_words(name):
+    filler = coins.FILLER | {"pokemon", "pokémon", "card", "cards", "bag", "handbag", "jewelry", "watch"}
+    return [w for w in re.findall(r"[a-z0-9/]{3,}", name.lower()) if w not in filler and not w.isdigit()][:3]
+
+
+# ---------------------------------------------------------------- cards & luxury pricing
+
+def _grouped_lookup(tok, name, how, alts, s, kind):
+    """Search eBay for `name`, group like the scanner does, price each group and every listing."""
+    words = _filter_words(name)
+    found = [x for x in sources.ebay_search_any(tok, name, 3, 200000) if not x.get("auction")]
+    rows = []
+    if kind == "card":
+        c = {**cards.DEFAULTS, **(s.get("cards") or {})}
+        sealed = bool(re.search("|".join(cards.SEALED_KINDS), name, re.I))
+        for it in found:
+            t = it["title"].lower()
+            if words and sum(w in t for w in words) < min(2, len(words)):
+                continue
+            g = cards.group_of(it["title"], "sealed" if sealed else "slab")
+            if not g and not sealed and not cards.GRADE_RX.search(it["title"]) and not re.search(
+                    r"prox|custom|orica|fake|reprint|\blot\b|bundle of|you pick|random|mystery", t):
+                g = "Ungraded"
+            if g:
+                rows.append((it, g))
+
+        def cost(sale, g):
+            ship = c["ship_sealed"] if g in ("sealed", "Pokemon Center") else c["ship_slab"] if g != "Ungraded" else 5
+            return sale * (1 + s["resale_tax_rate"]) * c["fee_rate"] + 0.40 + ship
+        min_profit, what = c["min_profit"], "card"
+    else:
+        c = {**luxe.DEFAULTS, **(s.get("luxe") or {})}
+        bag = bool(re.search(r"bag|purse|tote|crossbody|clutch|satchel|backpack|wallet|pochette|speedy|neverfull", name, re.I))
+        for it in found:
+            t = it["title"].lower()
+            if words and sum(w in t for w in words) < min(2, len(words)):
+                continue
+            g = luxe.group_of(it)
+            if g:
+                rows.append((it, g))
+
+        def cost(sale, g):
+            ship = c["ship"]["bag" if bag else "jewelry"] if sale > 300 else 10
+            return luxe.fee(sale * (1 + s["resale_tax_rate"]), c["fee_tiers"]) + ship
+        min_profit, what = c["min_profit"], "bag" if bag else "jewelry"
+
+    cc = {"min_samples": 3}
+    mk = coins.build_market(rows, cc, min_samples=3)
+    grades = sorted(({"group": g, "n": v["n"], "market": round(coins.resale(v, {"ask_to_sale": c["ask_to_sale"]}))}
+                     for g, v in mk.items()), key=lambda r: -r["n"])
+    listings = []
+    for it, g in rows:
+        gm = mk.get(g)
+        if not gm:
+            listings.append({"title": it["title"][:140], "price": round(it["price"]), "url": it["url"], "image": it.get("image", ""),
+                             "condition": g, "profit": None, "max_buy": None, "deal": False, "too_cheap": False, "ships_from": None})
+            continue
+        sale = coins.resale(gm, {"ask_to_sale": c["ask_to_sale"]})
+        net = sale - cost(sale, g)
+        bar = coins.floor(it["price"], min_profit, s)
+        profit = net - it["price"] * (1 + s["buy_tax_rate"])
+        too_cheap = it["price"] < sale * 0.4
+        listings.append({"title": it["title"][:140], "price": round(it["price"]), "url": it["url"], "image": it.get("image", ""),
+                         "condition": g, "profit": round(profit), "max_buy": round(max(0, (net - bar) / (1 + s["buy_tax_rate"]))),
+                         "deal": profit >= bar and not too_cheap, "too_cheap": too_cheap, "ships_from": None})
+    listings.sort(key=lambda x: (not x["deal"], -(x["profit"] if x["profit"] is not None else -1e9)))
+    main = grades[0]["group"] if grades else None
+    market = ({"sale": grades[0]["market"], "basis": f"{main}: {int(c['ask_to_sale'] * 100)}% of the median ask, capped at the 3rd-cheapest",
+               "n": grades[0]["n"]} if main else None)
+    return {"kind": kind, "type": what, "identified": {"name": name, "how": how, "alts": alts}, "query": name, "market": market,
+            "grades": grades[:8], "listings": listings[:30], "min_profit": min_profit}
+
+
+def lookup_card(tok, name, how, alts, s):
+    return _grouped_lookup(tok, name, how, alts, s, "card")
+
+
+def lookup_luxe(tok, name, how, alts, s):
+    return _grouped_lookup(tok, name, how, alts, s, "luxe")
+
+
+# ---------------------------------------------------------------- start tracking what you looked up
+
+def _words_regex(name, kind):
+    """Words a listing title must contain to be this item (regex terms, as the scanner's item lists use)."""
+    low = name.lower()
+    terms = []
+    y = re.search(r"\b(1[6-9]\d\d|20[0-3]\d)(?:[\s-]*(cc|[pdsow]))?\b", low)
+    if y and kind == "coin":
+        terms.append(y.group(1) + (r"[\s-]*" + y.group(2) if y.group(2) and y.group(2) != "p" else r"(?![\s-]*(?:cc|[dsow])\b)"))
+    num = re.search(r"\b\d{1,3}/\d{2,3}\b", low)
+    if num:
+        terms.append(re.escape(num.group(0)))
+    for w in _filter_words(re.sub(r"\b(1[6-9]\d\d|20[0-3]\d)(?:[\s-]*(?:cc|[pdsow]))?\b|\b\d{1,3}/\d{2,3}\b", " ", low)):
+        if len(terms) >= 3:
+            break
+        terms.append(re.escape(w))
+    return terms
+
+
+def track_entry(result):
+    """What the scanner should add for this lookup, or None (already tracked, unnamed, or a failed lookup)."""
+    if result.get("error") or result.get("mode") == "lot":
+        return None
+    kind = result.get("kind") or "watch"
+    ident = result.get("identified") or {}
+    name = (ident.get("name") or "").strip()
+    if not name or len(name) < 4 or result.get("model_id"):
+        return None
+    query = re.sub(r"\s+", " ", result.get("query") or name).strip()
+    market = (result.get("market") or {}).get("sale")
+    if kind == "watch":
+        slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40]
+        ref = next((r for r in re.findall(r"\b[a-z]{0,5}\d[a-z0-9.\-/]{3,}\b", name.lower())
+                    if not re.fullmatch(r"\d{1,4}(mm|m)?|(19|20)\d\d", r)), None)
+        words = [w for w in re.findall(r"[a-z0-9-]{3,}", name.lower()) if w not in coins.FILLER][:4]
+        if not ref and len(words) < 2:
+            return None  # "Seiko" alone would match every Seiko
+        return {"kind": "watch", "name": name, "model": {
+            "id": "lk-" + slug, "name": name, "query": query, "match": [ref] if ref else [" ".join(words)],
+            "min_price": max(30, int(market * 0.35)) if market else 50, "kw": "lk" + (ref or words[0]).replace("-", "")[:12],
+            "series": "Added from Lookup", "oem": "", "tells": [], "retail_note": "added from Lookup"}}
+    terms = _words_regex(name, kind)
+    if len(terms) < 2:
+        return None
+    if kind == "coin":
+        raw = bool(result.get("grades")) and result["grades"][0]["group"] == "Ungraded"
+        return {"kind": "coin", "name": name, "item": [name, query, terms] + (["raw"] if raw else [])}
+    if kind == "card":
+        sealed = bool(re.search("|".join(cards.SEALED_KINDS), name, re.I))
+        return {"kind": "card", "name": name, "item": [name, query, terms, "sealed" if sealed else "slab"]}
+    if kind == "luxe":
+        typ = "bag" if result.get("type") == "bag" else "jewelry"
+        return {"kind": "luxe", "name": name, "item": [name, query, terms, typ, max(20, int(market * 0.35)) if market else 30]}
+    return None

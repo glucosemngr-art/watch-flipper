@@ -17,6 +17,7 @@ import urllib.request
 
 import yaml
 
+import anylookup
 import coins
 import scan
 import sources
@@ -101,42 +102,72 @@ def price_listings(listings, sale, s):
     return out
 
 
-def run_coin(req, s, tok):
-    """Lookup tab, coin mode: photo and/or 'year type grade' -> what it is, each grade's price, listings that pay."""
-    keywords = re.sub(r"\s+", " ", (req.get("keywords") or "")).strip()[:120]
-    images = [i for i in (req.get("images") or []) if i][:4]
-    similar, seen = [], set()
+def _similar(tok, images, category, exclude=()):
+    """Look-alike listings for each photo (eBay's visual search); one listing found by several photos counts once."""
+    out, seen = [], set()
     for img in images:
-        base64.b64decode(img, validate=True)
-        for x in sources.ebay_search_by_image(tok, img, 40, category=coins.EBAY_COIN_CATEGORY):
-            if x["id"] not in seen:
+        for x in sources.ebay_search_by_image(tok, img, 40, category=category):
+            if x["id"] not in seen and not sources.excluded(x["title"], exclude):
                 seen.add(x["id"])
-                similar.append(x)
-    result = coins.lookup(tok, keywords, [x["title"] for x in similar], s)
-    result.update({"keywords": keywords, "photos": len(images),
-                   "similar": [{"title": x["title"][:120], "price": round(x["price"]), "url": x["url"], "image": x["image"]}
-                               for x in similar[:8]]})
-    return result
+                out.append(x)
+    return out
+
+
+def _strip(similar):
+    return [{"title": x["title"][:120], "price": round(x["price"]), "url": x["url"], "image": x["image"]} for x in similar[:8]]
+
+
+KIND_NAME = {"watch": "Watch", "coin": "Coin", "card": "Trading card", "luxe": "Bag / jewelry"}
 
 
 def run(req, data_dir, cfg, s, tok):
-    if req.get("kind") == "coin":
-        return run_coin(req, s, tok)
+    """One lookup, any category: read the photo's words, work out what it is, name it, price it, track it."""
+    keywords = re.sub(r"\s+", " ", (req.get("keywords") or "")).strip()[:120]
+    images = [i for i in (req.get("images") or [req.get("image")]) if i][:4]
+    for img in images:
+        base64.b64decode(img, validate=True)  # reject anything that isn't an image payload
+    ocr = anylookup.ocr_text(images)
+    small = [anylookup.shrink_for_ebay(i) for i in images]
+    kind, detected = req.get("kind") or "auto", None
+    any_similar = []
+    if kind not in anylookup.KINDS:
+        if small and not keywords:
+            any_similar = _similar(tok, small[:1], None)
+        kind, score = anylookup.detect(" ".join([keywords, ocr]), [x["title"] for x in any_similar])
+        detected = KIND_NAME[kind] + ("" if not any(score.values()) else
+                                      f" (from {'your keywords and ' if keywords else ''}{'the words in your photo and ' if ocr else ''}what it looks like)")
+    if kind == "watch":
+        r = run_watch({**req, "images": small, "keywords": keywords}, data_dir, cfg, s, tok, ocr)
+    elif kind == "coin":
+        similar = _similar(tok, small, coins.EBAY_COIN_CATEGORY)
+        r = coins.lookup(tok, keywords, [x["title"] for x in similar], s, ocr=ocr)
+        r["similar"] = _strip(similar)
+    else:
+        similar = _similar(tok, small, anylookup.CARD_CATEGORY) if kind == "card" else (any_similar or _similar(tok, small, None))
+        name, how, alts = anylookup.best_name(keywords, ocr, [x["title"] for x in similar])
+        if not name:
+            r = {"kind": kind, "identified": {"name": None, "how": how}, "listings": [], "market": None, "query": ""}
+        else:
+            r = (anylookup.lookup_card if kind == "card" else anylookup.lookup_luxe)(tok, name, how, alts, s)
+        r["similar"] = _strip(similar)
+    r.update({"kind": kind, "keywords": keywords, "photos": len(images), "photo_text": ocr, "detected": detected})
+    r["track"] = anylookup.track_entry(r)
+    return r
+
+
+def run_watch(req, data_dir, cfg, s, tok, ocr=""):
     models = cfg["models"]
     exclude = cfg.get("exclude", [])
     keywords = re.sub(r"\s+", " ", (req.get("keywords") or "")).strip()[:120]
     images = [i for i in (req.get("images") or [req.get("image")]) if i][:4]
-    similar, seen = [], set()
-    for img in images:  # one visual search per photo; listings found by several photos count once
-        base64.b64decode(img, validate=True)  # reject anything that isn't an image payload
-        for x in sources.ebay_search_by_image(tok, img, 40):
-            if x["id"] not in seen and not sources.excluded(x["title"], exclude):
-                seen.add(x["id"])
-                similar.append(x)
-    ident = identify([x["title"] for x in similar], keywords, models)
+    similar = _similar(tok, images, sources.EBAY_WATCH_CATEGORY, exclude)
+    by_text = sources.match_model(ocr, models) if ocr and not keywords else None
+    ident = ({"name": by_text["name"], "model": by_text, "confidence": 1.0, "how": "the words in your photo match a tracked model"}
+             if by_text else identify([x["title"] for x in similar], keywords, models))
     m = ident["model"]
     query = (m["query"] if m else (keywords or ident["name"])) or ""
-    result = {"keywords": keywords, "photos": len(images), "identified": {k: v for k, v in ident.items() if k != "model"},
+    result = {"keywords": keywords, "photos": len(images),
+              "identified": {k: v for k, v in ident.items() if k != "model"},
               "model_id": m["id"] if m else None, "query": query,
               "similar": [{"title": x["title"][:120], "price": round(x["price"]), "url": x["url"], "image": x["image"]}
                           for x in similar[:8]]}
@@ -183,7 +214,7 @@ def run_lot(req, data_dir, cfg, s, tok):
     """A Facebook lot, one photo per watch: eBay's visual search on each photo -> what it is, what it sells for."""
     models, exclude = cfg["models"], cfg.get("exclude", [])
     rows = {r["id"]: r for r in Vault(data_dir, os.environ.get("PASSPHRASE", "")).load("leads.enc", {}).get("models", [])}
-    images = [i for i in (req.get("images") or []) if i][:LOT_MAX]
+    images = [anylookup.shrink_for_ebay(i) for i in (req.get("images") or []) if i][:LOT_MAX]
     items = []
     for n, img in enumerate(images, 1):
         base64.b64decode(img, validate=True)

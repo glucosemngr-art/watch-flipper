@@ -356,6 +356,46 @@ DEFAULTS = {
 }
 
 
+TRACK_MAX = 60  # per category: the oldest lookups drop off first
+
+
+def add_tracked(state, data_dir, models, s, now):
+    """Everything you look up on the dashboard is tracked from then on: read new lookup results, remember them in the
+    (encrypted) state, and add them to the watch models / coin, card and luxury item lists for this scan."""
+    tr = state.setdefault("tracked", {"watch": [], "coin": [], "card": [], "luxe": [], "ids": []})
+    done = set(tr.setdefault("ids", []))
+    folder = os.path.join(data_dir, "lookup")
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+        rid = name[:-5]
+        if not name.endswith(".json") or name.startswith("req-") or rid in done:
+            continue
+        try:
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                t = json.load(f).get("track")
+        except (OSError, ValueError):
+            continue
+        tr["ids"].append(rid)
+        if not t or t.get("kind") not in ("watch", "coin", "card", "luxe"):
+            continue
+        lst = tr.setdefault(t["kind"], [])
+        key = t["name"].lower()
+        if any(x["name"].lower() == key for x in lst):
+            continue
+        lst.append({"name": t["name"], "t": now, "model": t.get("model"), "item": t.get("item")})
+        del lst[:-TRACK_MAX]
+    del tr["ids"][:-500]
+    known = {m["id"] for m in models} | {m["name"].lower() for m in models}
+    extra = [x["model"] for x in tr.get("watch", []) if x.get("model") and x["model"]["id"] not in known and x["name"].lower() not in known]
+    s = dict(s)
+    for kind, mod, key in (("coin", coins, "coins"), ("card", cards, "cards"), ("luxe", luxe, "luxe")):
+        base = (s.get(key) or {}).get("items") or mod.DEFAULTS["items"]
+        names = {it[0].lower() for it in base}
+        more = [x["item"] for x in tr.get(kind, []) if x.get("item") and x["item"][0].lower() not in names]
+        if more:
+            s[key] = {**(s.get(key) or {}), "items": list(base) + more}
+    return models + extra, s
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True)
@@ -381,6 +421,8 @@ def main():
     state = vault.load("state.enc", {"samples": {}, "seen": {}, "seeded": [], "calls": {}, "runs": 0})
     doc = vault.load("leads.enc", {"leads": []})
     health, errors = {}, []
+    models, s = add_tracked(state, a.data, models, s, now)
+    by_id = {m["id"]: m for m in models}
 
     if a.test_alert:
         try:

@@ -144,7 +144,7 @@ def _parse_summaries(d, keep_parts=False):
 
 def ebay_search_by_image(token, image_b64, limit=50, category=EBAY_WATCH_CATEGORY):
     """eBay's visual search: listings that look like the photo (any price, Buy It Now or auction)."""
-    q = urllib.parse.urlencode({"category_ids": category, "limit": str(limit),
+    q = urllib.parse.urlencode({**({"category_ids": category} if category else {}), "limit": str(limit),
                                 "filter": "priceCurrency:USD,itemLocationCountry:US"})
     d = _request(f"https://api.ebay.com/buy/browse/v1/item_summary/search_by_image?{q}",
                  {"Authorization": f"Bearer {token}", "X-EBAY-C-MARKETPLACE-ID": "EBAY_US", "Content-Type": "application/json"},

@@ -98,6 +98,10 @@ JUNK_RX = re.compile(
     r"\blots?\b|\brolls?\b|\bset\b|\bx\s?[2-9]\b|\b[2-9]\s?x\b|you\s*pick|choose|random|mystery|\bbag\b|"
     r"\braw\b|ungraded|not\s*graded|slab\s*only|empty\s*slab|holder\s*only|label\s*only|\bbox\s*only|coa\s*only|"
     r"chinese|fantasy|restrike|reproduction|\bpattern\b", re.I)
+# Lookup also prices ungraded coins, medals and tokens (roughly: condition varies), so it skips only the clearly-not-it
+LOOKUP_JUNK_RX = re.compile(r"replica|\bcopy\b|novelty|colori[sz]ed|painted|gold[\s-]*plated|\blots?\b|\brolls?\b|"
+                            r"\bx\s?[2-9]\b|\b[2-9]\s?x\b|you\s*pick|choose|random|mystery|empty\s*slab|holder\s*only|\bbox\s*only|"
+                            r"coa\s*only|cleaned|damaged|holed|details", re.I)
 DESC_RX = re.compile(r"replica|\bcopy\b|not\s*authentic|counterfeit|fake|cleaned|damaged|details|cracked\s*(?:slab|holder)|"
                      r"tamper|regrade|crack(?:ed)?\s*out", re.I)
 TYPES = ["morgan", "peace", "walking liberty", "franklin", "kennedy", "mercury", "barber", "seated liberty", "standing liberty",
@@ -129,6 +133,16 @@ def grade_of(title):
         if rx.search(title) and not (tag == "PL" and "DMPL" in extras) and not (tag == "FB" and "FBL" in extras):
             extras.append(tag)
     return " ".join([grader, grade] + extras)
+
+
+def group_for(title, item):
+    """Group of a listing for one tracked item: its grade, or "Ungraded" for items added from Lookup that mostly sell raw."""
+    g = grade_of(title)
+    if g or len(item) < 4 or item[3] != "raw":
+        return g
+    if LOOKUP_JUNK_RX.search(title) or GRADE_RX.search(title) or GRADE_FIRST_RX.search(title):
+        return None
+    return "Ungraded"
 
 
 def tiered(amount, tiers):
@@ -217,6 +231,77 @@ def search(tok, query, c):
     return sources.ebay_search_any(tok, query, c["min_price"] * 0.4, c["max_price"] * 2.5, category=EBAY_COIN_CATEGORY)
 
 
+FILLER = set("""a an the of and with in on from for to by at or see photos photo pics picture look l@@k wow nice beautiful gorgeous
+rare scarce key date dates coin coins piece pieces lot free shipping ship fast us usa u.s. united states america american's
+bu unc uncirculated brilliant choice gem superb toned toning original details graded certified authentic genuine real
+pcgs ngc anacs cacg icg cac slab slabbed holder new old vintage antique estate collection collector collectible
+great good fine very high grade condition circulated sale sell selling state ms pr pf proof dcam cameo ultra deep
+item items one only #""".split())
+
+
+def _tokens(title):
+    t = title.lower().replace("st.", "st").replace("saint-", "saint ")
+    t = re.sub(r"\b(?:pcgs|ngc|anacs|cacg|icg)\b.{0,25}?\b(?:ms|pr|pf|sp|au|xf|ef|vf|f|vg|g|ag)[\s-]?\d{1,2}\+?", " ", t)
+    t = re.sub(r"\b(?:ms|pr|pf|sp|au|xf|ef|vf|vg|ag)[\s-]?\d{1,2}\+?(?!\d)", " ", t)
+    t = re.sub(r"\b(1[789]\d\d|20[0-3]\d)\s+(cc|[pdsow])\b", r"\1-\2", t)  # "1881 s" -> "1881-s"
+    toks = re.findall(r"\$?\d+(?:[./-]\d+)*(?:-[a-z]{1,2})?|[a-z][a-z'&.-]*", t)
+    return [w.strip(".-'") for w in toks if w.strip(".-'") and w.strip(".-'") not in FILLER and not re.fullmatch(r"\d{6,}", w)]
+
+
+def _nice(words):
+    out = []
+    for w in words:
+        if re.fullmatch(r"(1[789]\d\d|20[0-3]\d)-[a-z]{1,2}", w):
+            out.append(w.upper())
+        elif w[:1].isdigit() or w.startswith("$"):
+            out.append(w)
+        else:
+            out.append(w.upper() if len(w) <= 3 and w in ("vdb", "ddo", "ddr", "ike", "rcm", "gsa", "cc") else w.title())
+    return " ".join(out)
+
+
+def name_from_titles(titles, boost=()):
+    """The coin's name, read off eBay listings that look like your photo: the longest phrase most of them share,
+    plus the most common date. -> (name, how many titles have it, [other names])."""
+    toks = [_tokens(t) for t in titles]
+    if not toks:
+        return None, 0, []
+    need = max(2, round(0.25 * len(toks)))
+    counts = collections.Counter()
+    for tk in toks:
+        grams = set()
+        words = [w for w in tk if not YEAR_RX.fullmatch(w.split("-")[0])]  # dates differ, the name doesn't
+        for n in range(1, 6):
+            for i in range(len(words) - n + 1):
+                g = tuple(words[i:i + n])
+                if not all(re.fullmatch(r"\d+", w) for w in g):
+                    grams.add(g)
+        counts.update(grams)
+    cands = [(g, k) for g, k in counts.items() if k >= need]
+    if not cands:
+        return None, 0, []
+    boost = {b.lower() for b in boost}
+    score = lambda gk: gk[1] * (1 + 0.6 * (len(gk[0]) - 1)) * (1.5 if any(w in boost for w in gk[0]) else 1)
+    cands.sort(key=score, reverse=True)
+    picked = []
+    for g, k in cands:  # drop phrases that are just a piece of a better one
+        if any(" ".join(g) in " ".join(p) for p, _ in picked):
+            continue
+        picked.append((g, k))
+        if len(picked) == 4:
+            break
+    best, k = picked[0]
+    years = collections.Counter()
+    for tk in toks:
+        if " ".join(best) in " ".join(tk):
+            y = next((w for w in tk if YEAR_RX.fullmatch(w.split("-")[0]) or YEAR_RX.fullmatch(w)), None)
+            if y:
+                years[y] += 1
+    year = next((y for y, c in years.most_common(1) if c >= max(2, 0.4 * k)), "")
+    name = (_nice([year]) + " " if year else "") + _nice(list(best))
+    return name, k, [_nice(list(g)) for g, _ in picked[1:]]
+
+
 def identify(titles):
     """Best guess at the coin from eBay titles (photo search): '1881-S Morgan', or None."""
     low = [t.lower().replace("st.", "st").replace("saint-", "saint ") for t in titles]
@@ -257,7 +342,7 @@ def scan(state, s, now, tok, calls, today, errors, touched):
             for it in found:
                 if it.get("auction") or not item_matches(it["title"], item[2]):
                     continue
-                g = grade_of(it["title"])
+                g = group_for(it["title"], item)
                 if g:
                     rows.append((it, g))
             mk = build_market(rows, c)
@@ -276,7 +361,7 @@ def scan(state, s, now, tok, calls, today, errors, touched):
     for lid, l in list(leads.items()):
         if lid in touched:
             continue
-        still = l["item"] in items and grade_of(l["title"]) == l["group"]
+        still = l["item"] in items and group_for(l["title"], items[l["item"]]) == l["group"]
         again = evaluate(l, l["item"], l["group"], markets.get(l["item"], {}).get("groups"), s, c) if still else None
         if not again or l.get("check") == "gone" or now - l["found"] > c["keep_days"] * DAY:
             del leads[lid]
@@ -296,18 +381,29 @@ def scan(state, s, now, tok, calls, today, errors, touched):
     return out, alerts, info
 
 
-def lookup(tok, keywords, image_titles, s):
+def lookup(tok, keywords, image_titles, s, ocr=""):
     """Lookup tab, coins: what the coin is, what each grade sells for, and the Buy It Now listings that pay."""
     c = {**DEFAULTS, **(s.get("coins") or {})}
-    name, n = (keywords, 0) if keywords else identify(image_titles)
+    alts, label = [], grade_of(ocr) if ocr else None  # a PCGS / NGC label in the photo gives the grade
+    if keywords:
+        name, how = keywords, "searching your keywords as typed"
+    else:
+        name, n, alts = name_from_titles(image_titles, boost=ocr.split())
+        how = f"{n} of {len(image_titles)} look-alike listings on eBay share this name" if name else ""
+        if name and any(w.lower() in name.lower().split() for w in ocr.split() if len(w) > 3):
+            how += " and it matches words in your photo"
+        if not name:
+            name, n = identify(image_titles)
+            how = f"{n} of {len(image_titles)} look-alike listings on eBay are {name}" if name else ""
+        if not name and ocr:
+            name, how = " ".join(w for w in ocr.split() if not re.fullmatch(r"\d{7,}", w))[:60], "the words printed in your photo"
     if not name:
         return {"identified": {"name": None, "confidence": 0, "how": "couldn't tell the coin from the photo; add the year and type"},
                 "listings": [], "market": None, "query": ""}
-    how = "searching your keywords as typed" if keywords else f"{n} of {len(image_titles)} similar eBay listings are {name}"
-    want = grade_of(keywords) if keywords else None  # "1881-S morgan pcgs ms65" -> only that grade
+    want = grade_of(keywords) if keywords else label  # "1881-S morgan pcgs ms65" -> only that grade
     plain = GRADE_FIRST_RX.sub(" ", GRADE_RX.sub(" ", keywords or name))
     plain = re.sub(r"\b(?:ms|pr|pf|au|xf|vf)[\s-]?\d{1,2}\+?\b", " ", plain, flags=re.I)  # a grade typed without a grader
-    query = re.sub(r"\s+", " ", plain).strip() + ("" if re.search(r"pcgs|ngc", plain, re.I) else " pcgs ngc")
+    query = re.sub(r"\s+", " ", plain).strip() + (" pcgs ngc" if want and not re.search(r"pcgs|ngc", plain, re.I) else "")
     words = [w for w in re.findall(r"[a-z]{4,}", plain.lower()) if w not in ("pcgs", "graded", "coin", "dollar", "cent", "half")][:2]
     yr = YEAR_RX.search(plain)
     found = [x for x in search(tok, query, c) if not x.get("auction")]
@@ -318,7 +414,8 @@ def lookup(tok, keywords, image_titles, s):
             continue
         if yr and yr.group(1) not in t:
             continue
-        g = grade_of(it["title"])
+        g = grade_of(it["title"]) or ("Ungraded" if not want and not LOOKUP_JUNK_RX.search(it["title"])
+                                      and not GRADE_RX.search(it["title"]) and not GRADE_FIRST_RX.search(it["title"]) else None)
         if g:
             rows.append((it, g))
     mk = build_market(rows, c, min_samples=3)
@@ -340,6 +437,6 @@ def lookup(tok, keywords, image_titles, s):
     listings.sort(key=lambda x: (not x["deal"], -(x["profit"] if x["profit"] is not None else -1e9)))
     market = ({"sale": round(resale(mk[main], c)), "basis": f"{main}: {int(c['ask_to_sale'] * 100)}% of the median ask, "
                "capped at the 3rd-cheapest", "n": mk[main]["n"]} if main else None)
-    return {"kind": "coin", "identified": {"name": name, "confidence": 1.0 if keywords else round(n / max(1, len(image_titles)), 2), "how": how},
+    return {"kind": "coin", "identified": {"name": name, "how": how + (f" · your photo shows {label}" if label and not keywords else ""), "alts": alts},
             "query": query, "market": market, "grades": grades[:8], "grade": want, "listings": listings[:30],
             "min_profit": c["min_profit"]}
