@@ -18,8 +18,7 @@ DAY = 86400
 
 
 def floor(price, normal, s):
-    """Deals you can buy for under small_deal_max ($100) need only small_deal_profit ($15)."""
-    return min(normal, s.get("small_deal_profit", 15)) if price <= s.get("small_deal_max", 100) else normal
+    return sources.deal_floor(price, normal, s)
 
 DEFAULTS = {
     "enabled": True,
@@ -33,6 +32,7 @@ DEFAULTS = {
     "suspicious_below": 0.45,  # under 45% of market: almost always fake. Shown, never alerted
     "searches_per_scan": 3,
     "checks_per_scan": 2,
+    "auction_searches": 1,    # auction searches per scan (6 items each, rotating)
     "max_alerts": 3,
     "keep_days": 10,
     # [name, eBay search, words that must all be in the title ("a|b" = either), "bag" or "jewelry", lowest real price]
@@ -188,6 +188,21 @@ def scan(state, s, now, tok, calls, today, errors, touched):
                     lead["found"] = now
                     leads[lead["id"]] = lead
                     new.append(lead)
+
+        # auctions ending soon, priced like Buy It Now at the current bid + shipping; each gets a max bid
+        if c["auction_searches"] and s.get("auctions", True):
+            found = sources.auction_pass(tok, st, sources.auction_words(c["items"]), c["auction_searches"],
+                                         now + s.get("auction_window_min", 180) * 60, c["max_price"], None, calls, today, errors, "luxury")
+
+            def price_it(it):
+                for item in c["items"]:
+                    if item_matches(it["title"], item[2]):
+                        g = group_of(it)
+                        lead = g and evaluate(it, item, g, markets.get(item[0], {}).get("groups"), s, c)
+                        if lead:
+                            return lead
+                return None
+            sources.merge_auctions(found, leads, new, now, price_it)
         sources.check_listings(tok, leads, c["checks_per_scan"], judge, errors, calls, today, "luxe")
 
     for lid, l in list(leads.items()):
@@ -201,6 +216,7 @@ def scan(state, s, now, tok, calls, today, errors, touched):
             continue
         for k in ("market", "ask_median", "n", "fees", "profit", "pct_of_market", "max_pay", "suspicious"):
             l[k] = again[k]
+    sources.auction_upkeep(leads, now)
     out, alerts = sources.wrap_up(leads, new, seen, now, c["max_alerts"])
     alerts = [l for l in alerts if l["price"] <= s.get("alert_budget", 5000)]  # over what you can spend today: dashboard only
     rows = []

@@ -146,8 +146,8 @@ def net_after_resale(sale, s):
 
 
 def profit_floor(price, normal, s):
-    """Smallest profit worth a lead: deals you can buy for under small_deal_max ($100) need only small_deal_profit ($15)."""
-    return min(normal, s.get("small_deal_profit", 15)) if price <= s.get("small_deal_max", 100) else normal
+    """Smallest profit worth a lead: $15 up to $100, then 15% of the price until the normal minimum."""
+    return sources.deal_floor(price, normal, s)
 
 
 def japan_landed(jpy, fx, s):
@@ -345,7 +345,7 @@ def money(x):
 
 DEFAULTS = {
     "speed_min_sales": 4, "hot_score": 80, "steady_score": 55, "slow_profit_x": 2, "alert_speeds": ["hot", "steady", "learning"],
-    "budget": 150000, "alert_budget": 5000, "min_margin": 0.08, "buy_tax_rate": 0.06, "auctions": True, "auction_window_min": 30, "min_profit": 100, "resale_shipping": 30, "small_deal_max": 100, "small_deal_profit": 15, "small_ship": 10, "small_ship_below": 300,
+    "budget": 150000, "alert_budget": 5000, "min_margin": 0.08, "buy_tax_rate": 0.06, "auctions": True, "auction_window_min": 180, "mid_deal_margin": 0.15, "min_profit": 100, "resale_shipping": 30, "small_deal_max": 100, "small_deal_profit": 15, "small_ship": 10, "small_ship_below": 300,
     "fee_tiers": [[1000, 0.15], [7500, 0.065], [None, 0.03]], "per_order_fee": 0.40, "resale_tax_rate": 0.07,
     "min_sold": 5, "sold_to_sale": 0.95, "daily_call_limit": 5000, "min_samples": 8, "lookback_days": 60,
     "ask_to_sale": 0.85, "too_good_floor": 0.45, "opening_ratio": 0.88, "max_alerts_per_run": 8,
@@ -449,16 +449,16 @@ def main():
     n_search = int((s["daily_call_limit"] * 0.97 - used) // max(1, runs_left)) - auction_calls
     mset = {**metals.DEFAULTS, **(s.get("metals") or {})}
     if mset["enabled"]:  # leave room for the gold & silver search and its listing checks
-        n_search -= mset["searches_per_scan"] + mset["checks_per_scan"]
+        n_search -= mset["searches_per_scan"] + mset["checks_per_scan"] + mset["auction_searches"]
     cset = {**cards.DEFAULTS, **(s.get("cards") or {})}
     if cset["enabled"]:  # and for Pokemon slabs & sealed: item searches and listing checks
-        n_search -= cset["searches_per_scan"] + cset["checks_per_scan"]
+        n_search -= cset["searches_per_scan"] + cset["checks_per_scan"] + cset["auction_searches"]
     oset = {**coins.DEFAULTS, **(s.get("coins") or {})}
     if oset["enabled"]:  # and for graded coins
-        n_search -= oset["searches_per_scan"] + oset["checks_per_scan"]
+        n_search -= oset["searches_per_scan"] + oset["checks_per_scan"] + oset["auction_searches"]
     lset = {**luxe.DEFAULTS, **(s.get("luxe") or {})}
     if lset["enabled"]:  # and for designer bags & fine jewelry
-        n_search -= lset["searches_per_scan"] + lset["checks_per_scan"]
+        n_search -= lset["searches_per_scan"] + lset["checks_per_scan"] + lset["auction_searches"]
     wset = {**wanted.DEFAULTS, **(s.get("wanted") or {})}
     if wset["enabled"]:  # and for Wanted requests (one search each, the ones that waited longest)
         n_search -= wset["searches_per_scan"]
@@ -871,7 +871,7 @@ def main():
         "metals": metal_out, "spot": spot, 
         "cards": card_out, "card_info": card_info, "coins": coin_out, "coin_info": coin_info, "luxe": luxe_out, "luxe_info": luxe_info, "wanted": want_out, "wanted_info": want_info,
         "japan": {**s["japan"], "fx": rate, "import_rate": s["import_rate"], "import_fixed": s["import_fixed"]},
-        "settings": {k: s[k] for k in ("budget", "min_profit", "resale_shipping", "small_ship", "small_ship_below", "small_deal_max", "small_deal_profit", "buy_tax_rate", "min_samples", "ask_to_sale",
+        "settings": {k: s[k] for k in ("budget", "min_profit", "resale_shipping", "small_ship", "small_ship_below", "small_deal_max", "small_deal_profit", "mid_deal_margin", "buy_tax_rate", "min_samples", "ask_to_sale",
                                        "min_sold", "sold_to_sale", "resale_tax_rate", "import_rate", "slow_profit_x",
                                        "fee_tiers", "per_order_fee", "vintage_profit_x")},
     })

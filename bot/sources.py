@@ -244,7 +244,7 @@ def ebay_box_search(token, brand, limit=50):
     return out
 
 
-def ebay_auctions(token, keywords, ends_before_epoch, max_bid, limit=200):
+def ebay_auctions(token, keywords, ends_before_epoch, max_bid, limit=200, category=EBAY_WATCH_CATEGORY):
     """Auctions ending before the given time, with the current bid at or under max_bid.
     Several model keywords go in one search using eBay's OR syntax: (a,b,c)."""
     end_iso = datetime.fromtimestamp(ends_before_epoch, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
@@ -256,7 +256,7 @@ def ebay_auctions(token, keywords, ends_before_epoch, max_bid, limit=200):
         "itemLocationCountry:US",  # auctions: US only (import charges on top of a bid are hard to judge)
     ])
     q = urllib.parse.urlencode({
-        "q": "(" + ",".join(keywords) + ")", "category_ids": EBAY_WATCH_CATEGORY, "filter": flt,
+        "q": "(" + ",".join(keywords) + ")", **({"category_ids": category} if category else {}), "filter": flt,
         "sort": "endingSoonest", "limit": str(limit),
     })
     d = _request(f"https://api.ebay.com/buy/browse/v1/item_summary/search?{q}",
@@ -297,6 +297,87 @@ def ebay_auctions(token, keywords, ends_before_epoch, max_bid, limit=200):
 
 # ---------- shared by the cards and metals passes ----------
 DAY = 86400
+
+GENERIC_WORDS = {"bracelet", "necklace", "pendant", "ring", "love", "bag", "medium", "small", "jumbo", "classic", "box",
+                 "booster", "elite", "trainer", "bundle", "vmax", "silver", "gold", "half", "dollar", "cent", "shoulder",
+                 "sealed", "pokemon", "card", "coin", "eagle", "liberty", "type", "american", "vintage", "pm", "mm"}
+
+
+def auction_words(items):
+    """One plain search word per tracked item (the most telling word of its search), for OR-batched auction searches."""
+    out = []
+    for it in items:
+        w = next((w for w in re.findall(r"[a-z]{4,}", it[1].lower()) if w not in GENERIC_WORDS), None)
+        if w:
+            out.append(w)
+    return list(dict.fromkeys(out))
+
+
+def deal_floor(price, normal, s):
+    """Smallest profit worth a lead. Up to small_deal_max ($100): small_deal_profit ($15). Above it the bar grows with
+    the price (mid_deal_margin, 15%) until it reaches the category's normal minimum, so there's no cliff at $101."""
+    small = s.get("small_deal_profit", 15)
+    if price <= s.get("small_deal_max", 100):
+        return min(normal, small)
+    return min(normal, max(small, price * s.get("mid_deal_margin", 0.15)))
+
+
+def auction_upkeep(leads, now):
+    """Drop ended auctions; keep each one's max bid in step with its latest price."""
+    for lid, l in list(leads.items()):
+        if not l.get("auction"):
+            continue
+        if (l.get("ends") or 0) <= now:
+            del leads[lid]
+            continue
+        l["suspicious"] = False  # a low bid early on is normal, not a sign of a fake
+        l["max_bid"] = max(0, round(l.get("max_pay", 0) - (l.get("shipping") or 0)))
+
+
+def auction_pass(tok, st, words, per_scan, ends_before, max_bid, category, calls, today, errors, what, size=6):
+    """Auctions ending soon for a few batches of words (size per search, rotating)."""
+    batches = [words[k:k + size] for k in range(0, len(words), size)]
+    if not batches or not per_scan:
+        return []
+    i, out = st.get("auc_next", 0) % len(batches), []
+    for b in range(min(per_scan, len(batches))):
+        try:
+            out += ebay_auctions(tok, batches[(i + b) % len(batches)], ends_before, max_bid, category=category)
+        except SourceError as e:
+            errors.append(f"eBay {what} auctions: {e}")
+        calls[today] = calls.get(today, 0) + 1
+    st["auc_next"] = (i + per_scan) % len(batches)
+    return out
+
+
+def as_auction(lead, it):
+    """Turn a priced lead into an auction lead: the profit is at the current bid; bid up to max_bid (shipping is extra)."""
+    ship = it.get("shipping", 0) or 0
+    lead.update({"auction": True, "ends": it.get("ends"), "bids": it.get("bids", 0), "shipping": ship,
+                 "max_bid": max(0, round(lead.get("max_pay", 0) - ship)), "suspicious": False})
+    return lead
+
+
+def merge_auctions(found, leads, new, now, price_it):
+    """Add / refresh auction leads. price_it(listing) -> lead or None (no longer pays at the current bid)."""
+    for it in found:
+        if not it.get("ends") or it["ends"] <= now:
+            continue
+        lead = price_it(it)
+        if lead:
+            as_auction(lead, it)
+            old = leads.get(it["id"])
+            lead["found"] = old["found"] if old else now
+            for k in ("check", "check_note", "cert"):
+                if old and k in old:
+                    lead[k] = old[k]
+            if not old:
+                new.append(lead)
+            leads[it["id"]] = lead
+        elif it["id"] in leads:
+            del leads[it["id"]]
+
+
 
 
 def median(v):

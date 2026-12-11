@@ -24,6 +24,7 @@ DEFAULTS = {
     "max_price": 1500,
     "searches_per_scan": 1,   # eBay searches per scan (the list below rotates; each comes back every ~2 hours)
     "checks_per_scan": 3,     # new deals whose full listing gets read (item specifics + description)
+    "auction_searches": 1,    # auction searches per scan (one query each, rotating)
     "suspicious_below": 0.35,  # under 35% of melt is almost always plated or a wrong weight: shown, never alerted
     "max_alerts": 3,
     "keep_days": 10,
@@ -83,8 +84,7 @@ FINE_COIN_RX = re.compile(r"\b(?:eagle|maple ?leaf|krugerrand|buffalo|philharmon
 
 
 def floor(price, normal, s):
-    """Deals you can buy for under small_deal_max ($100) need only small_deal_profit ($15)."""
-    return min(normal, s.get("small_deal_profit", 15)) if price <= s.get("small_deal_max", 100) else normal
+    return sources.deal_floor(price, normal, s)
 
 def _grams(num, unit, bullion):
     u = unit.lower().replace(" ", "").replace(".", "")
@@ -243,6 +243,17 @@ def scan(state, s, now, ebay_tok, calls, today, errors, touched):
                 errors.append(f"eBay metals ({q}): {e}")
             calls[today] = calls.get(today, 0) + 1
         st["next"] = (i + m["searches_per_scan"]) % len(m["queries"])
+        if m["auction_searches"] and s.get("auctions", True):  # gold & silver auctions ending soon
+            found = sources.auction_pass(ebay_tok, st, m["queries"], m["auction_searches"], now + s.get("auction_window_min", 180) * 60,
+                                         m["max_price"], None, calls, today, errors, "metals", size=1)
+
+            def price_it(it):
+                p = parse(it["title"])
+                lead = p and evaluate(it, p, spot, s, m)
+                if lead:
+                    lead["query"], lead["pv"] = "auction", PARSER_V
+                return lead
+            sources.merge_auctions(found, leads, new, now, price_it)
         # read the full listing of new deals: item specifics and description can say "plated" or "filled"
         sources.check_listings(ebay_tok, leads, m["checks_per_scan"], judge, errors, calls, today, "metal")
     # today's spot for everything we're keeping; drop what no longer pays, ended, or is old (unless you're working on it)
@@ -261,6 +272,7 @@ def scan(state, s, now, ebay_tok, calls, today, errors, touched):
             continue
         for k in ("melt", "you_get", "profit", "pct_of_melt", "max_pay", "suspicious"):
             l[k] = again[k]
+    sources.auction_upkeep(leads, now)
     out, alerts = sources.wrap_up(leads, new, seen, now, m["max_alerts"])
     return out, alerts, {**{k: v for k, v in spot.items()}, "payout": {"gold": m["gold_payout"], "silver": m["silver_payout"]},
                          "sell_cost": m["sell_cost"], "min_profit": m["min_profit"], "enabled": m["enabled"]}

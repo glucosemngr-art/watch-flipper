@@ -31,6 +31,7 @@ DEFAULTS = {
     "suspicious_below": 0.40,  # under 40% of market: fake slab or typo. Shown, never alerted
     "searches_per_scan": 3,
     "checks_per_scan": 2,
+    "auction_searches": 1,    # auction searches per scan (6 items each, rotating)
     "max_alerts": 3,
     "keep_days": 7,
     # [name, eBay search, words that must all be in the title (regex, "a|b" = either)]
@@ -162,8 +163,7 @@ def ship_cost(sale, c):
 
 
 def floor(price, normal, s):
-    """Deals you can buy for under small_deal_max ($100) need only small_deal_profit ($15)."""
-    return min(normal, s.get("small_deal_profit", 15)) if price <= s.get("small_deal_max", 100) else normal
+    return sources.deal_floor(price, normal, s)
 
 
 def build_market(rows, c, min_samples=None):
@@ -356,6 +356,21 @@ def scan(state, s, now, tok, calls, today, errors, touched):
                     lead["found"] = now
                     leads[lead["id"]] = lead
                     new.append(lead)
+
+        # auctions ending soon, priced like Buy It Now at the current bid + shipping; each gets a max bid
+        if c["auction_searches"] and s.get("auctions", True):
+            found = sources.auction_pass(tok, st, sources.auction_words(c["items"]), c["auction_searches"],
+                                         now + s.get("auction_window_min", 180) * 60, c["max_price"], EBAY_COIN_CATEGORY, calls, today, errors, "coins")
+
+            def price_it(it):
+                for item in c["items"]:
+                    if item_matches(it["title"], item[2]):
+                        g = group_for(it["title"], item)
+                        lead = g and evaluate(it, item[0], g, markets.get(item[0], {}).get("groups"), s, c)
+                        if lead:
+                            return lead
+                return None
+            sources.merge_auctions(found, leads, new, now, price_it)
         sources.check_listings(tok, leads, c["checks_per_scan"], judge, errors, calls, today, "coin")
 
     for lid, l in list(leads.items()):
@@ -368,6 +383,7 @@ def scan(state, s, now, tok, calls, today, errors, touched):
             continue
         for k in ("market", "ask_median", "n", "fees", "profit", "pct_of_market", "max_pay", "suspicious"):
             l[k] = again[k]
+    sources.auction_upkeep(leads, now)
     out, alerts = sources.wrap_up(leads, new, seen, now, c["max_alerts"])
     rows = []
     for name in items:
@@ -379,6 +395,33 @@ def scan(state, s, now, tok, calls, today, errors, touched):
     info = {"enabled": c["enabled"], "min_profit": c["min_profit"], "fee_tiers": c["fee_tiers"], "ship": c["ship"],
             "items": rows, "tracked": len(items)}
     return out, alerts, info
+
+
+BARE_GRADE_RX = re.compile(r"(?<![a-z])(MS|PR|PF|SP|AU|XF|EF|VF|VG|AG)[\s-]?(\d{1,2})(\+?)(?!\d)", re.I)
+GRADER_RX = re.compile(r"\b(PCGS|NGC|ANACS|CACG|ICG)\b", re.I)
+
+
+def want_of(text):
+    """The grade someone asked for: ("PCGS" or None, "MS69") from 'pcgs ms69', 'ms 69', 'NGC PF70 UC'... or None."""
+    if not text:
+        return None
+    g = grade_of(text)
+    if g:
+        grader, grade = g.split()[:2]
+        return grader, grade
+    m = BARE_GRADE_RX.search(text)
+    if not m or not 1 <= int(m.group(2)) <= 70:
+        return None
+    k = m.group(1).upper()
+    grader = GRADER_RX.search(text)
+    return (grader.group(1).upper() if grader else None,
+            ("PR" if k == "PF" else "XF" if k == "EF" else k) + m.group(2) + m.group(3))
+
+
+def grade_matches(group, want):
+    """'NGC MS69 FS' matches ('PCGS'?, 'MS69'): same grade number, same grader if one was asked for."""
+    p = (group or "").split()
+    return len(p) >= 2 and p[1] == want[1] and (want[0] is None or p[0] == want[0])
 
 
 def lookup(tok, keywords, image_titles, s, ocr=""):
@@ -400,13 +443,22 @@ def lookup(tok, keywords, image_titles, s, ocr=""):
     if not name:
         return {"identified": {"name": None, "confidence": 0, "how": "couldn't tell the coin from the photo; add the year and type"},
                 "listings": [], "market": None, "query": ""}
-    want = grade_of(keywords) if keywords else label  # "1881-S morgan pcgs ms65" -> only that grade
+    # the grade asked for: typed ("ms69", "pcgs ms69") first, else the grade on the slab label in the photo
+    want = want_of(keywords) or (lambda w: w and (None, w[1]))(want_of(ocr))  # photo: the grade, any grader
+    want_label = " ".join(x for x in want if x) if want else None
     plain = GRADE_FIRST_RX.sub(" ", GRADE_RX.sub(" ", keywords or name))
-    plain = re.sub(r"\b(?:ms|pr|pf|au|xf|vf)[\s-]?\d{1,2}\+?\b", " ", plain, flags=re.I)  # a grade typed without a grader
-    query = re.sub(r"\s+", " ", plain).strip() + (" pcgs ngc" if want and not re.search(r"pcgs|ngc", plain, re.I) else "")
+    plain = BARE_GRADE_RX.sub(" ", plain)
+    plain = re.sub(r"\s+", " ", GRADER_RX.sub(" ", plain) if want else plain).strip()
+    query = plain
     words = [w for w in re.findall(r"[a-z]{4,}", plain.lower()) if w not in ("pcgs", "graded", "coin", "dollar", "cent", "half")][:2]
     yr = YEAR_RX.search(plain)
-    found = [x for x in search(tok, query, c) if not x.get("auction")]
+    # search with the grade in it (so that grade fills the results), then the plain name for the other grades
+    found, ids = [], set()
+    for q in ([f"{plain} {want_label}", plain] if want else [plain]):
+        for x in search(tok, q, c):
+            if not x.get("auction") and x["id"] not in ids:
+                ids.add(x["id"])
+                found.append(x)
     rows = []
     for it in found:
         t = it["title"].lower()
@@ -418,13 +470,15 @@ def lookup(tok, keywords, image_titles, s, ocr=""):
                                       and not GRADE_RX.search(it["title"]) and not GRADE_FIRST_RX.search(it["title"]) else None)
         if g:
             rows.append((it, g))
+    if want:  # every PCGS / NGC slab of the asked grade priced together (designations like FS or DCAM included)
+        rows = [(it, want_label if grade_matches(g, want) else g) for it, g in rows]
     mk = build_market(rows, c, min_samples=3)
     grades = sorted(({"group": g, "n": v["n"], "market": round(resale(v, c))} for g, v in mk.items()),
-                    key=lambda r: -r["n"])
-    main = want if want in mk else (grades[0]["group"] if grades else None)
+                    key=lambda r: (r["group"] != want_label, -r["n"]))
+    main = (want_label if want_label in mk else None) if want else (grades[0]["group"] if grades else None)
     listings = []
     for it, g in rows:
-        if want and g != want:
+        if want and g != want_label:
             continue
         lead = evaluate(it, name, g, mk, s, {**c, "min_profit": -1e9, "min_price": 0})  # price every listing
         gm = mk.get(g)
@@ -437,6 +491,8 @@ def lookup(tok, keywords, image_titles, s, ocr=""):
     listings.sort(key=lambda x: (not x["deal"], -(x["profit"] if x["profit"] is not None else -1e9)))
     market = ({"sale": round(resale(mk[main], c)), "basis": f"{main}: {int(c['ask_to_sale'] * 100)}% of the median ask, "
                "capped at the 3rd-cheapest", "n": mk[main]["n"]} if main else None)
+    if want and not main:
+        market = None  # not enough listings of that grade: say so instead of pricing a different grade
     return {"kind": "coin", "identified": {"name": name, "how": how + (f" · your photo shows {label}" if label and not keywords else ""), "alts": alts},
-            "query": query, "market": market, "grades": grades[:8], "grade": want, "listings": listings[:30],
+            "query": query, "market": market, "grades": grades[:8], "grade": want_label, "listings": listings[:30],
             "min_profit": c["min_profit"]}

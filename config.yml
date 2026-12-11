@@ -21,7 +21,8 @@ settings:
   opening_ratio: 0.88    # opening offer = 88% of your walk-away price
   max_alerts_per_run: 8
   auctions: true         # also alert on eBay auctions that are about to end under your max bid
-  auction_window_min: 30 # how close to ending an auction must be (minutes)
+  auction_window_min: 180 # auctions ending within 3 hours, every category (each comes with a max bid)
+  mid_deal_margin: 0.15  # above $100 the profit bar is 15% of the price, up to each category's minimum
   international: true    # include sellers abroad that ship to the US (Japan-market Seikos are mostly in Japan)
   import_rate: 0.15      # US duty on watches from abroad (the $800 duty-free limit is gone; Japan ~12.5-15%)
   import_fixed: 25       # customs processing + carrier brokerage per watch from abroad ($)

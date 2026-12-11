@@ -17,7 +17,7 @@
 <script>addEventListener("error", e => { const u = document.getElementById("unlock"), a = document.getElementById("app");
   if (u && a && u.classList.contains("hidden") && a.classList.contains("hidden")) { u.classList.remove("hidden");
     const m = document.getElementById("unlockErr") || u; m.insertAdjacentText("beforeend", " Something broke loading the app: " + (e.message || "error") + ". Reload, or tell Claude."); } });</script>
-<meta name="build" content="202612111500">
+<meta name="build" content="202612111700">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -924,9 +924,24 @@ function wantedDeal(l){
     details: facts([["Looking for", esc(l.q)], l.max ? ["Top price", money(l.max)] : null, l.must ? ["Must have", esc(l.must)] : null,
                     l.condition ? ["Condition", esc(l.condition)] : null, l.seller ? ["Seller", sellerLine(l)] : null])};
 }
+/* same profit bar as the scanner: $15 up to $100, then 15% of the price until the category's minimum */
+function dealFloor(price, normal, st){
+  const small = st.small_deal_profit || 15;
+  return price <= (st.small_deal_max || 100) ? Math.min(normal, small) : Math.min(normal, Math.max(small, price * (st.mid_deal_margin || 0.15)));
+}
+/* coins, cards, luxury and gold/silver auctions: show the bid, the max bid and when it ends */
+function auctionize(d){
+  const l = d.l;
+  if (!l.auction) return d;
+  const mins = l.ends ? Math.round((l.ends - Date.now() / 1000) / 60) : null;
+  const when = mins == null ? "" : mins <= 0 ? "ended" : `ends in ${mins < 60 ? mins + " min" : Math.floor(mins / 60) + " h " + (mins % 60) + " min"}`;
+  return {...d, label: d.label + " · Auction", priceLabel: "Bid + ship", pay: l.max_bid, payLabel: "Max bid",
+    risk: d.risk[0] === "bad" ? d.risk : ["warn", `Auction ${when} · ${l.bids || 0} bid${l.bids === 1 ? "" : "s"} · don't bid over ${money(l.max_bid)}${d.risk[1] ? " · " + d.risk[1] : ""}`]};
+}
 function allDeals(){
-  return [...(data.wanted || []).map(wantedDeal), ...(data.leads || []).map(watchDeal), ...(data.cards || []).map(cardDeal), ...(data.coins || []).map(coinDeal), ...(data.luxe || []).map(luxeDeal),
-          ...(data.metals || []).map(metalDeal)];
+  return [...(data.wanted || []).map(wantedDeal), ...(data.leads || []).map(watchDeal),
+          ...[...(data.cards || []).map(cardDeal), ...(data.coins || []).map(coinDeal), ...(data.luxe || []).map(luxeDeal),
+              ...(data.metals || []).map(metalDeal)].map(auctionize)];
 }
 function dealCard(d, i = 0){
   const l = d.l, n = notes[l.id] || {}, s = n.status || "new", url = safeUrl(l.url), img = safeUrl(l.image);
@@ -956,9 +971,10 @@ function safety(d){
   else sure = Math.min(20, (l.n || 0) / 2);                                   // collectibles: how many of that item + grade are listed
   return Math.round(check + cushion + Math.max(0, sure));
 }
-const CATS = [["", "All"], ["under100", "Under $100"], ["watch", "Watches"], ["luxe", "Luxury"], ["card", "Collectibles"], ["wanted", "Wanted"], ["metal", "Metals"]];
+const CATS = [["", "All"], ["under100", "Under $100"], ["auction", "Auctions"], ["watch", "Watches"], ["luxe", "Luxury"], ["card", "Collectibles"], ["wanted", "Wanted"], ["metal", "Metals"]];
 // "Under $100" isn't a category: it's every category's deals you can buy for $100 or less
-const inCat = (d, c) => !c || (c === "under100" ? d.cat !== "wanted" && (d.price ?? Infinity) <= 100 : d.cat === c);
+const inCat = (d, c) => !c || (c === "under100" ? d.cat !== "wanted" && (d.price ?? Infinity) <= 100
+  : c === "auction" ? !!d.l.auction : d.cat === c);
 let dealCat = CATS.some(([c]) => c === localStorage.getItem("wl.dealCat")) ? localStorage.getItem("wl.dealCat") : "", showFlagged = false, animateFeed = true;
 function renderDeals(){
   const q = $("qSearch").value.trim().toLowerCase(), st = $("qStatus").value, sort = $("qSort").value;
@@ -1001,7 +1017,7 @@ function coinPay(sale, oi){
   let fee = 0.40, lo = 0;
   for (const [hi, rate] of (oi.fee_tiers || [[null, 0.1325]])) { const top = hi == null ? base : Math.min(base, hi); if (top > lo) fee += (top - lo) * rate; if (hi == null || base <= hi) break; lo = hi; }
   const ship = ((oi.ship || []).find(([hi]) => hi == null || sale <= hi) || [0, 10])[1];
-  const bar = sale <= (st.small_deal_max || 100) ? Math.min(oi.min_profit || 30, st.small_deal_profit || 15) : (oi.min_profit || 30);
+  const bar = dealFloor(sale, oi.min_profit || 30, st);
   return Math.max(0, (sale - fee - ship - bar) / (1 + (st.buy_tax_rate || 0)));
 }
 function marketSections(){
@@ -1402,12 +1418,13 @@ function renderLookup(r, imgs){
   if (r.error) { $("lkResult").innerHTML = `<div class="lk-id"><b>Lookup failed</b><div>${esc(r.error)}</div></div>`; return; }
   if (r.mode === "lot") return renderLot(r, imgs);
   const id = r.identified || {}, out = [];
-  const name = r.catalog_title && r.kind !== "coin" ? r.catalog_title : id.name;
+  const base = r.catalog_title && r.kind !== "coin" ? r.catalog_title : id.name;
+  const name = base && r.grade && !base.toLowerCase().includes(r.grade.toLowerCase()) ? `${base} ${r.grade}` : base;
   const pic = (imgs || [])[0] || safeUrl(r.catalog_image) || "";
   out.push(`<div class="lk-hero">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : `<div></div>`}<div>
     <div class="kind">${esc(KIND_LABEL[r.kind] || "Item")}</div>
     <h2>${esc(name || "Couldn't tell what this is")}</h2>
-    ${r.market ? `<div class="sell">Sells for <b>${money(r.market.sale)}</b></div>` : name ? `<div class="lk-small">Not enough listings to price it yet</div>` : `<div class="lk-small">${esc(id.how || "Try a closer photo of the label or the words on it, or add a few words.")}</div>`}
+    ${r.market ? `<div class="sell">Sells for <b>${money(r.market.sale)}</b></div>` : name ? `<div class="lk-small">Not enough ${r.grade ? esc(r.grade) + " " : ""}listings to price it yet</div>` : `<div class="lk-small">${esc(id.how || "Try a closer photo of the label or the words on it, or add a few words.")}</div>`}
   </div></div>`);
   if (!name) { $("lkResult").innerHTML = out.join(""); return; }
   // what it is
@@ -1418,7 +1435,7 @@ function renderLookup(r, imgs){
   if (specs.length) about.push(`<dl class="lk-specs">${specs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${k === "Retail" ? v : esc(v)}</dd>`).join("")}</dl>`);
   if ((r.tells || []).length) about.push(`<details><summary>What to check before buying</summary><ul>${r.tells.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>`);
   if ((r.grades || []).length > 1) about.push(`<div><div class="lk-cap">Price by ${r.kind === "luxe" ? "condition" : "grade"}</div><dl class="lk-specs">${r.grades.map(g =>
-    `<dt>${esc(g.group)}</dt><dd><b>${money(g.market)}</b> <span class="lk-small">${g.n} listed</span></dd>`).join("")}</dl></div>`);
+    `<dt>${g.group === r.grade ? "<b>" + esc(g.group) + "</b>" : esc(g.group)}</dt><dd><b>${money(g.market)}</b> <span class="lk-small">${g.n} listed</span></dd>`).join("")}</dl></div>`);
   if (r.photo_text) about.push(`<div class="lk-small">Read from your photo: ${esc(r.photo_text)}</div>`);
   if (about.length) out.push(`<div class="lk-id"><span class="lk-cap">What it is</span>${about.join("")}</div>`);
   // sold listings
