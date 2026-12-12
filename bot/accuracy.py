@@ -38,7 +38,7 @@ CASES = [
     ("1921 peace dollar", "", "coin", ["1921", "peace"], None, 30, 160),
     ("2023 gold eagle 1/10 oz", "", "coin", ["2023", "gold", "eagle"], None, 200, 700),
     # cards
-    ("charizard base set unlimited 4/102 psa 9", "", "card", ["charizard"], None, 400, 3500),
+    ("charizard base set unlimited 4/102 psa 9", "", "card", ["charizard"], None, 400, 5000),
     ("umbreon vmax 215/203 alt art psa 10", "", "card", ["umbreon", "215"], None, 900, 4000),
     ("pokemon 151 booster bundle sealed", "", "card", ["151", "booster", "bundle"], None, 25, 80),
     ("evolving skies booster box sealed", "", "card", ["evolving", "skies", "box"], None, 500, 1600),

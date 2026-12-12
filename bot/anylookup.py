@@ -154,8 +154,36 @@ def best_name(keywords, ocr, titles):
 
 
 def _filter_words(name):
-    filler = coins.FILLER | {"pokemon", "pokémon", "card", "cards", "bag", "handbag", "jewelry", "watch"}
-    return [w for w in re.findall(r"[a-z0-9/]{3,}", name.lower()) if w not in filler and not w.isdigit()][:3]
+    """Up to 3 words a listing must have to be this item. Set / model numbers count ('151', '404', '501')."""
+    filler = coins.FILLER | {"pokemon", "pokémon", "card", "cards", "bag", "handbag", "jewelry", "watch", "sealed",
+                             "factory", "console", "generation", "gen", "bowl"}
+    low = name.lower().replace("'", "")
+    return [w for w in re.findall(r"[a-z0-9/-]{3,}", low) if w not in filler and not re.fullmatch(r"\d{1,2}|(19|20)\d\d", w)][:3]
+
+
+def _has_all(title, words):
+    t = title.lower().replace("'", "")
+    return all(re.search(r"(?<![a-z0-9])" + re.escape(w) + r"(?![a-z0-9])", t) for w in words)
+
+
+# not the item itself: parts, accessories, empties, sets and lots (unless you searched for one)
+NOT_ITEM_RX = re.compile(r"\b(?:case only|cover|cable|replacement|protector|shell|skin|manual|box only|"
+                         r"empty|parts|repair|lid only|insert|tips|sticker|decal|adapter|flash|film|only|set of|sets?|"
+                         r"lot|bundle of|pieces|\d+\s*pc|pair of|stand only|bag only|dust bag only|reproduction|replica)\b", re.I)
+
+
+def not_the_item(title, name):
+    """True for listings that only mention the item (a case for it, a set that includes it, a part of it)."""
+    asked = set(re.findall(r"[a-z]+", name.lower()))
+    if any(w in asked for w in re.findall(r"\b(?:no|without|missing)\s+(?:the\s+)?([a-z]+)", title.lower())):
+        return True  # "case with NO AIRPODS"
+    for m in NOT_ITEM_RX.finditer(title):
+        if not set(re.findall(r"[a-z]+", m.group(0).lower())) & asked:
+            return True
+    first = next(iter(re.findall(r"[a-z0-9]{3,}", name.lower())), "")
+    if first and re.search(r"\b(?:for|fits|compatible with)\s+(?:the\s+|a\s+|an\s+)?" + re.escape(first), title, re.I):
+        return True  # "Link Cable for Nintendo...", "Flash Bar for Polaroid..."
+    return bool(re.search(r"\b\d{3}\s*[-,/]\s*\d{3}\b", title)) and not re.search(r"\d{3}\s*[-,/]\s*\d{3}", name)
 
 
 # ---------------------------------------------------------------- cards & luxury pricing
@@ -168,10 +196,15 @@ def _grouped_lookup(tok, name, how, alts, s, kind):
     if kind == "card":
         c = {**cards.DEFAULTS, **(s.get("cards") or {})}
         sealed = bool(re.search("|".join(cards.SEALED_KINDS), name, re.I))
+        kinds = [k for k in cards.SEALED_KINDS if re.search(k, name, re.I)]
         for it in found:
             t = it["title"].lower()
-            if words and sum(w in t for w in words) < min(2, len(words)):
+            if words and not _has_all(it["title"], words):
                 continue
+            if sealed and (not all(re.search(k, t) for k in kinds)
+                           or any(re.search(k, t) for k in cards.SEALED_KINDS if k not in kinds)
+                           or re.search(r"\bcase\b|empty|\bhalf\b|\blot\b|art set|code card", t)):
+                continue  # a booster box, not a Build & Battle box or a pack; no cases of 6, no empties
             g = cards.group_of(it["title"], "sealed" if sealed else "slab")
             if not g and not sealed and not cards.GRADE_RX.search(it["title"]) and not re.search(
                     r"prox|custom|orica|fake|reprint|\blot\b|bundle of|you pick|random|mystery", t):
@@ -187,9 +220,9 @@ def _grouped_lookup(tok, name, how, alts, s, kind):
         c = {"ask_to_sale": 0.85}
         for it in found:
             t, cond = it["title"].lower(), (it.get("condition") or "").lower()
-            if words and sum(w in t for w in words) < min(2, len(words)):
+            if words and not _has_all(it["title"], words):
                 continue
-            if re.search(r"parts|not working|broken|\blot of\b|\bbundle\b|empty box|box only|manual only", t + " " + cond):
+            if re.search(r"parts|not working|broken", t + " " + cond) or not_the_item(it["title"], name):
                 continue
             rows.append((it, "New" if cond.startswith("new") and "other" not in cond else "Used"))
 
@@ -200,8 +233,7 @@ def _grouped_lookup(tok, name, how, alts, s, kind):
         c = {**luxe.DEFAULTS, **(s.get("luxe") or {})}
         bag = bool(re.search(r"bag|purse|tote|crossbody|clutch|satchel|backpack|wallet|pochette|speedy|neverfull", name, re.I))
         for it in found:
-            t = it["title"].lower()
-            if words and sum(w in t for w in words) < min(2, len(words)):
+            if words and not _has_all(it["title"], words) or not_the_item(it["title"], name):
                 continue
             g = luxe.group_of(it)
             if g:

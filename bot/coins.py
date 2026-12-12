@@ -411,6 +411,10 @@ BARE_GRADE_RX = re.compile(r"(?<![a-z])(MS|PR|PF|SP|AU|XF|EF|VF|VG|AG)[\s-]?(\d{
 GRADER_RX = re.compile(r"\b(PCGS|NGC|ANACS|CACG|ICG)\b", re.I)
 
 
+LABEL_WORDS = {"professional", "coin", "grading", "service", "numismatic", "guaranty", "corporation", "company",
+               "certified", "pcgs", "ngc", "anacs", "cacg", "icg", "cac", "secure", "plus", "authentic", "genuine"}
+
+
 def want_of(text):
     """The grade someone asked for: ("PCGS" or None, "MS69") from 'pcgs ms69', 'ms 69', 'NGC PF70 UC'... or None."""
     if not text:
@@ -482,7 +486,9 @@ def lookup(tok, keywords, image_titles, s, ocr=""):
             name, n = identify(image_titles)
             how = f"{n} of {len(image_titles)} look-alike listings on eBay are {name}" if name else ""
         if not name and ocr:
-            name, how = " ".join(w for w in ocr.split() if not re.fullmatch(r"\d{7,}", w))[:60], "the words printed in your photo"
+            name = " ".join(w for w in ocr.split() if not re.fullmatch(r"\d{7,}|\$\d+", w) and w.lower() not in LABEL_WORDS
+                            and not BARE_GRADE_RX.fullmatch(w))[:60]
+            how = "the words printed in your photo"
     if not name:
         return {"identified": {"name": None, "confidence": 0, "how": "couldn't tell the coin from the photo; add the year and type"},
                 "listings": [], "market": None, "query": ""}
@@ -493,7 +499,8 @@ def lookup(tok, keywords, image_titles, s, ocr=""):
     plain = BARE_GRADE_RX.sub(" ", plain)
     plain = re.sub(r"\s+", " ", GRADER_RX.sub(" ", plain) if want else plain).strip()
     query = plain
-    words = [w for w in re.findall(r"[a-z]{4,}", plain.lower()) if w not in ("pcgs", "graded", "coin", "dollar", "cent", "half")][:2]
+    words = [w for w in re.findall(r"[a-z]{4,}", plain.lower()) if w not in ("pcgs", "graded", "coin", "dollar", "cent", "half")
+             and w not in LABEL_WORDS][:2]
     yr = YEAR_RX.search(plain)
     # search with the grade in it (so that grade fills the results), then the plain name for the other grades
     found, ids = [], set()

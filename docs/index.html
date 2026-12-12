@@ -17,7 +17,7 @@
 <script>addEventListener("error", e => { const u = document.getElementById("unlock"), a = document.getElementById("app");
   if (u && a && u.classList.contains("hidden") && a.classList.contains("hidden")) { u.classList.remove("hidden");
     const m = document.getElementById("unlockErr") || u; m.insertAdjacentText("beforeend", " Something broke loading the app: " + (e.message || "error") + ". Reload, or tell Claude."); } });</script>
-<meta name="build" content="202612121000">
+<meta name="build" content="202612121100">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -1457,7 +1457,7 @@ function renderLookup(r, imgs){
   out.push(`<div class="lk-hero">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : `<div></div>`}<div>
     <div class="kind">${esc(KIND_LABEL[r.kind] || "Item")}</div>
     <h2>${esc(name || "Couldn't tell what this is")}</h2>
-    ${r.market ? `<div class="sell">Sells for <b>${money(r.market.sale)}</b>${r.pay_up_to != null ? ` · pay up to <b style="color:var(--good)">${money(r.pay_up_to)}</b>` : ""}</div>` : name ? `<div class="lk-small">Not enough ${r.grade ? esc(r.grade) + " " : ""}listings to price it yet</div>` : `<div class="lk-small">${esc(id.how || "Try a closer photo of the label or the words on it, or add a few words.")}</div>`}
+    ${r.market ? `<div class="sell">Sells for <b>${money(r.market.sale)}</b>${r.pay_up_to > 0 ? ` · pay up to <b style="color:var(--good)">${money(r.pay_up_to)}</b>` : r.pay_up_to === 0 ? ` · <span class="lk-small">too cheap to flip after eBay fees</span>` : ""}</div>` : name ? `<div class="lk-small">Not enough ${r.grade ? esc(r.grade) + " " : ""}listings to price it yet</div>` : `<div class="lk-small">${esc(id.how || "Try a closer photo of the label or the words on it, or add a few words.")}</div>`}
   </div></div>`);
   if (!name) { $("lkResult").innerHTML = out.join(""); return; }
   // what it is
