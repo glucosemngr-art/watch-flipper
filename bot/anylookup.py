@@ -182,8 +182,8 @@ def not_the_item(title, name):
     for m in NOT_ITEM_RX.finditer(title):
         if not set(re.findall(r"[a-z]+", m.group(0).lower())) & asked:
             return True
-    first = next(iter(re.findall(r"[a-z0-9]{3,}", name.lower())), "")
-    if first and re.search(r"\b(?:for|fits|compatible with)\s+(?:the\s+|a\s+|an\s+)?" + re.escape(first), title, re.I):
+    keys = _filter_words(name)[:2]
+    if any(re.search(r"\b(?:for|fits|compatible with)\s+(?:the\s+|a\s+|an\s+|your\s+)?(?:[^\s,;]+\s+){0,4}" + re.escape(k), title, re.I) for k in keys):
         return True  # "Link Cable for Nintendo...", "Flash Bar for Polaroid..."
     if (re.search(r"\bcharging case\b", title, re.I) and not re.search(r"\b(?:with|w/|and|\+)\s[^,;]{0,25}charging case", title, re.I)
             and "case" not in asked):
