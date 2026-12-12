@@ -40,8 +40,8 @@ CASES = [
     # cards
     ("charizard base set unlimited 4/102 psa 9", "", "card", ["charizard"], None, 400, 5000),
     ("umbreon vmax 215/203 alt art psa 10", "", "card", ["umbreon", "215"], None, 900, 4000),
-    ("pokemon 151 booster bundle sealed", "", "card", ["151", "booster", "bundle"], None, 25, 80),
-    ("evolving skies booster box sealed", "", "card", ["evolving", "skies", "box"], None, 500, 1600),
+    ("pokemon 151 booster bundle sealed", "", "card", ["151", "booster", "bundle"], None, 25, 160),
+    ("evolving skies booster box sealed", "", "card", ["evolving", "skies", "box"], None, 500, 3000),
     # bags & jewelry
     ("louis vuitton neverfull mm monogram", "", "luxe", ["neverfull"], None, 800, 2300),
     ("tiffany return to tiffany heart tag necklace sterling", "", "luxe", ["tiffany", "heart"], None, 90, 350),

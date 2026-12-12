@@ -169,7 +169,9 @@ def _has_all(title, words):
 # not the item itself: parts, accessories, empties, sets and lots (unless you searched for one)
 NOT_ITEM_RX = re.compile(r"\b(?:case only|cover|cable|replacement|protector|shell|skin|manual|box only|"
                          r"empty|parts|repair|lid only|insert|tips|sticker|decal|adapter|flash|film|only|set of|sets?|"
-                         r"lot|bundle of|pieces|\d+\s*pc|pair of|stand only|bag only|dust bag only|reproduction|replica)\b", re.I)
+                         r"lot|bundle of|pieces|\d+\s*pc|pair of|stand only|bag only|dust bag only|reproduction|replica|"
+                         r"earbuds?|ear buds?|left|right|single|replac\w*|print ad|ad|advert\w*|brochure|catalog|poster|"
+                         r"magazine|untested|as[\s-]is|read description)\b", re.I)
 
 
 def not_the_item(title, name):
@@ -183,7 +185,10 @@ def not_the_item(title, name):
     first = next(iter(re.findall(r"[a-z0-9]{3,}", name.lower())), "")
     if first and re.search(r"\b(?:for|fits|compatible with)\s+(?:the\s+|a\s+|an\s+)?" + re.escape(first), title, re.I):
         return True  # "Link Cable for Nintendo...", "Flash Bar for Polaroid..."
-    return bool(re.search(r"\b\d{3}\s*[-,/]\s*\d{3}\b", title)) and not re.search(r"\d{3}\s*[-,/]\s*\d{3}", name)
+    if (re.search(r"\bcharging case\b", title, re.I) and not re.search(r"\b(?:with|w/|and|\+)\s[^,;]{0,25}charging case", title, re.I)
+            and "case" not in asked):
+        return True  # "MagSafe Charging Case - Works Great": the case alone
+    return bool(re.search(r"\b\d{3}(?:\s*[-,/]\s*|\s+)\d{3}\b", title)) and not re.search(r"\d{3}(?:\s*[-,/]\s*|\s+)\d{3}", name)
 
 
 # ---------------------------------------------------------------- cards & luxury pricing
