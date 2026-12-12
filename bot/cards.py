@@ -33,7 +33,7 @@ DEFAULTS = {
     "searches_per_scan": 3,
     "checks_per_scan": 2,
     "auction_searches": 1,    # auction searches per scan (6 items each, rotating)
-    "max_alerts": 3,
+    "max_alerts": 8,
     "keep_days": 7,
     # [name, eBay search, words that must all be in the title, "slab" or "sealed"]
     "items": [

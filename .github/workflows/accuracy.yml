@@ -1,0 +1,37 @@
+name: accuracy
+
+# Lookup accuracy test: known items through the real Lookup, scored. Runs when the test list changes,
+# or by hand from the Actions tab. Report: accuracy/report.json on the data branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [bot/accuracy.py]
+
+permissions:
+  contents: write
+
+concurrency: accuracy
+
+jobs:
+  accuracy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt pillow pytesseract
+      - name: Get saved data
+        run: |
+          mkdir -p datadir
+          git fetch --depth=1 origin data
+          git archive FETCH_HEAD | tar -x -C datadir
+      - name: Run the test
+        env:
+          PASSPHRASE: ${{ secrets.PASSPHRASE }}
+          EBAY_APP_ID: ${{ secrets.EBAY_APP_ID }}
+          EBAY_CERT_ID: ${{ secrets.EBAY_CERT_ID }}
+          GH_TOKEN: ${{ github.token }}
+        run: python bot/accuracy.py

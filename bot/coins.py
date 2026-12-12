@@ -32,7 +32,7 @@ DEFAULTS = {
     "searches_per_scan": 3,
     "checks_per_scan": 2,
     "auction_searches": 1,    # auction searches per scan (6 items each, rotating)
-    "max_alerts": 3,
+    "max_alerts": 8,
     "keep_days": 7,
     # [name, eBay search, words that must all be in the title (regex, "a|b" = either)]
     "items": [
@@ -434,6 +434,33 @@ def grade_matches(group, want):
     return len(p) >= 2 and p[1] == want[1] and (want[0] is None or p[0] == want[0])
 
 
+METAL_RX = re.compile(r"\b(gold|silver|platinum|palladium)\b", re.I)
+SIZE_RX = re.compile(r"\b(1/10|1/4|1/2|1|2|5|10)\s*-?\s*(?:troy\s*)?oz\b|\b(tenth|quarter|half)[\s-]*ounce\b", re.I)
+
+
+def variant_of(text):
+    """(metal, size) named in a title: ('gold', '1/10'), ('silver', ''), ('', '')..."""
+    m = METAL_RX.search(text or "")
+    z = SIZE_RX.search(text or "")
+    size = (z.group(1) or {"tenth": "1/10", "quarter": "1/4", "half": "1/2"}[z.group(2).lower()]) if z else ""
+    return (m.group(1).lower() if m else ""), size
+
+
+def same_variant(rows, ask):
+    """Keep the listings of one metal (and one size for gold): what was asked for, else what most listings are.
+    A 2009 Silver Eagle and a 2009 $50 Gold Eagle share a year and a grade but are $60 vs $4,500."""
+    if not rows:
+        return rows
+    metal_of = lambda it: variant_of(it["title"])[0] or "silver"  # bullion titles that don't say are almost always silver
+    want_metal = variant_of(ask)[0] or collections.Counter(metal_of(it) for it, _ in rows).most_common(1)[0][0]
+    rows = [(it, g) for it, g in rows if metal_of(it) == want_metal]
+    if want_metal != "silver" and rows:
+        size_of = lambda it: variant_of(it["title"])[1] or "1"
+        want_size = variant_of(ask)[1] or collections.Counter(size_of(it) for it, _ in rows).most_common(1)[0][0]
+        rows = [(it, g) for it, g in rows if size_of(it) == want_size]
+    return rows
+
+
 def lookup(tok, keywords, image_titles, s, ocr=""):
     """Lookup tab, coins: what the coin is, what each grade sells for, and the Buy It Now listings that pay."""
     c = {**DEFAULTS, **(s.get("coins") or {})}
@@ -486,6 +513,7 @@ def lookup(tok, keywords, image_titles, s, ocr=""):
                                       and not GRADE_RX.search(it["title"]) and not GRADE_FIRST_RX.search(it["title"]) else None)
         if g:
             rows.append((it, g))
+    rows = same_variant(rows, f"{keywords or name} {ocr}")
     if want:  # every PCGS / NGC slab of the asked grade priced together (designations like FS or DCAM included)
         rows = [(it, want_label if grade_matches(g, want) else g) for it, g in rows]
     mk = build_market(rows, c, min_samples=3)

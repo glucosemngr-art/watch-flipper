@@ -26,7 +26,7 @@ DEFAULTS = {
     "checks_per_scan": 3,     # new deals whose full listing gets read (item specifics + description)
     "auction_searches": 1,    # auction searches per scan (one query each, rotating)
     "suspicious_below": 0.35,  # under 35% of melt is almost always plated or a wrong weight: shown, never alerted
-    "max_alerts": 3,
+    "max_alerts": 8,
     "keep_days": 10,
     "queries": ["14k gold grams", "10k gold grams", "18k gold grams", "gold scrap lot", "14k gold scrap",
                 "22k gold", "sterling silver grams", "sterling silver scrap lot", "925 silver lot grams",

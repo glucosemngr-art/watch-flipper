@@ -324,6 +324,18 @@ def recheck_leads(leads, by_id, markets, s, vault):
 
 # ---------------------------------------------------------------- alerts
 
+def notify_lead(topic, l, title, body, **kw):
+    """A lead alert; auctions say so up front, with the time left and the max bid."""
+    if l.get("auction"):
+        mins = max(0, round(((l.get("ends") or 0) - time.time()) / 60))
+        left = f"{mins} min" if mins < 60 else f"{mins // 60} h {mins % 60} min"
+        title = f"AUCTION {left}: " + title.split(": ", 1)[-1]
+        body = (f"Ends in {left}, {l.get('bids', 0)} bid{'s' if l.get('bids') != 1 else ''}. "
+                f"BID UP TO {money(l.get('max_bid', 0))} (current {money(l['price'])} with shipping)\n" + body)
+        kw["priority"] = "urgent" if mins <= 30 else "high"
+    notify(topic, title, body, **kw)
+
+
 def notify(topic, title, body, click=None, dashboard=None, priority="default", tags="watch"):
     if not topic:
         print(f"[alert skipped, no NTFY_TOPIC] {title}: {body}")
@@ -760,7 +772,7 @@ def main():
                     f"a buyer pays ~{money(l['you_get'])}\nEst. profit {money(l['profit'])} "
                     f"({l['pct_of_melt'] * 100:.0f}% of melt)\neBay: {l['title'][:90]}"
                     f"{chr(10) + 'Dashboard: ' + dash if dash else ''}")
-            notify(topic, f"+{money(l['profit'])}: {l['label']} under melt", body, click=l["url"], dashboard=dash or None,
+            notify_lead(topic, l, f"+{money(l['profit'])}: {l['label']} under melt", body, click=l["url"], dashboard=dash or None,
                    priority="high" if l["profit"] >= 150 else "default", tags="coin,moneybag")
             sent += 1
         for l in want_alerts:
@@ -774,21 +786,21 @@ def main():
             body = (f"{money(l['price'])} for {l['item']} ({l['group']}) - sells ~{money(l['market'])}\n"
                     f"Est. profit {money(l['profit'])} (pay up to {money(l['max_pay'])}). Buy with Authenticity Guarantee"
                     f"\neBay: {l['title'][:90]}{chr(10) + 'Dashboard: ' + dash if dash else ''}")
-            notify(topic, f"+{money(l['profit'])}: {l['item']}", body, click=l["url"], dashboard=dash or None,
+            notify_lead(topic, l, f"+{money(l['profit'])}: {l['item']}", body, click=l["url"], dashboard=dash or None,
                    priority="high", tags="handbag,moneybag" if l["type"] == "bag" else "gem,moneybag")
             sent += 1
         for l in coin_alerts:
             body = (f"{money(l['price'])} for {l['item']} {l['group']} - sells ~{money(l['market'])}\n"
                     f"Est. profit {money(l['profit'])} (pay up to {money(l['max_pay'])}). Check the cert number"
                     f"\neBay: {l['title'][:90]}{chr(10) + 'Dashboard: ' + dash if dash else ''}")
-            notify(topic, f"+{money(l['profit'])}: {l['item']} {l['group']}", body, click=l["url"], dashboard=dash or None,
+            notify_lead(topic, l, f"+{money(l['profit'])}: {l['item']} {l['group']}", body, click=l["url"], dashboard=dash or None,
                    priority="high" if l["profit"] >= 150 else "default", tags="coin,moneybag")
             sent += 1
         for l in card_alerts:
             body = (f"{money(l['price'])} for {l['item']} ({l['group'] if l['type'] == 'slab' else 'sealed'})"
                     f" - sells ~{money(l['market'])}\nEst. profit {money(l['profit'])} (pay up to {money(l['max_pay'])})"
                     f"\neBay: {l['title'][:90]}{chr(10) + 'Dashboard: ' + dash if dash else ''}")
-            notify(topic, f"+{money(l['profit'])}: {l['item']}", body, click=l["url"], dashboard=dash or None,
+            notify_lead(topic, l, f"+{money(l['profit'])}: {l['item']}", body, click=l["url"], dashboard=dash or None,
                    priority="high" if l["profit"] >= 150 else "default", tags="flower_playing_cards,moneybag")
             sent += 1
         for l in alerts[: s["max_alerts_per_run"]]:
@@ -807,7 +819,7 @@ def main():
                     f"{' - box & papers' if l['full_set'] else ''}\neBay: {l['title'][:90]}"
                     f"{chr(10) + oem.summary(l.get('oem_check')) if l.get('oem_check') else ''}"
                     f"{chr(10) + 'Dashboard: ' + dash if dash else ''}")
-            notify(topic, f"+{money(l['profit'])}: {l['model_name']}", body, click=l["url"], dashboard=dash or None,
+            notify_lead(topic, l, f"+{money(l['profit'])}: {l['model_name']}", body, click=l["url"], dashboard=dash or None,
                    priority="high" if l["profit"] >= 2 * s["min_profit"] else "default", tags="watch,moneybag")
             sent += 1
         if len(alerts) > sent:

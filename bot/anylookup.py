@@ -18,7 +18,8 @@ import coins
 import luxe
 import sources
 
-KINDS = ("watch", "coin", "card", "luxe")
+KINDS = ("watch", "coin", "card", "luxe")  # what auto-detect picks from; "other" = anything else (thrift finds)
+ALL_KINDS = KINDS + ("other",)
 CARD_CATEGORY = "2536"  # Toys & Hobbies > Collectible Card Games
 
 PATTERNS = {
@@ -131,7 +132,7 @@ def detect(text, titles):
     if re.search(r"\b(1[789]\d\d|20[0-3]\d)[\s-]*(?:cc|[pdsow])?\b", text or "") and not score["watch"] and not score["card"]:
         score["coin"] += 2
     kind = max(KINDS, key=lambda k: (score[k], -KINDS.index(k)))
-    return (kind if score[kind] else "watch"), score
+    return (kind if score[kind] >= 3 else "other"), score  # weak hints: price it as a general item
 
 
 # ---------------------------------------------------------------- naming
@@ -182,6 +183,19 @@ def _grouped_lookup(tok, name, how, alts, s, kind):
             ship = c["ship_sealed"] if g in ("sealed", "Pokemon Center") else c["ship_slab"] if g != "Ungraded" else 5
             return sale * (1 + s["resale_tax_rate"]) * c["fee_rate"] + 0.40 + ship
         min_profit, what = c["min_profit"], "card"
+    elif kind == "other":  # anything: grouped New / Used, eBay's usual ~13.25% fee, shipping by price
+        c = {"ask_to_sale": 0.85}
+        for it in found:
+            t, cond = it["title"].lower(), (it.get("condition") or "").lower()
+            if words and sum(w in t for w in words) < min(2, len(words)):
+                continue
+            if re.search(r"parts|not working|broken|\blot of\b|\bbundle\b|empty box|box only|manual only", t + " " + cond):
+                continue
+            rows.append((it, "New" if cond.startswith("new") and "other" not in cond else "Used"))
+
+        def cost(sale, g):
+            return sale * (1 + s["resale_tax_rate"]) * 0.1325 + 0.40 + (8 if sale < 50 else 14 if sale < 200 else 25)
+        min_profit, what = 40, "item"
     else:
         c = {**luxe.DEFAULTS, **(s.get("luxe") or {})}
         bag = bool(re.search(r"bag|purse|tote|crossbody|clutch|satchel|backpack|wallet|pochette|speedy|neverfull", name, re.I))
@@ -231,6 +245,10 @@ def lookup_card(tok, name, how, alts, s):
 
 def lookup_luxe(tok, name, how, alts, s):
     return _grouped_lookup(tok, name, how, alts, s, "luxe")
+
+
+def lookup_other(tok, name, how, alts, s):
+    return _grouped_lookup(tok, name, how, alts, s, "other")
 
 
 # ---------------------------------------------------------------- what it is: facts from the internet

@@ -17,7 +17,7 @@
 <script>addEventListener("error", e => { const u = document.getElementById("unlock"), a = document.getElementById("app");
   if (u && a && u.classList.contains("hidden") && a.classList.contains("hidden")) { u.classList.remove("hidden");
     const m = document.getElementById("unlockErr") || u; m.insertAdjacentText("beforeend", " Something broke loading the app: " + (e.message || "error") + ". Reload, or tell Claude."); } });</script>
-<meta name="build" content="202612111800">
+<meta name="build" content="202612121000">
 <style>
 /* Apple's system colors (iOS light / dark), SF type, inset-grouped surfaces */
 :root{
@@ -237,6 +237,11 @@ header h1{font:700 34px/1.15 -apple-system,BlinkMacSystemFont,"SF Pro Display","
 .lk-hero .sell{font-size:15px} .lk-hero .sell b{font-size:22px}
 .lk-specs{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px} .lk-specs dt{color:var(--muted)} .lk-specs dd{margin:0}
 .lk-small{font-size:12px;color:var(--muted)}
+.rate{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-top:8px}
+.rate button{background:var(--soft);border:0;border-radius:999px;padding:6px 12px;color:var(--text);font:inherit;cursor:pointer}
+.rate .good{color:var(--good);font-weight:600} .rate .bad{color:var(--warn);font-weight:600}
+.rate .why{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.rate-sum{font-size:12px;color:var(--muted);margin-top:4px}
 .lk-wanted{margin-top:22px} .lk-wanted summary{cursor:pointer;list-style:none} .lk-wanted summary::after{content:" ›";color:var(--muted)}
 .lk-wanted[open] summary::after{content:" ⌄"}
 .lk-form{display:grid;gap:10px;margin-bottom:18px}
@@ -436,7 +441,7 @@ section:not(.hidden){animation:fade .35s ease-out}
       <div class="lk-thumbs" id="lkThumbs"></div>
       <div class="lk-line">
         <input type="search" id="lkKeywords" placeholder="Add words (optional)" autocomplete="off" aria-label="Words">
-        <select id="lkType" aria-label="What is it"><option value="auto">Auto</option><option value="watch">Watch</option><option value="coin">Coin</option><option value="card">Card</option><option value="luxe">Bag / jewelry</option></select>
+        <select id="lkType" aria-label="What is it"><option value="auto">Auto</option><option value="watch">Watch</option><option value="coin">Coin</option><option value="card">Card</option><option value="luxe">Bag / jewelry</option><option value="other">Anything else</option></select>
       </div>
       <label class="lk-lot hidden"><input type="checkbox" id="lkLot"> Lot: one photo per watch (up to 10)</label>
       <button type="submit" id="lkGo">Look it up</button>
@@ -953,6 +958,9 @@ function dealCard(d, i = 0){
     <div class="d-act">${url ? `<a class="btn primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open on eBay</a>` : ""}
       <select data-act="status" aria-label="Status">${STATUSES.map(x => `<option value="${x}" ${x === s ? "selected" : ""}>${x[0].toUpperCase() + x.slice(1)}</option>`).join("")}</select>
       <button class="icon-btn more" type="button" data-more aria-label="Details" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    <div class="rate">${n.rate ? `<span class="${n.rate}">${n.rate === "good" ? "👍 Good lead" : "👎 Bad lead" + (n.rate_why ? ": " + esc(n.rate_why) : "")}</span> <button type="button" data-rate="">Change</button>`
+      : `<span>Was this a real deal?</span><button type="button" data-rate="good">👍 Good</button><button type="button" data-rate="bad">👎 Bad</button>`}
+      ${n.rate === "bad" && !n.rate_why ? `<div class="why">${RATE_WHY.map(w => `<button type="button" data-why="${w}">${w}</button>`).join("")}</div>` : ""}</div>
     <details><summary>Details</summary>${d.details}
       <textarea data-act="note" placeholder="Notes: offers, seller replies…" aria-label="Notes">${esc(n.note || "")}</textarea></details>
   </article>`;
@@ -1001,7 +1009,9 @@ function renderDeals(){
   // summary line
   const open = allDeals().filter(d => d.cat !== "wanted" && OPEN.has(statusOf(d.l)) && !d.l.suspicious && !(d.cat === "watch" && isFlagged(d.l)));
   const tot = open.reduce((s, d) => s + (d.l.profit || 0), 0);
-  $("summary").innerHTML = `<b>${open.length}</b> open deal${open.length === 1 ? "" : "s"} · <b class="g">${money(tot)}</b> profit waiting · ${data.generated ? "scanned " + ago(data.generated) : "waiting for first scan"}`;
+  const rs = rateStats();
+  $("summary").innerHTML = `<b>${open.length}</b> open deal${open.length === 1 ? "" : "s"} · <b class="g">${money(tot)}</b> profit waiting · ${data.generated ? "scanned " + ago(data.generated) : "waiting for first scan"}` +
+    (rs ? `<div class="rate-sum">${rs}</div>` : "");
 }
 
 /* ---------- Market: what everything the bot tracks sells for, and the most to pay ---------- */
@@ -1174,6 +1184,29 @@ $("feed").addEventListener("change", e => {
   if (v === "sold") patch.sold_at = Math.floor(Date.now() / 1000);
   edit(card.dataset.id, patch); e.target.blur(); render();
 });
+/* Good / Bad lead: how often the leads are real, by category and why the bad ones were bad */
+const RATE_WHY = ["Fake", "Already sold", "Price is off", "Wrong item", "Bad condition", "Other"];
+$("feed").addEventListener("click", e => {
+  const card = e.target.closest(".deal"); if (!card) return;
+  const r = e.target.closest("[data-rate]"), w = e.target.closest("[data-why]");
+  if (!r && !w) return;
+  const d = allDeals().find(x => x.l.id === card.dataset.id);
+  if (r) edit(card.dataset.id, r.dataset.rate ? {rate: r.dataset.rate, rate_why: "", rate_cat: d ? d.cat : "", rate_profit: d ? d.l.profit : null, rate_t: Math.floor(Date.now() / 1000)}
+                                              : {rate: "", rate_why: ""});
+  else edit(card.dataset.id, {rate_why: w.dataset.why});
+  render();
+});
+function rateStats(){
+  const rated = Object.values(notes).filter(n => n && n.rate);
+  if (!rated.length) return "";
+  const good = rated.filter(n => n.rate === "good").length;
+  const names = {watch: "Watches", luxe: "Luxury", card: "Collectibles", metal: "Metals", wanted: "Wanted"};
+  const byCat = {}, why = {};
+  for (const n of rated) { const c = byCat[n.rate_cat || "?"] ||= [0, 0]; c[1]++; if (n.rate === "good") c[0]++; else if (n.rate_why) why[n.rate_why] = (why[n.rate_why] || 0) + 1; }
+  return `Lead check: <b>${good} of ${rated.length}</b> good (${Math.round(good / rated.length * 100)}%) · ` +
+    Object.entries(byCat).map(([c, [g, t]]) => `${names[c] || "Other"} ${g}/${t}`).join(" · ") +
+    (Object.keys(why).length ? " · bad ones: " + Object.entries(why).sort((a, b) => b[1] - a[1]).map(([w, k]) => `${w} ${k}`).join(", ") : "");
+}
 $("feed").addEventListener("input", e => {
   const card = e.target.closest(".deal");
   if (card && e.target.dataset.act === "note") edit(card.dataset.id, {note: e.target.value});
@@ -1244,7 +1277,7 @@ document.addEventListener("visibilitychange", () => {
 let timer = null;
 /* ---------- lookup: photo / keywords -> identify -> eBay leads (runs on GitHub, ~1 min) ---------- */
 let lkImages = [];  // data URLs: 4 for one watch, 10 for a lot (one photo per watch)
-const LK_KINDS = ["auto", "watch", "coin", "card", "luxe"];
+const LK_KINDS = ["auto", "watch", "coin", "card", "luxe", "other"];
 let lkKind = LK_KINDS.includes(localStorage.getItem("wl.lkKind2")) ? localStorage.getItem("wl.lkKind2") : "auto";
 const lkMax = () => lkKind === "watch" && $("lkLot").checked ? 10 : 4;
 function setKind(k){
@@ -1413,7 +1446,7 @@ $("lkResult").addEventListener("click", e => {
   const b = e.target.closest("[data-want]"); if (!b) return;
   $("wantedBox").open = true; $("wnQ").value = b.dataset.want; $("wanted").scrollIntoView({behavior: "smooth"}); $("wnMax").focus({preventScroll: true});
 });
-const KIND_LABEL = {watch: "Watch", coin: "Coin", card: "Trading card", luxe: "Bag / jewelry"};
+const KIND_LABEL = {watch: "Watch", coin: "Coin", card: "Trading card", luxe: "Bag / jewelry", other: "Item"};
 function renderLookup(r, imgs){
   if (r.error) { $("lkResult").innerHTML = `<div class="lk-id"><b>Lookup failed</b><div>${esc(r.error)}</div></div>`; return; }
   if (r.mode === "lot") return renderLot(r, imgs);
@@ -1424,7 +1457,7 @@ function renderLookup(r, imgs){
   out.push(`<div class="lk-hero">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : `<div></div>`}<div>
     <div class="kind">${esc(KIND_LABEL[r.kind] || "Item")}</div>
     <h2>${esc(name || "Couldn't tell what this is")}</h2>
-    ${r.market ? `<div class="sell">Sells for <b>${money(r.market.sale)}</b></div>` : name ? `<div class="lk-small">Not enough ${r.grade ? esc(r.grade) + " " : ""}listings to price it yet</div>` : `<div class="lk-small">${esc(id.how || "Try a closer photo of the label or the words on it, or add a few words.")}</div>`}
+    ${r.market ? `<div class="sell">Sells for <b>${money(r.market.sale)}</b>${r.pay_up_to != null ? ` · pay up to <b style="color:var(--good)">${money(r.pay_up_to)}</b>` : ""}</div>` : name ? `<div class="lk-small">Not enough ${r.grade ? esc(r.grade) + " " : ""}listings to price it yet</div>` : `<div class="lk-small">${esc(id.how || "Try a closer photo of the label or the words on it, or add a few words.")}</div>`}
   </div></div>`);
   if (!name) { $("lkResult").innerHTML = out.join(""); return; }
   // what it is
@@ -1434,7 +1467,7 @@ function renderLookup(r, imgs){
                  ...(r.retail ? [["Retail", money(r.retail)]] : []), ...(r.specs || [])];
   if (specs.length) about.push(`<dl class="lk-specs">${specs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${k === "Retail" ? v : esc(v)}</dd>`).join("")}</dl>`);
   if ((r.tells || []).length) about.push(`<details><summary>What to check before buying</summary><ul>${r.tells.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>`);
-  if ((r.grades || []).length > 1) about.push(`<div><div class="lk-cap">Price by ${r.kind === "luxe" ? "condition" : "grade"}</div><dl class="lk-specs">${r.grades.map(g =>
+  if ((r.grades || []).length > 1) about.push(`<div><div class="lk-cap">Price by ${r.kind === "luxe" || r.kind === "other" ? "condition" : "grade"}</div><dl class="lk-specs">${r.grades.map(g =>
     `<dt>${g.group === r.grade ? "<b>" + esc(g.group) + "</b>" : esc(g.group)}</dt><dd><b>${money(g.market)}</b> <span class="lk-small">${g.n} listed</span></dd>`).join("")}</dl></div>`);
   if (r.photo_text) about.push(`<div class="lk-small">Read from your photo: ${esc(r.photo_text)}</div>`);
   if (about.length) out.push(`<div class="lk-id"><span class="lk-cap">What it is</span>${about.join("")}</div>`);

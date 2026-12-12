@@ -117,7 +117,24 @@ def _strip(similar):
     return [{"title": x["title"][:120], "price": round(x["price"]), "url": x["url"], "image": x["image"]} for x in similar[:8]]
 
 
-KIND_NAME = {"watch": "Watch", "coin": "Coin", "card": "Trading card", "luxe": "Bag / jewelry"}
+# what selling on eBay costs, per kind: (fee share, shipping by sale price), and the profit a flip should leave
+SELL_COST = {"coin": (0.1325, [(300, 6), (2000, 15), (None, 40)]), "card": (0.1325, [(100, 5), (None, 15)]),
+             "luxe": (0.15, [(300, 10), (None, 30)]), "watch": (0.15, [(300, 10), (None, 30)]),
+             "other": (0.1325, [(50, 8), (200, 14), (None, 25)])}
+MIN_PROFIT = {"coin": 30, "card": 40, "luxe": 150, "watch": 100, "other": 40}
+
+
+def pay_up_to(sale, kind, s):
+    """Most to pay (before sales tax) so reselling at `sale` on eBay still leaves the profit bar: the in-store number."""
+    rate, ship = SELL_COST.get(kind, SELL_COST["other"])
+    net = sale - sale * (1 + s["resale_tax_rate"]) * rate - 0.40 - next(c for top, c in ship if top is None or sale < top)
+    buy = net / (1 + s["buy_tax_rate"])
+    for _ in range(6):  # the bar depends on the price paid: settle it
+        buy = (net - sources.deal_floor(buy, MIN_PROFIT.get(kind, 40), s)) / (1 + s["buy_tax_rate"])
+    return max(0, round(buy))
+
+
+KIND_NAME = {"watch": "Watch", "coin": "Coin", "card": "Trading card", "luxe": "Bag / jewelry", "other": "Item"}
 
 
 def run(req, data_dir, cfg, s, tok):
@@ -130,7 +147,7 @@ def run(req, data_dir, cfg, s, tok):
     small = [anylookup.shrink_for_ebay(i) for i in images]
     kind, detected = req.get("kind") or "auto", None
     any_similar = []
-    if kind not in anylookup.KINDS:
+    if kind not in anylookup.ALL_KINDS:
         if small and not keywords:
             any_similar = _similar(tok, small[:1], None)
         kind, score = anylookup.detect(" ".join([keywords, ocr]), [x["title"] for x in any_similar])
@@ -148,11 +165,13 @@ def run(req, data_dir, cfg, s, tok):
         if not name:
             r = {"kind": kind, "identified": {"name": None, "how": how}, "listings": [], "market": None, "query": ""}
         else:
-            r = (anylookup.lookup_card if kind == "card" else anylookup.lookup_luxe)(tok, name, how, alts, s)
+            r = {"card": anylookup.lookup_card, "luxe": anylookup.lookup_luxe}.get(kind, anylookup.lookup_other)(tok, name, how, alts, s)
         r["similar"] = _strip(similar)
     titles = [x["title"] for x in (r.get("similar") or [])] + [x["title"] for x in r.get("listings") or []]
     r.update({"kind": kind, "keywords": keywords, "photos": len(images), "photo_text": anylookup.photo_words(ocr, titles),
               "detected": detected})
+    if (r.get("market") or {}).get("sale"):
+        r["pay_up_to"] = pay_up_to(r["market"]["sale"], kind, s)
     name = (r.get("identified") or {}).get("name")
     if name:
         r.update(anylookup.item_facts(tok, r))
