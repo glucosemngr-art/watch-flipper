@@ -45,42 +45,81 @@ def _ref_like(tok):
     return len(re.sub(r"[^a-z0-9]", "", t)) >= 5
 
 
-def identify(titles, keywords, models):
-    """-> dict: name, model (config entry or None), confidence 0-1, how."""
+BRANDS += ["gucci", "michael kors", "guess", "coach", "kate spade", "anne klein", "emporio armani", "armani", "hugo boss",
+           "diesel", "nixon", "skagen", "mvmt", "esq", "caravelle", "wittnauer", "waltham", "elgin", "benrus", "croton",
+           "stauer", "ingersoll", "swiss army", "tommy hilfiger", "lacoste", "versace", "burberry", "chanel", "dior", "fendi",
+           "ferragamo", "ebel", "concord", "baume & mercier", "gruen", "lucien piccard", "michele", "vivienne westwood",
+           "marc jacobs", "dkny", "nine west", "timex", "geneva", "relic", "akribos", "stuhrling", "citizen", "seiko",
+           "lorus", "pulsar", "accutron", "hublot", "chopard", "piaget", "ulysse nardin", "girard perregaux", "bvlgari",
+           "bulgari", "montblanc", "tissot", "tudor", "rado", "glashutte", "bremont", "christopher ward", "g-shock", "casio"]
+BRANDS = sorted(dict.fromkeys(BRANDS), key=lambda b: -len(b))  # longest first: "grand seiko" before "seiko"
+BRAND_RX = {b: re.compile(r"(?<![a-z])" + re.escape(b) + r"(?![a-z])") for b in BRANDS}
+STOP |= {"men", "women", "woman", "man", "lady", "unisex", "watch", "analog", "wristwatch", "tested", "working", "battery",
+         "needs", "great", "nice", "running", "brand", "style", "tone", "two", "s"}
+
+
+def brand_in(text):
+    low = (text or "").lower().replace("’", "'")
+    return next((b for b in BRANDS if BRAND_RX[b].search(low)), None)
+
+
+def _name_from(brand, with_brand, keywords=""):
+    """Brand + the model words and reference most of its look-alikes share ('Gucci 9000L')."""
+    refs = collections.Counter(r.lower().strip(".-/") for t in with_brand for r in set(REF_RX.findall(t)) if _ref_like(r))
+    words = collections.Counter(w for t in with_brand for w in set(re.findall(r"[a-z][a-z\-]{2,}", t.replace(brand, " ")))
+                                if w not in STOP)
+    parts = [keywords] if keywords else [brand.title()]
+    have = (keywords or brand).lower()
+    parts += [w.title() for w, c in words.most_common(4) if c >= max(2, 0.3 * len(with_brand)) and w not in have][:2]
+    ref = next((r for r, c in refs.most_common(3) if c >= max(2, 0.25 * len(with_brand)) and r not in have), None)
+    if ref:
+        parts.append(ref.upper())
+    return " ".join(parts), ref
+
+
+def identify(titles, keywords, models, ocr=""):
+    """-> dict: name, model (config entry or None), confidence 0-1, how.
+    What you typed wins, then a brand printed on the dial, then what most look-alike listings agree on.
+    When the look-alikes don't agree, it says so instead of guessing."""
     if keywords:
         m = sources.match_model(keywords, models)
         if m:
             return {"name": m["name"], "model": m, "confidence": 1.0, "how": "your keywords match a tracked model"}
-    if titles:
-        hits = collections.Counter(m["id"] for m in (sources.match_model(t, models) for t in titles) if m)
+    hint = brand_in(keywords) or brand_in(ocr)
+    low = [t.lower().replace("’", "'") for t in titles]
+    if hint:
+        low = [t for t in low if BRAND_RX[hint].search(t)]  # only look-alikes of the brand you typed / the dial shows
+    if low:
+        hits = collections.Counter(m["id"] for m in (sources.match_model(t, models) for t in low) if m)
         if hits:
             mid, n = hits.most_common(1)[0]
-            if n >= 3 and n / len(titles) >= 0.3:
+            if n >= 3 and n / len(low) >= 0.3:
                 m = next(x for x in models if x["id"] == mid)
-                return {"name": m["name"], "model": m, "confidence": round(n / len(titles), 2),
-                        "how": f"{n} of {len(titles)} similar eBay listings are this tracked model"}
-        low = [t.lower() for t in titles]
-        brands = collections.Counter(next((b for b in BRANDS if b in t), None) for t in low)
-        brands.pop(None, None)
-        if brands:
-            brand, nb = brands.most_common(1)[0]
-            with_brand = [t for t in low if brand in t]
-            refs = collections.Counter(r.lower().strip(".-/") for t in with_brand for r in set(REF_RX.findall(t)) if _ref_like(r))
-            words = collections.Counter(w for t in with_brand for w in set(re.findall(r"[a-z][a-z\-]{2,}", t.replace(brand, " ")))
-                                        if w not in STOP)
-            parts = [brand.title()]
-            top_words = [w for w, c in words.most_common(3) if c >= max(2, 0.3 * len(with_brand))][:2]
-            parts += [w.title() for w in top_words]
-            ref = next((r for r, c in refs.most_common(3) if c >= max(2, 0.25 * len(with_brand))), None)
-            if ref:
-                parts.append(ref.upper())
-            name = " ".join(parts)
-            return {"name": name, "model": None, "confidence": round(nb / len(titles), 2),
-                    "how": f"{nb} of {len(titles)} similar eBay listings are {brand.title()}"
-                           + (f"; the most common reference is {ref.upper()}" if ref else "")}
+                return {"name": m["name"], "model": m, "confidence": round(n / len(low), 2),
+                        "how": f"{n} of {len(low)} similar {'%s ' % hint.title() if hint else ''}listings are this tracked model"}
+    if hint:
+        src = "your keywords" if brand_in(keywords) else "the dial"
+        if len(low) >= 2:
+            name, ref = _name_from(hint, low, keywords)
+            return {"name": name, "model": None, "confidence": 0.8,
+                    "how": f"{hint.title()} from {src}; {len(low)} look-alike {hint.title()} listings" + (f", most say {ref.upper()}" if ref else "")}
+        return {"name": keywords or hint.title(), "model": None, "confidence": 0.6,
+                "how": f"{hint.title()} from {src}" + ("; no look-alike listings of that brand to narrow the model" if titles else "")}
     if keywords:
-        return {"name": keywords, "model": None, "confidence": 0.0, "how": "searching your keywords as typed"}
-    return {"name": None, "model": None, "confidence": 0.0, "how": "couldn't tell from the photo; try adding keywords"}
+        return {"name": keywords, "model": None, "confidence": 0.5, "how": "searching your keywords as typed"}
+    if titles:
+        brands = collections.Counter(brand_in(t) for t in low)
+        brands.pop(None, None)
+        top = brands.most_common(3)
+        if top and top[0][1] >= 3 and top[0][1] / len(low) >= 0.25 and (len(top) == 1 or top[0][1] >= 2 * top[1][1]):
+            brand, nb = top[0]
+            name, ref = _name_from(brand, [t for t in low if BRAND_RX[brand].search(t)])
+            return {"name": name, "model": None, "confidence": round(nb / len(low), 2),
+                    "how": f"{nb} of {len(low)} similar eBay listings are {brand.title()}" + (f"; most say {ref.upper()}" if ref else "")}
+        maybe = ", ".join(b.title() for b, _ in top) or "no brand stands out"
+        return {"name": None, "model": None, "confidence": 0.0, "alts": [b.title() for b, _ in top],
+                "how": f"Not sure from the photo (look-alikes are mixed: {maybe}). Type the brand on the dial, or take a sharp close-up of the dial."}
+    return {"name": None, "model": None, "confidence": 0.0, "how": "couldn't tell from the photo; type the brand on the dial"}
 
 
 def price_listings(listings, sale, s):
@@ -188,7 +227,7 @@ def run_watch(req, data_dir, cfg, s, tok, ocr=""):
     similar = _similar(tok, images, sources.EBAY_WATCH_CATEGORY, exclude)
     by_text = sources.match_model(ocr, models) if ocr and not keywords else None
     ident = ({"name": by_text["name"], "model": by_text, "confidence": 1.0, "how": "the words in your photo match a tracked model"}
-             if by_text else identify([x["title"] for x in similar], keywords, models))
+             if by_text else identify([x["title"] for x in similar], keywords, models, ocr))
     m = ident["model"]
     query = (m["query"] if m else (keywords or ident["name"])) or ""
     result = {"keywords": keywords, "photos": len(images),
